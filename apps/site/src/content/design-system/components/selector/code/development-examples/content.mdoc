@@ -1,144 +1,123 @@
-### Button select
+### Single-select selector
 
 ```tsx
-<Grid>
-  <GridItem span={{ initial: 12, sm: 6 }}>
-    <Selector type="radio">
-      <SelectorRadio key="1" checkIcon="arrow" value="1">
-        <SelectorLabel>Button select</SelectorLabel>
-        <SelectorHint className="max-sm:typography-body-10 sm:typography-body-9">Some supporting hint text can go here</SelectorHint>
-      </Selector.Radio>
-      <SelectorRadio key="2" checkIcon="arrow" value="2">
-        <SelectorLabel>Button select</SelectorLabel>
-        <SelectorHint className="max-sm:typography-body-10 sm:typography-body-9">Some supporting hint text can go here</SelectorHint>
-      </Selector.Radio>
-      <SelectorRadio key="3" checkIcon="arrow" value="3">
-        <SelectorLabel>Button select</SelectorLabel>
-        <SelectorHint className="max-sm:typography-body-10 sm:typography-body-9">Some supporting hint text can go here</SelectorHint>
-      </Selector.Radio>
-    </Selector>
-  </GridItem>
-</Grid>
+<Selector
+  type="radio"
+  label="Select one account"
+  description="Choose the account you want to use."
+  defaultValue="everyday"
+>
+  <SelectorRadio value="everyday">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings">
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
 ```
 
-### Single-select
+### Multi-select selector
 
 ```tsx
-<Grid>
-  <GridItem span={{ initial: 12, sm: 6 }}>
-    <Selector type="radio">
-      <SelectorRadio key="1" value="1">
-        <SelectorLabel>Single-select</SelectorLabel>
-        <SelectorHint className="max-sm:typography-body-10 sm:typography-body-9">Some supporting hint text can go here</SelectorHint>
-      </Selector.Radio>
-      <SelectorRadio key="2" value="2">
-        <SelectorLabel>Single-select</SelectorLabel>
-        <SelectorHint className="max-sm:typography-body-10 sm:typography-body-9">Some supporting hint text can go here</SelectorHint>
-      </Selector.Radio>
-      <SelectorRadio key="3" value="3">
-        <SelectorLabel>Single-select</SelectorLabel>
-        <SelectorHint className="max-sm:typography-body-10 sm:typography-body-9">Some supporting hint text can go here</SelectorHint>
-      </Selector.Radio>
-    </Selector>
-  </GridItem>
-</Grid>
+<Selector
+  type="checkbox"
+  label="Select all notifications that apply"
+  description="You can choose more than one option."
+  defaultValue={['email']}
+>
+  <SelectorCheckbox value="email">
+    <SelectorLabel>Email notifications</SelectorLabel>
+  </SelectorCheckbox>
+  <SelectorCheckbox value="sms">
+    <SelectorLabel>SMS notifications</SelectorLabel>
+  </SelectorCheckbox>
+</Selector>
 ```
 
-### Multi-select
+### Button selector
 
 ```tsx
-() => {
-  const [selectedValues, setSelectedValues] = useState<string[]>(['2', '3']);
-  return (
-    <Grid>
-      <GridItem span={{ initial: 12, sm: 6 }}>
-        <Selector
-          type="checkbox"
-          value={selectedValues}
-          onChange={value => {
-            setSelectedValues(value);
-          }}
-        >
-          <SelectorCheckbox key="1" value="1">
-            <SelectorLabel>Multi-select</SelectorLabel>
-            <SelectorHint className="max-sm:typography-body-10 sm:typography-body-9">Some supporting hint text can go here</SelectorHint>
-          </SelectorCheckbox>
-          <SelectorCheckbox key="2" value="2">
-            <SelectorLabel>Multi-select</SelectorLabel>
-            <SelectorHint className="max-sm:typography-body-10 sm:typography-body-9">Some supporting hint text can go here</SelectorHint>
-          </SelectorCheckbox>
-          <SelectorCheckbox key="3" value="3">
-            <SelectorLabel>Multi-select</SelectorLabel>
-            <SelectorHint className="max-sm:typography-body-10 sm:typography-body-9">Some supporting hint text can go here</SelectorHint>
-          </SelectorCheckbox>
-        </Selector>
-      </GridItem>
-    </Grid>
-  );
-};
+<Selector type="button" label="Choose an account action" value="view">
+  <SelectorButtonOption id="view">
+    <SelectorLabel>View account</SelectorLabel>
+  </SelectorButtonOption>
+  <SelectorButtonOption id="manage">
+    <SelectorLabel>Manage account</SelectorLabel>
+  </SelectorButtonOption>
+</Selector>
 ```
 
-### Complex layout
+### Link selector
 
 ```tsx
-<Grid>
-  <GridItem span={{ initial: 12, sm: 6 }}>
-    <Selector type="radio">
-      <SelectorRadio
-        key="1"
-        checkIcon="arrow"
-        value="1"
-        before={
-          <SelectorAdornment align="top">
-            <SettingsIcon color="hero" />
-          </SelectorAdornment>
-        }
-      >
-        <div className="flex flex-row justify-between">
-          <SelectorLabel>Label</SelectorLabel>
-          <SelectorLabel className="max-sm:typography-body-9 sm:typography-body-8 font-normal">
-            $10,000.00
-          </SelectorLabel>
-        </div>
-        <SelectorHint className="max-sm:typography-body-10 sm:typography-body-9">Some supporting hint text can go here</SelectorHint>
-      </Selector.Radio>
-      <SelectorRadio
-        key="2"
-        checkIcon="arrow"
-        value="2"
-        before={
-          <SelectorAdornment align="top">
-            <WatchIcon color="hero" />
-          </SelectorAdornment>
-        }
-      >
-        <div className="flex flex-row justify-between">
-          <SelectorLabel>Label</SelectorLabel>
-          <SelectorLabel className="max-sm:typography-body-9 sm:typography-body-8 font-normal">
-            $10,000.00
-          </SelectorLabel>
-        </div>        
-        <SelectorHint className="max-sm:typography-body-10 sm:typography-body-9">Some supporting hint text can go here</SelectorHint>
-      </Selector.Radio>
-      <SelectorRadio
-        key="3"
-        checkIcon="arrow"
-        value="3"
-        before={
-          <SelectorAdornment align="top">
-            <EmailIcon color="hero"/>
-          </SelectorAdornment>
-        }
-      >
-        <div className="flex flex-row justify-between">
-          <SelectorLabel>Label</SelectorLabel>
-          <SelectorLabel className="max-sm:typography-body-9 sm:typography-body-8 font-normal">
-            $10,000.00
-          </SelectorLabel>
-        </div>
-        <SelectorHint className="max-sm:typography-body-10 sm:typography-body-9">Some supporting hint text can go here</SelectorHint>
-      </Selector.Radio>
-    </Selector>
-  </GridItem>
-</Grid>
+<Selector type="link" label="Explore account options">
+  <SelectorLink href="#everyday-account">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorLink>
+  <SelectorLink href="#savings-account">
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorLink>
+</Selector>
+```
+
+### Horizontal selector
+
+```tsx
+<Selector type="radio" label="Select a repayment frequency" orientation="horizontal">
+  <SelectorRadio value="weekly">
+    <SelectorLabel>Weekly</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="monthly">
+    <SelectorLabel>Monthly</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+### Invalid selector
+
+```tsx
+<Selector
+  type="radio"
+  label="Select one account"
+  errorMessage="Select an account before continuing."
+  validationState="invalid"
+>
+  <SelectorRadio value="everyday">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings">
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+### Selector with supporting content
+
+```tsx
+<Selector type="radio" label="Select one account">
+  <SelectorRadio
+    value="everyday"
+    before={
+      <SelectorAdornment align="top">
+        <AtmIcon />
+      </SelectorAdornment>
+    }
+    after={<SelectorLabel>$1,250.00</SelectorLabel>}
+  >
+    <SelectorLabel>Everyday account</SelectorLabel>
+    <SelectorHint>123-456 123456</SelectorHint>
+  </SelectorRadio>
+  <SelectorRadio
+    value="savings"
+    before={
+      <SelectorAdornment align="top">
+        <AtmIcon />
+      </SelectorAdornment>
+    }
+    after={<SelectorLabel>$8,750.00</SelectorLabel>}
+  >
+    <SelectorLabel>Savings account</SelectorLabel>
+    <SelectorHint>123-456 654321</SelectorHint>
+  </SelectorRadio>
+</Selector>
 ```

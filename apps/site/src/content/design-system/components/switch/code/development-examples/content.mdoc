@@ -1,38 +1,35 @@
-### Default Switch
+### Default switch
 
-```jsx
-<div className="flex flex-col gap-2">
-  <Switch label="I'm a switch" />
-</div>
+```tsx
+<Switch label="eStatements" />
 ```
 
-### Switch sizes
+### Switch on
 
-```jsx
-<div className="flex flex-col">
-  <em className="typography-body-10 mb-2">Sizes</em>
-  <Switch size="small" label="Small 30px"/>
-  <br/>
-  <Switch label="Medium 36px" />
-  <br/>
-  <Switch size="large" label="Large 42px" />
-  <br/>
-  <Switch size="xlarge" label="X Large 48px" />
-  <em className="typography-body-10 mb-2">Responsive sizing</em>
-  <Switch
-    block
-    size={{ initial: 'small', lg: 'xlarge', xl: 'small' }}
-    label="Small but Extra large for LG breakpoint"
-  />
-  <br/>
-  <Switch block size={{ initial: 'medium', lg: 'small', xl: 'medium' }} label="Small for LG breakpoint only" />
-</div>
+```tsx
+<Switch label="eStatements" checked />
+```
+
+### Large switch
+
+```tsx
+<Switch label="eStatements" size="large" />
+```
+
+### Responsive switch
+
+```tsx
+<Switch label="eStatements" size={{ initial: 'small', md: 'large', lg: 'xlarge' }} />
 ```
 
 ### Block switch
 
-```jsx
-<div className="flex flex-col gap-2">
-  <Switch block label="I'm a block switch" />
-</div>
+```tsx
+<Switch label="Quick balance" block />
+```
+
+### Disabled switch
+
+```tsx
+<Switch label="eStatements" isDisabled />
 ```

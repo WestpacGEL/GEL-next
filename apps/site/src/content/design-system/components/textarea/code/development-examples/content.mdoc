@@ -1,67 +1,49 @@
-### Default
+### Default text area
 
 ```tsx
-<div className="flex flex-col gap-4">
-  <div>
-    <p className="typography-body-10 text-text-muted">
-      <em>Default</em>
-    </p>
-  </div>
+<Textarea aria-label="Comments" />
+```
+
+### Text area with a label and hint
+
+```tsx
+<Field label="Comments" hintMessage="Do not include sensitive information.">
   <Textarea />
-</div>
+</Field>
 ```
 
----
-
-### Text area sizes
+### Large text area
 
 ```tsx
-() => {
-  const SIZES = ['small', 'medium', 'large', 'xlarge'] as const;
-  return (
-
-
-
-      <div className="flex flex-col gap-4">
-        {SIZES.map(size => (
-          <div key={size}>
-            <Textarea placeholder={size} className="w-full" size={size} />
-          </div>
-        ))}
-      </div>
-
-  );
-};
+<Textarea aria-label="Additional information" size="large" />
 ```
 
----
+### Fixed-width text area
 
-### Different status
+```tsx
+<Textarea aria-label="Reference details" width={20} />
+```
 
-```jsx
-<div className="flex flex-col gap-4">
-    <p className="typography-body-10 text-text-muted">
-      <em>Invalid</em>
-      </p>
+### Invalid text area
 
-    <div>
-      <Textarea invalid placeholder="Invalid" />
-    </div>
+```tsx
+<Field label="Comments" errorMessage="Enter a comment before continuing.">
+  <Textarea invalid aria-invalid />
+</Field>
+```
 
-    <p className="typography-body-10 text-text-muted">
-      <em>Disabled</em>
-      </p>
+### Disabled text area
 
-    <div>
-      <Textarea disabled placeholder="Disabled" />
-    </div>
-    <p className="typography-body-10 text-text-muted">
-      <em>Read-only</em>
-      </p>
+```tsx
+<Field label="Comments">
+  <Textarea disabled />
+</Field>
+```
 
-    <div>
-      <Textarea readOnly value="This value is readonly" />
-    </div>
+### Read-only text area
 
-</div>
+```tsx
+<Field label="Comments">
+  <Textarea readOnly defaultValue="Your application has been submitted." />
+</Field>
 ```
