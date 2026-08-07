@@ -1,6 +1,6 @@
-### Default tabs
+### Tabs default
 
-```tsx
+```jsx
 <Tabs aria-label="Account information">
   <TabsPanel title="Summary" key="summary">
     View a summary of your account.
@@ -11,9 +11,9 @@
 </Tabs>
 ```
 
-### Material tabs
+### Material Tabs
 
-```tsx
+```jsx
 <Tabs look="material" color="primary" aria-label="Account information">
   <TabsPanel title="Summary" key="summary">
     View a summary of your account.
@@ -24,9 +24,9 @@
 </Tabs>
 ```
 
-### Lego tabs
+### Lego Tabs
 
-```tsx
+```jsx
 <Tabs color="hero" aria-label="Account information">
   <TabsPanel title="Summary" key="summary">
     View a summary of your account.
@@ -37,9 +37,9 @@
 </Tabs>
 ```
 
-### Justified tabs
+### Justified Tabs
 
-```tsx
+```jsx
 <Tabs justify aria-label="Account information">
   <TabsPanel title="Summary" key="summary">
     View a summary of your account.
@@ -50,9 +50,9 @@
 </Tabs>
 ```
 
-### Vertical tabs
+### Vertical Tabs
 
-```tsx
+```jsx
 <Tabs orientation="vertical" aria-label="Account information">
   <TabsPanel title="Summary" key="summary">
     View a summary of your account.
@@ -65,15 +65,16 @@
 
 ### Keep tab panels mounted
 
-Use `keepMounted` when content must retain its state after the user changes tabs.
+Turn on the eStatements switch, change tabs, then return to Statements. The switch remains on because `keepMounted`
+keeps the panel and its state in the DOM.
 
-```tsx
-<Tabs aria-label="Application sections">
-  <TabsPanel title="Personal details" key="personal-details" keepMounted>
-    Personal details form
+```jsx
+<Tabs aria-label="Notification settings">
+  <TabsPanel title="Statements" key="statements" keepMounted>
+    <Switch label="eStatements" />
   </TabsPanel>
-  <TabsPanel title="Contact details" key="contact-details" keepMounted>
-    Contact details form
+  <TabsPanel title="Other settings" key="other-settings">
+    Change back to the Statements tab to see that its state has been retained.
   </TabsPanel>
 </Tabs>
 ```

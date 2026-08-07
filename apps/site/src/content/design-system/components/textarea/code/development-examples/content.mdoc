@@ -1,49 +1,48 @@
-### Default text area
+### Default
 
 ```tsx
-<Textarea aria-label="Comments" />
+<Textarea />
 ```
 
-### Text area with a label and hint
+### Text area sizes
 
 ```tsx
-<Field label="Comments" hintMessage="Do not include sensitive information.">
-  <Textarea />
-</Field>
+() => {
+  const SIZES = ['small', 'medium', 'large', 'xlarge'] as const;
+
+  return (
+      <div className="flex flex-col gap-4">
+        {SIZES.map(size => (
+            <Textarea placeholder={size} className="w-full" size={size} />
+        ))}
+      </div>
+  );
+};
+
 ```
 
-### Large text area
+### Fix-width text area
 
-```tsx
-<Textarea aria-label="Additional information" size="large" />
-```
-
-### Fixed-width text area
-
-```tsx
-<Textarea aria-label="Reference details" width={20} />
+```jsx
+<Textarea width={20} /> 
 ```
 
 ### Invalid text area
 
-```tsx
-<Field label="Comments" errorMessage="Enter a comment before continuing.">
-  <Textarea invalid aria-invalid />
-</Field>
+```jsx
+<Textarea invalid placeholder="Invalid" />
+
 ```
 
 ### Disabled text area
 
-```tsx
-<Field label="Comments">
-  <Textarea disabled />
-</Field>
+```jsx
+<Textarea disabled placeholder="Disabled" />
+
 ```
 
 ### Read-only text area
 
-```tsx
-<Field label="Comments">
-  <Textarea readOnly defaultValue="Your application has been submitted." />
-</Field>
+```jsx
+<Textarea readOnly defaultValue="Your application has been submitted." />
 ```
