@@ -1,97 +1,102 @@
-import { Meta, StoryFn, StoryObj } from '@storybook/react-vite';
+import { type Meta, StoryFn, type StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
 
 import { AdvancedTable } from './advanced-table.component.js';
-import { columnsSB, expandableDataSB } from './story-utils/storyData.js';
+import { type AdvancedTableExpandedState } from './advanced-table.types.js';
+import { type AdvancedPerson, makePersonData, personColumns } from './story-utils/index.js';
+
+const treeData = makePersonData(20, 2);
+const controlledTreeData = makePersonData(20, 4, 2);
 
 const meta: Meta<typeof AdvancedTable> = {
-  title: 'Components/Advanced Table/Expanding Rows',
+  title: 'Components/Advanced Table/Expanding',
+  component: AdvancedTable,
   tags: ['autodocs'],
   decorators: [(Story: StoryFn) => <Story />],
 };
 
 export default meta;
-type Story = StoryObj<unknown>;
+type Story = StoryObj<typeof meta>;
 
-export const ExpandableRows: Story = {
-  render: () => <AdvancedTable data={expandableDataSB} columns={columnsSB} subRowKey="subRows" showPagination />,
+/**
+ * Any row whose data includes a `subRows` array gets an expand control (no flag required).
+ * Depth is communicated with indentation on the same column as the expand control.
+ */
+export const Default: Story = {
+  render: () => <AdvancedTable caption="People" columns={personColumns} data={treeData} rowKey="id" />,
 };
 
-export const ExpandableRowsNotPaginating: Story = {
-  render: () => (
-    <>
-      <p className="typography-body-8 underline">
-        This version of expansion does not add pagination for expanded rows, it instead keeps them on the current page
-        and extends the height of the table.
-      </p>
+/**
+ * `renderDetailPanel` renders arbitrary content beneath an expanded row, as a
+ * full-width cell inside a valid table row. The prop passes the row data into the component.
+ */
+export const WithDetailPanel: Story = {
+  render: () => {
+    const flatData = makePersonData(8);
+    return (
       <AdvancedTable
-        data={expandableDataSB}
-        columns={columnsSB}
-        subRowKey="subRows"
-        tableOptions={{ paginateExpandedRows: false }}
-        showPagination
+        caption="People"
+        columns={personColumns}
+        data={flatData}
+        renderDetailPanel={(person: AdvancedPerson) => (
+          <div>
+            <p>You can access the data available to the related row:</p>
+            <pre>{JSON.stringify(person, null, 2)}</pre>
+          </div>
+        )}
+        rowKey="id"
       />
-    </>
-  ),
+    );
+  },
 };
 
-export const ExpandableRowsExtraPadding: Story = {
-  render: () => (
-    <AdvancedTable data={expandableDataSB} columns={columnsSB} subRowKey="subRows" extraCellPadding showPagination />
-  ),
+/**
+ * `getRowCanExpand` restricts which rows offer expansion. Be wary when using this function, as it can hide what rows have nested data.
+ */
+export const RestrictedExpansion: Story = {
+  render: () => {
+    const flatData = makePersonData(8);
+    return (
+      <AdvancedTable
+        caption="Only odd-age rows can expand"
+        columns={personColumns}
+        data={flatData}
+        getRowCanExpand={(person: AdvancedPerson) => (person.age ?? 0) % 2 === 1}
+        renderDetailPanel={(person: AdvancedPerson) => <p className="typography-body-9">Status: {person.status}</p>}
+        rowKey="id"
+      />
+    );
+  },
 };
 
-export const ExpandableRowsBordered: Story = {
-  render: () => (
-    <AdvancedTable data={expandableDataSB} columns={columnsSB} subRowKey="subRows" bordered showPagination />
-  ),
-};
+/**
+ * Controlled: the parent owns expansion state via the `expanded` /
+ * `onExpandedChange` pair. `expanded` also accepts `true` to expand every row.
+ */
+export const Controlled: Story = {
+  render: () => {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const [expanded, setExpanded] = useState<AdvancedTableExpandedState>([]);
 
-export const ExpandableRowsBorderedExtraPadding: Story = {
-  render: () => (
-    <AdvancedTable
-      data={expandableDataSB}
-      columns={columnsSB}
-      subRowKey="subRows"
-      extraCellPadding
-      bordered
-      showPagination
-    />
-  ),
-};
+    let expandedSummary = 'none';
+    if (expanded === true) {
+      expandedSummary = 'all rows';
+    } else if (expanded.length) {
+      expandedSummary = expanded.join(', ');
+    }
 
-export const ExpandableRowsWithSorting: Story = {
-  render: () => (
-    <AdvancedTable data={expandableDataSB} columns={columnsSB} subRowKey="subRows" enableSorting showPagination />
-  ),
-};
-
-export const ExpandableRowsWithSelection: Story = {
-  render: () => (
-    <AdvancedTable data={expandableDataSB} columns={columnsSB} subRowKey="subRows" enableRowSelection showPagination />
-  ),
-};
-
-export const ExpandableRowsWithRowPinning: Story = {
-  render: () => (
-    <AdvancedTable data={expandableDataSB} columns={columnsSB} subRowKey="subRows" enableRowPinning showPagination />
-  ),
-};
-
-export const ExpandableRowsWithSortingAndSelection: Story = {
-  render: () => (
-    <AdvancedTable
-      data={expandableDataSB}
-      columns={columnsSB}
-      subRowKey="subRows"
-      enableSorting
-      enableRowSelection
-      showPagination
-    />
-  ),
-};
-
-export const ExpandableRowsWithResizing: Story = {
-  render: () => (
-    <AdvancedTable data={expandableDataSB} columns={columnsSB} subRowKey="subRows" enableResizing showPagination />
-  ),
+    return (
+      <>
+        <p className="pb-2 typography-body-8">Parent owns expansion. Expanded row IDs: {expandedSummary}</p>
+        <AdvancedTable
+          caption="Controlled expansion"
+          columns={personColumns}
+          data={controlledTreeData}
+          expanded={expanded}
+          onExpandedChange={setExpanded}
+          rowKey="id"
+        />
+      </>
+    );
+  },
 };

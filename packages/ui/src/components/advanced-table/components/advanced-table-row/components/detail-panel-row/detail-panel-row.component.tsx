@@ -1,22 +1,24 @@
-import { useContext } from 'react';
-
-import { AdvancedTableContext } from '../../../../advanced-table.context.js';
+import { useAdvancedTableContext } from '../../../../advanced-table.context.js';
 
 import { styles as detailPanelRowStyles } from './detail-panel-row.styles.js';
 import { DetailPanelRowProps } from './detail-panel-row.types.js';
 
-export function DetailPanelRow<T>({ row, extraCellPadding, bordered }: DetailPanelRowProps<T>) {
-  const { renderDetailPanel } = useContext(AdvancedTableContext);
-  if (!renderDetailPanel || !row.getIsExpanded()) return null;
+/** Renders `renderDetailPanel`'s content beneath an expanded row as a single full-width cell. */
+export function DetailPanelRow<T>({ row }: DetailPanelRowProps<T>) {
+  const { bordered, padding, renderDetailPanel, tableId } = useAdvancedTableContext<T>();
 
-  const content = renderDetailPanel(row);
-  if (!content) return null;
+  // No renderer, not expandable, not expanded, or has real sub-rows (sub-rows take priority over expandable detail section).
+  if (!renderDetailPanel || !row.getCanExpand() || !row.getIsExpanded() || row.subRows.length > 0) return null;
 
-  const styles = detailPanelRowStyles({ extraCellPadding, bordered });
+  const content = renderDetailPanel(row.original, { depth: row.depth });
+  // Only null/undefined/boolean count as "no content".
+  if (content === null || content === undefined || typeof content === 'boolean') return null;
+
+  const styles = detailPanelRowStyles({ padding, bordered });
 
   return (
-    <tr id={`detail-panel-${row.id}`}>
-      <td colSpan={row.getVisibleCells().length} className={styles.td()}>
+    <tr id={`${tableId}-detail-panel-${row.id}`}>
+      <td className={styles.td()} colSpan={row.getVisibleCells().length}>
         {content}
       </td>
     </tr>

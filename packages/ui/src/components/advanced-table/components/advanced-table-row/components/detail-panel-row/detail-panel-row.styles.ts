@@ -5,18 +5,15 @@ export const styles = tv({
     td: 'border-b border-border-muted-soft',
   },
   variants: {
-    extraCellPadding: {
-      false: {
-        td: 'p-2',
-      },
-      true: {
-        td: 'p-3',
-      },
-    },
     bordered: {
-      true: {
-        td: 'border-r last:border-r-0',
-      },
+      true: { td: 'border-r last:border-r-0' },
     },
+    padding: {
+      default: { td: 'p-2' },
+      large: { td: 'p-3' },
+    },
+  },
+  defaultVariants: {
+    padding: 'default',
   },
 });

@@ -1,26 +1,7 @@
-import { Table } from '@tanstack/react-table';
-import { Virtualizer } from '@tanstack/react-virtual';
-import { RefObject } from 'react';
+import { Header } from '@tanstack/react-table';
 
-import { AdvancedTableProps } from '../../advanced-table.types.js';
-
-export type AdvancedTableHeadProps<T> = {
-  columnVirtualizer: Virtualizer<HTMLDivElement, HTMLTableCellElement>;
-
-  /**
-   * Sets table to use virtualized scrollable columns
-   */
-  scrollableColumns?: AdvancedTableProps<T>['scrollableColumns'];
-  /**
-   * Sets table to use virtualized scrollable rows rather than pagination
-   */
-  scrollableRows?: AdvancedTableProps<T>['scrollableRows'];
-  /**
-   * Table instance
-   */
-  table: Table<T>;
-  /**
-   * Ref to the thead element for measuring header height
-   */
-  theadRef?: RefObject<HTMLTableSectionElement>;
+/** Props for the private header-cell renderer inside {@link AdvancedTableHead}. */
+export type AdvancedTableHeaderCellProps<T> = {
+  /** The internal TanStack header for this column. */
+  header: Header<T, unknown>;
 };

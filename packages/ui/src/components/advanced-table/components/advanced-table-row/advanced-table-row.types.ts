@@ -1,12 +1,8 @@
 import { Row } from '@tanstack/react-table';
-import { VirtualItem, Virtualizer } from '@tanstack/react-virtual';
-import { RefObject } from 'react';
 
 export type AdvancedTableRowProps<T> = {
-  tbodyRef?: RefObject<HTMLTableSectionElement>;
-  rows?: Row<T>[];
-  virtualRow?: VirtualItem;
-  row?: Row<T>;
-  rowVirtualizer?: Virtualizer<HTMLDivElement, HTMLTableRowElement>;
+  /** The internal TanStack row to render (supplied by the table body). */
+  row: Row<T>;
+  /** Renders with the pinned-row lifted-shadow treatment (set by the body when this row is in the pinned section). */
   isPinned?: boolean;
 };
