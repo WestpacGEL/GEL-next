@@ -65,7 +65,8 @@ function AdvancedTableHeaderCell<T>({ header }: AdvancedTableHeaderCellProps<T>)
     reorderInfo,
     enableColumnReordering,
   );
-  const { isPinned, pinnedEdge, style: pinningStyle } = getColumnPinningStyleInfo(column);
+  // Resize handles use layer 1; pinned headers must cover handles scrolling underneath.
+  const { isPinned, pinnedEdge, style: pinningStyle } = getColumnPinningStyleInfo(column, 2);
 
   // The reserved selection column is always structurally sticky but only gets the pinned-look styling when the pinning feature is actually enabled
   const showPinnedStyling = isPinned && (!isReserved || Boolean(enableColumnPinning));
@@ -88,7 +89,7 @@ function AdvancedTableHeaderCell<T>({ header }: AdvancedTableHeaderCellProps<T>)
     ? {
         transform: CSS.Translate.toString(transform),
         transition: getPrefersReducedMotion() ? undefined : transition,
-        zIndex: isDragging ? 2 : pinningStyle.zIndex,
+        zIndex: isDragging ? 3 : pinningStyle.zIndex,
       }
     : {};
 

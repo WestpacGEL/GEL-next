@@ -13,8 +13,9 @@ export const styles = tv({
       right: { cellContent: 'justify-end', td: 'text-right' },
     },
     bordered: {
-      // Drop the last row's bottom border so it doesn't double against the table's outer border
-      true: { td: 'border-r border-border-muted-soft group-last/row:border-b-0 last:border-r-0' },
+      true: {
+        td: 'border-r border-border-muted-soft last:border-r-0 in-[tbody:not(:has(~tbody>tr))]:group-last/row:border-b-0',
+      },
     },
     isPinned: {
       true: { td: 'sticky bg-background-white' },

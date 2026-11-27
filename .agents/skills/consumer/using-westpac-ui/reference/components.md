@@ -88,6 +88,8 @@ These components do **not** destructure `className` — it may flow through via 
 | **Repeater**    | Props spread to wrapper `div`                        |
 | **Selector**    | Delegates to internal sub-components                 |
 
+`AdvancedTable` does not accept `className`. Use its styling props or a wrapper element for layout.
+
 ### Usage Examples
 
 ```tsx
@@ -141,6 +143,38 @@ Expandable content panels. Multiple panels can be open simultaneously.
 ```
 
 **Capabilities:** Responsive `look` and `rounded` · Multiple panels open · Keyboard accessible (react-stately) · Cannot control individual open/close programmatically (always allows multiple)
+
+---
+
+## AdvancedTable
+
+**Import:** `import { AdvancedTable, type AdvancedTableColumn } from '@westpac/ui/advanced-table';`
+
+Also exported from `@westpac/ui`. This is the former `advanced-table-v2` implementation; the legacy table API has been removed.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | `AdvancedTableColumn<T>[]` | Required | Typed leaf columns (`key`, `title`, optional `render`) or grouped columns |
+| `data` / `defaultData` | `T[]` | `[]` | Controlled or initial rows |
+| `caption` / `aria-labelledby` | `string` | — | Mutually exclusive accessible names; `showCaption` makes a caption visible |
+| `enablePagination` | `boolean` | `true` | Shows pagination controls and pages client-side data |
+| `enableSorting` / `enableColumnFilter` / `enableColumnPinning` / `enableGrouping` | `boolean` | `false` | Table-level flags; each column must also opt in |
+| `enableColumnReordering` / `enableColumnResizing` | `boolean` | `false` | Enables column movement or resizing |
+| `rowKey` | `keyof T \| ((row: T) => string)` | — | Stable row identity, required for selection, pinning, and expansion props |
+| `enableRowSelection` / `enableRowPinning` | `boolean` | `false` | Enables row selection or top-pinning |
+| `background` | `'transparent' \| 'striped' \| 'filled'` | `'transparent'` | Row background treatment |
+| `padding` | `'default' \| 'large'` | `'default'` | Cell density |
+| `bordered` | `boolean` | `false` | Additional table and column borders |
+| `fillContainer` | `boolean` | `true` | Distributes spare width among unresized data columns; explicit sizing overrides stay fixed, even if all columns have overrides |
+| `loading` | `boolean` | `false` | Loading row or overlay; configurable with `loadingStateProps` |
+
+State supports controlled props with `on*Change` callbacks and uncontrolled `default*` props: `sorting`, `pagination`, `columnFilters`, `columnOrder`, `columnSizing`, `columnPinning`, `grouping`, `expanded`, `selectedRows` (`onSelectionChange`), and `pinnedRows`.
+
+Leaf columns accept numeric pixel widths or percentage strings such as `width: '30%'`, and `minWidth` in pixels (default 40). Percentage defaults are calculated from the scroll container's inner width, excluding the table border, and supplied to TanStack as pixels. They support pinning and resizing together. Manual resizing creates a fixed pixel entry in `columnSizing`; reset removes it and restores the responsive default. Unresized columns respond to container changes. Column minimums and combined widths can exceed the container and scroll horizontally; widths are never squeezed to fit. Use `fillContainer={false}` to disable spare-space distribution. Use the default `tableLayout="fixed"` for exact sizing and pinning; `"auto"` still allows browser content-based expansion.
+
+Use `manualSorting`, `manualFiltering`, and `manualPagination` for server-managed data, with `rowCount` for server pagination. Nested rows use `subRows`; `renderDetailPanel` provides custom expanded content. Empty content is configured with `emptyState`.
+
+Public types use the `AdvancedTable` prefix, including `AdvancedTableProps`, `AdvancedTableColumn`, and the state types. Legacy `AdvancedColumnProps` and `TanstackTableOptions` are no longer exported.
 
 ---
 

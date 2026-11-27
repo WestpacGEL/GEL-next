@@ -34,6 +34,9 @@
     "./accordion": {
       "default": "./dist/components/accordion/index.js"
     },
+    "./advanced-table": {
+      "default": "./dist/components/advanced-table/index.js"
+    },
     "./alert": {
       "default": "./dist/components/alert/index.js"
     },

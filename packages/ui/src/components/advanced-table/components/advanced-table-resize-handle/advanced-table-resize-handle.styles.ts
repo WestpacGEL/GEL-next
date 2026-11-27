@@ -2,11 +2,18 @@ import { tv } from 'tailwind-variants';
 
 export const styles = tv({
   slots: {
-    bar: 'h-4 w-[3px] rounded bg-surface-muted-strong',
-    // 18px-wide, under the recommended 24px minimum but is smaller in react-aria
-    // Offset -10px so the centered bar lands on the cell border rather than the padded content edge;
-    // z-[3] keeps it above a pinned (z-1) or actively-dragged (z-2) neighboring header cell.
+    // One shadow paints a solid bar without extending scrollable overflow.
+    // Its 1.5px spread adds 3px to the height, preserving the visible h-4 size.
+    // Paint the final bar inward so the scroll container cannot clip half of it.
+    bar: 'h-[calc(--spacing(4)-3px)] w-0 rounded shadow-[0_0_0_1.5px] shadow-surface-muted-strong in-[th:last-child]:shadow-[-1.5px_0_0_1.5px]',
+    // Keep the hit target inside the cell so sticky neighbours cannot cover it.
     handle:
-      'absolute inset-y-0 right-[-10px] z-[3] flex w-[18px] cursor-col-resize items-center justify-center focus-visible:focus-outline',
+      'absolute inset-y-0 right-0 z-1 flex w-[18px] cursor-col-resize items-center justify-end focus-visible:focus-outline',
+  },
+  variants: {
+    bordered: {
+      // `right: 0` is inside the 1px border; offset only the paint to its centre.
+      true: { bar: 'shadow-[0.5px_0_0_1.5px]' },
+    },
   },
 });

@@ -24,23 +24,36 @@ type Story = StoryObj<typeof meta>;
  * or focus it and use the arrow keys (Shift for a larger step). Double-click,
  * or Enter/Space while focused, resets the column to its default width.
  *
- * Please not that column resizing and `%` widths do not work together, you must use no or numeric values.
+ * > Percentage widths resolve to pixels before resizing; reset restores the responsive default.
  */
 export const Default: Story = {
-  render: () => <AdvancedTable data={data} columns={columns} caption="People" enableColumnResizing />,
-};
-
-/**
- * Resizing alongside row selection, row pinning, and an explicitly pinned
- * column: none of the reserved leading columns or the pinned column get a
- * resize handle.
- */
-export const WithReservedColumnsAndPinning: Story = {
-  render: () => (
+  args: { bordered: false, padding: 'default' },
+  render: ({ bordered, padding }) => (
     <AdvancedTable
       data={data}
       columns={columns}
       caption="People"
+      bordered={bordered}
+      padding={padding}
+      enableColumnResizing
+    />
+  ),
+};
+
+/**
+ * Resizing alongside row selection, row pinning, and an explicitly pinned
+ * column: the pinned data column remains resizable; reserved leading columns
+ * never get a resize handle.
+ */
+export const WithReservedColumnsAndPinning: Story = {
+  args: { bordered: false, padding: 'default' },
+  render: ({ bordered, padding }) => (
+    <AdvancedTable
+      data={data}
+      columns={columns}
+      caption="People"
+      bordered={bordered}
+      padding={padding}
       rowKey="id"
       enableRowSelection
       enableRowPinning

@@ -14,9 +14,11 @@ const SHIFT_STEP = 50;
 
 /** Resize handle at a header cell's right edge: drag, or focus + arrow keys/Enter/Space. */
 export function AdvancedTableResizeHandle<T>({ header }: AdvancedTableResizeHandleProps<T>) {
-  const { table, loading, onResizeAnnouncement } = useAdvancedTableContext<T>();
+  const { bordered, table, loading, onResizeAnnouncement } = useAdvancedTableContext<T>();
   const { column } = header;
-  const styles = resizeHandleStyles();
+  const styles = resizeHandleStyles({
+    bordered: bordered && header !== header.headerGroup.headers.at(-1),
+  });
 
   const columnName = useMemo(() => {
     const title = flexRender(column.columnDef.header, header.getContext());

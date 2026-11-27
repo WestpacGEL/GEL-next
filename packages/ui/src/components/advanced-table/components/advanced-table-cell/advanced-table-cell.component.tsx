@@ -11,18 +11,18 @@ export function AdvancedTableCell<T>({ cell }: AdvancedTableCellProps<T>) {
   const { column } = cell;
   const { isPinned, pinnedEdge, style: pinningStyle } = getColumnPinningStyleInfo(column);
 
-  // The reserved columns is always structurally sticky but apply the styles only when pinning is table enabled
+  // Sticky reserved columns always need an opaque background; only their edge shadow depends on column pinning.
   const isReserved = RESERVED_COLUMN_IDS.includes(column.id);
-  const showPinnedStyling = isPinned && (!isReserved || Boolean(enableColumnPinning));
+  const showPinnedShadow = isPinned && (!isReserved || Boolean(enableColumnPinning));
 
   const { align, isRowHeader, overflow } = getColumnMeta(column);
   const styles = advancedTableCellStyles({
     align,
     bordered,
-    isPinned: showPinnedStyling,
+    isPinned,
     overflow,
     padding,
-    pinnedEdge: showPinnedStyling ? pinnedEdge : undefined,
+    pinnedEdge: showPinnedShadow ? pinnedEdge : undefined,
   });
 
   const content = (

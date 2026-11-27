@@ -19,10 +19,7 @@ declare module '@tanstack/react-table' {
      * Only one row should have this flag enabled.
      */
     isRowHeader?: boolean;
-    /**
-     * A percentage-width column's configured width is applied via CSS and is part of this type
-     * as the numeric size is pass into the column config.
-     */
+    /** Configured percentage, resolved to a numeric default by `resolveColumnSizes`. */
     width?: `${number}%`;
   }
 }
@@ -123,7 +120,7 @@ export function columnGenerator<T>(
         align: column.align,
         overflow: column.overflow,
         isRowHeader: Boolean(column.isRowHeader),
-        // Widths are applied in TanStack, strings (or %) are applied to the column in styles
+        // Retain the percentage so defaults can follow container resizes.
         ...(typeof column.width === 'string' ? { width: column.width } : {}),
       },
       // eslint-disable-next-line sonarjs/function-return-type -- both branches are ReactNode (the explicit annotation).

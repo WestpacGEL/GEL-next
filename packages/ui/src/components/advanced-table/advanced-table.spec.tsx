@@ -873,7 +873,7 @@ describe('AdvancedTable', () => {
       expect(screen.getAllByRole('slider')).toHaveLength(2);
     });
 
-    it('a pinned column is excluded from resizing', async () => {
+    it('a pinned column remains resizable', async () => {
       const user = userEvent.setup();
       render(<AdvancedTable columns={testColumns} data={testData} enableColumnPinning enableColumnResizing />);
 
@@ -883,7 +883,9 @@ describe('AdvancedTable', () => {
       await screen.findByRole('menu');
       await user.click(screen.getByRole('menuitem', { name: 'Pin left' }));
 
-      expect(screen.queryByRole('slider', { name: 'Resize Name column' })).not.toBeInTheDocument();
+      const handle = screen.getByRole('slider', { name: 'Resize Name column' });
+      await user.type(handle, '{ArrowRight}');
+      expect(handle).toHaveAttribute('aria-valuenow', '160');
     });
 
     it('respects a column-specific minWidth override over the table default', () => {
@@ -904,6 +906,139 @@ describe('AdvancedTable', () => {
       // Width should not drop below the column's minWidth (100).
       const finalWidth = parseInt(handle.getAttribute('aria-valuenow') ?? '0', 10);
       expect(finalWidth).toBeGreaterThanOrEqual(100);
+    });
+  });
+
+  describe('percentage column sizing', () => {
+    let restoreClientWidth: () => void;
+
+    beforeEach(() => {
+      const spy = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+      restoreClientWidth = () => spy.mockRestore();
+    });
+
+    afterEach(() => {
+      restoreClientWidth();
+    });
+
+    const columns: AdvancedTableColumn<TestData>[] = [
+      {
+        key: 'group',
+        title: 'Group',
+        columns: [{ key: 'name', title: 'Name', width: '30%', enablePinning: true }],
+      },
+      { key: 'age', title: 'Age', width: 900, enablePinning: true },
+    ];
+
+    it.each([false, true])('uses pixel widths for percentage columns and sticky offsets with bordered=%s', bordered => {
+      const { container } = render(
+        <AdvancedTable
+          bordered={bordered}
+          columns={columns}
+          data={testData}
+          defaultColumnPinning={{ left: ['name', 'age'] }}
+          enableColumnPinning
+          enableRowSelection
+          enableRowPinning
+          rowKey="name"
+        />,
+      );
+
+      const percentageWidth = bordered ? 299.4 : 300;
+      const totalWidth = bordered ? 1301.4 : 1300;
+      const stickyOffset = bordered ? 399.4 : 400;
+      const cols = container.querySelectorAll('col');
+      expect(cols[0]).toHaveStyle({ width: '50px' });
+      expect(cols[1]).toHaveStyle({ width: '50px' });
+      expect(cols[2]).toHaveStyle({ width: `${percentageWidth}px` });
+      expect(cols[3]).toHaveStyle({ width: '900px' });
+      expect(screen.getByRole('table')).toHaveStyle({ width: `${totalWidth}px` });
+      expect(screen.getByText('Age').closest('th')).toHaveStyle({ left: `${stickyOffset}px` });
+      expect(screen.getByText('30').closest('td')).toHaveStyle({ left: `${stickyOffset}px` });
+    });
+
+    it('resizes and resets a pinned percentage column using the same pixels as its sticky neighbours', async () => {
+      const user = userEvent.setup();
+      const onColumnSizingChange = vi.fn();
+      const { container } = render(
+        <AdvancedTable
+          columns={columns}
+          data={testData}
+          defaultColumnPinning={{ left: ['name', 'age'] }}
+          enableColumnPinning
+          enableColumnResizing
+          onColumnSizingChange={onColumnSizingChange}
+        />,
+      );
+
+      const handle = screen.getByRole('slider', { name: 'Resize Name column' });
+      expect(handle).toHaveAttribute('aria-valuenow', '300');
+      handle.focus();
+      await user.keyboard('{ArrowRight}');
+      expect(onColumnSizingChange).toHaveBeenLastCalledWith({ name: 310 });
+      expect(container.querySelector('col')).toHaveStyle({ width: '310px' });
+      expect(screen.getByText('Age').closest('th')).toHaveStyle({ left: '310px' });
+      expect(screen.getByRole('table')).toHaveStyle({ width: '1210px' });
+
+      await user.pointer([
+        { keys: '[MouseLeft>]', target: handle, coords: { clientX: 200 } },
+        { target: document.body, coords: { clientX: 290 } },
+        { keys: '[/MouseLeft]' },
+      ]);
+      expect(handle).toHaveAttribute('aria-valuenow', '400');
+      expect(screen.getByText('Age').closest('th')).toHaveStyle({ left: '400px' });
+
+      await user.keyboard('{Enter}');
+      expect(onColumnSizingChange).toHaveBeenLastCalledWith({});
+      expect(handle).toHaveAttribute('aria-valuenow', '300');
+      expect(container.querySelector('col')).toHaveStyle({ width: '300px' });
+      expect(screen.getByText('Age').closest('th')).toHaveStyle({ left: '300px' });
+    });
+
+    it('fills unused space numerically without stretching explicit resize overrides or reserved columns', () => {
+      const { container } = render(
+        <AdvancedTable
+          columns={[
+            { key: 'name', title: 'Name', width: '30%', enablePinning: true },
+            { key: 'age', title: 'Age', width: 200, enablePinning: true },
+          ]}
+          columnSizing={{ name: 350 }}
+          data={testData}
+          defaultColumnPinning={{ right: ['age', 'name'] }}
+          enableColumnPinning
+          enableRowSelection
+          rowKey="name"
+        />,
+      );
+
+      const cols = container.querySelectorAll('col');
+      expect(cols[0]).toHaveStyle({ width: '50px' });
+      expect(cols[1]).toHaveStyle({ width: '600px' });
+      expect(cols[2]).toHaveStyle({ width: '350px' });
+      expect(screen.getByRole('table')).toHaveStyle({ width: '1000px' });
+      expect(screen.getByText('Age').closest('th')).toHaveStyle({ right: '350px' });
+    });
+
+    it.each([
+      { fillContainer: false, columnSizing: undefined, widths: [120, 700], total: 820 },
+      { fillContainer: true, columnSizing: { name: 160, age: 260 }, widths: [160, 260], total: 420 },
+    ])('preserves minimums and explicit widths with fillContainer=$fillContainer', props => {
+      const { container } = render(
+        <AdvancedTable
+          columns={[
+            { key: 'name', title: 'Name', width: '5%', minWidth: 120 },
+            { key: 'age', title: 'Age', width: '70%' },
+          ]}
+          columnSizing={props.columnSizing}
+          data={testData}
+          fillContainer={props.fillContainer}
+        />,
+      );
+
+      const cols = container.querySelectorAll('col');
+      expect(cols[0]).toHaveStyle({ width: `${props.widths[0]}px` });
+      expect(cols[1]).toHaveStyle({ width: `${props.widths[1]}px` });
+      expect(screen.getByRole('table')).toHaveStyle({ width: `${props.total}px` });
     });
   });
 
@@ -1060,7 +1195,7 @@ describe('AdvancedTable', () => {
       expect(columnHeaderNames()).toEqual(['Name', 'Age']);
     });
 
-    it('a pinned column stays anchored and excluded from reordering and resizing with resizing and grouping also active', async () => {
+    it('a pinned column stays anchored and excluded from reordering while remaining resizable', async () => {
       const user = userEvent.setup();
       render(
         <AdvancedTable
@@ -1094,8 +1229,8 @@ describe('AdvancedTable', () => {
       expect(screen.queryByRole('menuitem', { name: 'Move right' })).not.toBeInTheDocument();
       await user.keyboard('{Escape}');
 
-      // Now also excluded from resizing.
-      expect(screen.queryByRole('slider', { name: 'Resize Name column' })).not.toBeInTheDocument();
+      // Pinning does not prevent resizing.
+      expect(screen.getByRole('slider', { name: 'Resize Name column' })).toBeInTheDocument();
       expect(screen.getByRole('slider', { name: 'Resize Age column' })).toBeInTheDocument();
     });
   });
@@ -2522,12 +2657,6 @@ describe('AdvancedTable', () => {
         onExpandedChange: vi.fn(),
       };
       expect(badProps).toBeDefined();
-    });
-
-    it('combining a percentage width with minWidth is a type error', () => {
-      // @ts-expect-error minWidth can't be combined with a percentage width
-      const badColumn: AdvancedTableColumn<TestData> = { key: 'name', title: 'Name', width: '20%', minWidth: 40 };
-      expect(badColumn).toBeDefined();
     });
   });
 });

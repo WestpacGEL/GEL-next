@@ -5,7 +5,6 @@ export {
   canReorderColumn,
   canResizeColumn,
   getColumnMeta,
-  isPercentWidthColumn,
 } from './column-capabilities.js';
 export { columnGenerator } from './column-generator.js';
 export {
@@ -17,6 +16,7 @@ export {
   moveColumnTo,
 } from './column-order.js';
 export { getColumnPinningStyleInfo } from './column-pinning-styles.js';
+export { resolveColumnSizes } from './column-sizing.js';
 export { getExpandButtonA11yProps } from './expand-button-a11y.js';
 export { hasExpandableRows } from './expandable-rows.js';
 export { collapsePinnedRowIds, expandPinnedRowIds } from './pinned-rows.js';

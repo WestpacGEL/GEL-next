@@ -7,7 +7,7 @@ import { AdvancedTableEmptyStateProps, AdvancedTableLoadingStateProps } from './
  * Distributes over `keyof T` so `render` receives the exact type of the field
  * `key` accesses, keys autocomplete, and a `key` not in `T` is a compile error.
  */
-/** Fields shared by both the pixel-width and percentage-width shapes of a leaf column. */
+/** Fields shared by leaf columns. */
 type AdvancedTableLeafColumnCommon<T, K extends keyof T> = {
   /**
    * Cell content alignment applied to both this column's header cell and every body cell.
@@ -32,7 +32,7 @@ type AdvancedTableLeafColumnCommon<T, K extends keyof T> = {
   /**
    * Opts this column out of resizing. Only meaningful when the table has
    * `enableColumnResizing`. Set to `false` to remove this column's resize handle.
-   * Columns percentage-width cannot be resized and will not show a resize handle.
+   * Pixel-width, percentage-width, and pinned columns all support resizing.
    */
   enableResizing?: boolean;
   /**
@@ -66,28 +66,20 @@ type AdvancedTableLeafColumnCommon<T, K extends keyof T> = {
   title: string;
 };
 
-// Split type of resizable static widths with percentage widths
 export type AdvancedTableLeafColumn<T> = {
-  [K in keyof T]:
-    | (AdvancedTableLeafColumnCommon<T, K> & {
-        /** Minimum width in pixels a user can resize this column to. Falls back to a small table-wide default when unset. */
-        minWidth?: number;
-        /** Default column width in pixels, and the width `resetSize()` restores. */
-        width?: number;
-      })
-    | (AdvancedTableLeafColumnCommon<T, K> & {
-        minWidth?: never;
-        /**
-         * A percentage of the table's own width (e.g. `'20%'`), rendered as a
-         * literal `<col style={{ width }}>` rather than through TanStack's
-         * numeric sizing.
-         *
-         * Unsupported in combination with column pinning: a pinned column's
-         * sticky offset is computed by summing preceding/following columns',
-         * so it cannot be accurately calculated.
-         */
-        width: `${number}%`;
-      });
+  [K in keyof T]: AdvancedTableLeafColumnCommon<T, K> & {
+    /** Minimum width in pixels, including for percentage widths. @default 40 */
+    minWidth?: number;
+    /**
+     * Default width in pixels or a percentage of the scroll container's inner
+     * width (excluding the table's outer border). Percentages are converted to
+     * TanStack pixels and follow container changes until manually resized.
+     * Resizing stores a pixel override; resetting restores the responsive default.
+     * Minimums and combined column widths may make the table scroll horizontally.
+     * @default 150
+     */
+    width?: number | `${number}%`;
+  };
 }[keyof T];
 
 /**
@@ -319,7 +311,10 @@ type AdvancedTableBaseProps<T> = {
    */
   enableSorting?: boolean;
   /**
-   * When `true` (default) the table stretches to fill its parent container.
+   * Distributes unused container space proportionally among columns without
+   * explicit sizing overrides. Reserved columns and resized columns stay fixed.
+   * If every data column has an override, their pixel widths take precedence
+   * over filling the container. Never shrinks overflowing columns to fit.
    * @default true
    */
   fillContainer?: boolean;

@@ -24,7 +24,7 @@ import {
   RowSelectionState,
   useReactTable,
 } from '@tanstack/react-table';
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { AdvancedTableProvider, AdvancedTableContextValue } from './advanced-table.context.js';
 import { styles as advancedTableStyles } from './advanced-table.styles.js';
@@ -57,15 +57,14 @@ import {
   expandedStateToIds,
   expandPinnedRowIds,
   getActiveReservedColumnIds,
-  getColumnMeta,
   getReorderInfo,
   hasExpandableRows,
   idsToExpandedState,
   idsToSelectionState,
-  isPercentWidthColumn,
   moveColumnTo,
   normalizeRowSelection,
   RESERVED_COLUMN_IDS,
+  resolveColumnSizes,
   selectionStateToIds,
 } from './utils/index.js';
 
@@ -125,7 +124,7 @@ export function AdvancedTable<T>({
   enableRowSelection,
   enableSorting,
   expanded: expandedProp,
-  fillContainer,
+  fillContainer = true,
   getRowCanExpand,
   grouping: groupingProp,
   id,
@@ -159,6 +158,21 @@ export function AdvancedTable<T>({
   const generatedId = useId();
   const tableId = id ?? generatedId;
   const resolvedData = data ?? defaultData ?? EMPTY_DATA;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const measure = () => setContainerWidth(container.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  // The table's outer border is outside its column tracks.
+  const availableWidth = Math.max(0, containerWidth - (bordered ? 2 : 0));
 
   const [sortingState, setSortingState] = useControlledState<AdvancedTableSortingState>(
     sortingProp,
@@ -348,12 +362,17 @@ export function AdvancedTable<T>({
     ],
   );
 
+  const sizedTableColumns = useMemo(
+    () => resolveColumnSizes(tableColumns, columnSizingState, availableWidth, fillContainer),
+    [tableColumns, columnSizingState, availableWidth, fillContainer],
+  );
+
   const table = useReactTable<T>(
     buildTableOptions<T>({
       columnFiltersState,
       columnOrderState: resolvedColumnOrderState,
       columnPinningState: resolvedColumnPinningState,
-      columns: tableColumns,
+      columns: sizedTableColumns,
       columnSizingState,
       data: resolvedData,
       enableColumnFilter,
@@ -450,26 +469,14 @@ export function AdvancedTable<T>({
   // Check if any data exists before pagination, provided for context
   const hasRowData = table.getPrePaginationRowModel().rows.length > 0;
 
-  const visibleLeafColumns = table.getVisibleLeafColumns();
-  // A percentage-width column (`meta.width` is a string) never enters TanStack's
-  // numeric sizing state, so it contributes nothing to the pixel sum below —
-  // the table's own width relies on `fillContainer` to resolve the rest.
-  const totalSize = useMemo(
-    () => visibleLeafColumns.reduce((sum, column) => sum + (isPercentWidthColumn(column) ? 0 : column.getSize()), 0),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- columnSizingState isn't read directly, but column.getSize() reads live off it.
-    [visibleLeafColumns, columnSizingState],
-  );
-  const tableWidth = `${totalSize}px`;
-
-  // `column.getSize()` is a live lookup against the table's sizing state (these columns), otherwise states could be different in different calls.
-  const colgroupColumns = useMemo(
-    () =>
-      visibleLeafColumns.map(column => (
-        <col key={column.id} style={{ width: getColumnMeta(column).width ?? column.getSize() }} />
-      )),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- columnSizingState isn't read directly, but column.getSize() reads live off it.
-    [visibleLeafColumns, columnSizingState],
-  );
+  // Match the left/center/right order used by TanStack's headers and row cells.
+  const visibleLeafColumns = [
+    ...table.getLeftVisibleLeafColumns(),
+    ...table.getCenterVisibleLeafColumns(),
+    ...table.getRightVisibleLeafColumns(),
+  ];
+  const tableWidth = table.getTotalSize() + (bordered ? 2 : 0);
+  const colgroupColumns = visibleLeafColumns.map(column => <col key={column.id} style={{ width: column.getSize() }} />);
 
   // Computed once per render and stored instead of per per header cell/menu instance
   const reorderInfo = useMemo(
@@ -518,7 +525,7 @@ export function AdvancedTable<T>({
     ],
   );
 
-  const styles = advancedTableStyles({ bordered, fillContainer, tableLayout });
+  const styles = advancedTableStyles({ bordered, tableLayout });
 
   const tableElement = (
     <table
@@ -562,7 +569,7 @@ export function AdvancedTable<T>({
   return (
     <AdvancedTableProvider value={contextValue as AdvancedTableContextValue<unknown>}>
       <div className={styles.root()}>
-        <div className={styles.container()}>
+        <div className={styles.container()} ref={containerRef}>
           {resolvedTableElement}
           {loading && hasRowData && (
             <div className={styles.overlay()}>

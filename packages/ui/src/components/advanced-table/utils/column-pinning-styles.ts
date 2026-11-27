@@ -16,8 +16,9 @@ export type ColumnPinningStyleInfo = {
  * Derives sticky-position styling for a pinned column's header or body cell.
  * Shared by the head and cell components so a future fix to this math only
  * has to land in one place.
+ * Headers use a higher layer than body cells to cover scrolling resize handles.
  */
-export function getColumnPinningStyleInfo<T>(column: Column<T, unknown>): ColumnPinningStyleInfo {
+export function getColumnPinningStyleInfo<T>(column: Column<T, unknown>, zIndex = 1): ColumnPinningStyleInfo {
   const pinned = column.getIsPinned();
   const isLastLeftPinned = pinned === 'left' && column.getIsLastColumn('left');
   const isFirstRightPinned = pinned === 'right' && column.getIsFirstColumn('right');
@@ -32,7 +33,7 @@ export function getColumnPinningStyleInfo<T>(column: Column<T, unknown>): Column
       position: pinned ? 'sticky' : undefined,
       left: pinned === 'left' ? column.getStart('left') : undefined,
       right: pinned === 'right' ? column.getAfter('right') : undefined,
-      zIndex: pinned ? 1 : undefined,
+      zIndex: pinned ? zIndex : undefined,
     },
   };
 }
