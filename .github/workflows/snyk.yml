@@ -1,0 +1,92 @@
+name: Snyk
+
+on:
+  push:
+    branches:
+      - main
+
+permissions: {}
+
+jobs:
+  snyk:
+    name: Snyk
+    if: github.repository == 'WestpacGEL/GEL-next' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Configure protection rules and SNYK_TOKEN in Settings > Environments > snyk.
+    environment: snyk
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.30.2
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+
+      - name: Setup pnpm cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Snyk scan
+        run: |
+          docker run --rm \
+            --env SNYK_TOKEN \
+            --volume "${GITHUB_WORKSPACE}:/app" \
+            --workdir /app \
+            snyk/snyk:node-22 snyk "${SNYK_CMD}" --severity-threshold=critical --all-projects --org="${SNYK_ORG_ID}" --remote-repo-url=GEL-next "--project-tags=applicationid=A00C6A,componenttype=ui,buildnumber=0.0.${GITHUB_RUN_ID}"
+        env:
+          SNYK_CMD: ${{ github.ref == 'refs/heads/main' && 'monitor' || 'test' }}
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+          SNYK_ORG_ID: ${{ secrets.SNYK_ORG_ID }}
+
+      - name: Snyk Code scan
+        shell: bash
+        run: |
+          snyk_args=(
+            code
+            test
+            --severity-threshold=high
+            "--org=${SNYK_ORG_ID}"
+          )
+
+          if [[ "${IS_MAIN}" == 'true' ]]; then
+            snyk_args+=(
+              --report
+              --project-name=GEL-next
+              --target-name=GEL-next
+              "--target-reference=${SNYK_TARGET_REFERENCE}"
+              --remote-repo-url=https://github.com/WestpacGEL/GEL-next
+              "--project-tags=applicationid=A00C6A,componenttype=ui,buildnumber=0.0.${GITHUB_RUN_ID}"
+            )
+          fi
+
+          docker run --rm \
+            --env SNYK_TOKEN \
+            --volume "${GITHUB_WORKSPACE}:/app" \
+            --workdir /app \
+            snyk/snyk:node-22 snyk "${snyk_args[@]}"
+        env:
+          IS_MAIN: ${{ github.ref == 'refs/heads/main' }}
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+          SNYK_ORG_ID: ${{ secrets.SNYK_ORG_ID }}
+          SNYK_TARGET_REFERENCE: ${{ github.head_ref || github.ref_name }}
