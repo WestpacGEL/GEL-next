@@ -7,6 +7,8 @@ import { Input } from '@westpac/ui/input';
 import { Select } from '@westpac/ui/select';
 import { ChangeEvent, FC, useCallback, useMemo, useState } from 'react';
 
+import { iconAnchorId } from '@/utils/format-string';
+
 export const Icons = () => {
   const [search, setSearch] = useState('');
   const [look, setLook] = useState<AllIcons.IconLook>('filled');
@@ -102,10 +104,13 @@ export const Icons = () => {
         {filteredIcons.map(({ key, Icon }) => (
           <GridItem key={key} span={{ initial: 12, sm: 3, lg: 3, xl: 2 }} className={`flex flex-col`}>
             <div
+              id={iconAnchorId(key)}
+              tabIndex={-1}
               className={`
                 mb-2 flex flex-1 flex-col items-center justify-center
                 rounded-2xl border border-border-muted-soft
                 bg-background-white px-2 pt-6 pb-3
+                focus-visible:focus-outline
                 xsl:mb-4
               `}
             >
