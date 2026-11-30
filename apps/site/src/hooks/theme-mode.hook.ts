@@ -11,8 +11,7 @@ type ThemeState = {
 
 const useThemeModeZustand = create<ThemeState>()(set => ({
   setMode: theme => set(() => ({ mode: theme })),
-  // Keep the site light while the mode toggle is hidden for release.
-  mode: 'light',
+  mode: 'system',
 }));
 
 export function useThemeMode() {

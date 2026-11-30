@@ -4,14 +4,13 @@ import * as React from 'react';
 import { useEffect } from 'react';
 
 import type { Decorator, Preview } from '@storybook/react-vite';
-// import { useDarkMode } from '@vueless/storybook-dark-mode';
+import { useDarkMode } from '@vueless/storybook-dark-mode';
 
 import './global.css';
 
 const withThemeProvider: Decorator = (Story, context) => {
   const theme = context.globals?.theme || 'wbc';
-  // Keep previews light while the mode toggle is hidden for release.
-  const isDarkMode = false; // useDarkMode();
+  const isDarkMode = useDarkMode();
   // workaround for modal
   useEffect(() => {
     if (typeof window !== 'undefined') {
