@@ -4,14 +4,15 @@
 
 Group of checkboxes.
 
-| Prop           | Type                                             | Default | Description                     |
-| -------------- | ------------------------------------------------ | ------- | ------------------------------- |
-| `size`         | `ResponsiveVariants<'medium' \| 'large'>`        | —       | Checkbox size                   |
-| `orientation`  | `ResponsiveVariants<'horizontal' \| 'vertical'>` | —       | Layout direction                |
-| `errorMessage` | `string \| string[]`                             | —       | Error messages                  |
-| `hintMessage`  | `HintProps['children']`                          | —       | Hint text                       |
-| `showAmount`   | `number`                                         | —       | Show N items then reveal button |
-| `checkboxes`   | `CheckboxGroupCheckboxProps[]`                   | —       | Data-driven alternative         |
+| Prop              | Type                                             | Default | Description                               |
+| ----------------- | ------------------------------------------------ | ------- | ----------------------------------------- |
+| `size`            | `ResponsiveVariants<'medium' \| 'large'>`        | —       | Checkbox size                             |
+| `orientation`     | `ResponsiveVariants<'horizontal' \| 'vertical'>` | —       | Layout direction                          |
+| `errorMessage`    | `string \| string[]`                             | —       | Error messages                            |
+| `hintMessage`     | `HintProps['children']`                          | —       | Hint text                                 |
+| `showAmount`      | `number`                                         | —       | Show N items then reveal button           |
+| `checkboxes`      | `CheckboxGroupCheckboxProps[]`                   | —       | Data-driven alternative                   |
+| `isIndeterminate` | `boolean`                                        | `false` | Enables indeterminate state when selected |
 
 **Incorrect (native checkbox inputs instead of `CheckboxGroupCheckbox`)**
 
@@ -35,4 +36,4 @@ Group of checkboxes.
 </CheckboxGroup>
 ```
 
-**Capabilities:** Responsive size/orientation · Error/hint messages · Show/reveal pattern · Data-driven or compositional · Built on react-aria · `ref` is a `FocusHandle` (`{ focus() }`) that focuses the first enabled checkbox — pass `field.ref` from react-hook-form so validation errors focus the field
+**Capabilities:** Responsive size/orientation; error/hint messages; show/reveal pattern; data-driven or compositional · Consumer-controlled indeterminate state · Built on react-aria. `ref` is a `FocusHandle` (`{ focus() }`) that focuses the first enabled checkbox. Pass `field.ref` from react-hook-form so validation errors focus the field.

@@ -1,5 +1,6 @@
 /* eslint-disable no-console */
 import { type Meta, StoryFn, type StoryObj } from '@storybook/react-vite';
+import { fn } from 'storybook/test';
 
 import { CheckboxGroup } from './checkbox-group.component.js';
 
@@ -78,6 +79,38 @@ export const DefaultValue: Story = {
       { value: 'Option 3', label: 'Option 3' },
     ],
     defaultValue: ['Option 1'],
+  },
+};
+
+/**
+ * > Unchecked, checked, indeterminate and disabled-indeterminate checkboxes.
+ * > The consumer sets isIndeterminate per option. It only takes effect while selected;
+ * > click or press Space to toggle selection without automatic three-state cycling.
+ */
+export const SelectionStates: Story = {
+  args: {
+    label: 'Selection states (medium)',
+    size: 'medium',
+    defaultValue: ['checked', 'mixed', 'disabled'],
+    checkboxes: [
+      { value: 'unchecked', label: 'Unchecked', isIndeterminate: true },
+      { value: 'checked', label: 'Checked' },
+      { value: 'mixed', label: 'Indeterminate', isIndeterminate: true },
+      { value: 'disabled', label: 'Disabled indeterminate', isIndeterminate: true, isDisabled: true },
+    ],
+    onChange: fn(),
+  },
+};
+
+/**
+ * > The same four selection states at large size. The centred dash scales with the checkbox width.
+ */
+export const SelectionStatesLarge: Story = {
+  args: {
+    ...SelectionStates.args,
+    label: 'Selection states (large)',
+    size: 'large',
+    onChange: fn(),
   },
 };
 
