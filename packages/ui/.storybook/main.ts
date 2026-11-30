@@ -17,8 +17,7 @@ const config: StorybookConfig = {
     getAbsolutePath('@storybook/addon-docs'),
     getAbsolutePath('@storybook/addon-links'),
     getAbsolutePath('@storybook/addon-a11y'),
-    // Temporarily hidden for release; retained for accessibility previews.
-    // getAbsolutePath('@vueless/storybook-dark-mode'),
+    getAbsolutePath('@vueless/storybook-dark-mode'),
     {
       name: '@storybook/addon-mcp',
       options: {
