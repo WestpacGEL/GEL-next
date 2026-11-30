@@ -5,7 +5,6 @@ import throttle from 'lodash.throttle';
 import { useLayoutEffect, useRef, useState } from 'react';
 
 import { type BrandKey } from '@/app/types/brand.types';
-import { ThemeDropDown } from '@/components/theme-dropdown';
 
 import { useSidebar } from '../../../sidebar/sidebar.context';
 import { BackgroundImage } from '../background-image/background-image.component';
@@ -56,7 +55,8 @@ export function Header({ brand }: { brand: BrandKey }) {
           <strong>GEL</strong> Codebase
         </h1>
       </div>
-      <ThemeDropDown className="relative z-10 mx-2 !border-0" />
+      {/* Temporarily hidden for release; retained for accessibility previews.
+      <ThemeDropDown className="relative z-10 mx-2 !border-0" /> */}
     </header>
   );
 }
