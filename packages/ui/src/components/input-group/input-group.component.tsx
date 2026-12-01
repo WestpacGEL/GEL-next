@@ -100,7 +100,7 @@ export function InputGroup({
           size: resolvedSize,
           id: propID || id,
           'aria-labelledby': ariaLabelledBy,
-          'aria-describedby': ariaDescribedBy || ariaDescribedByValue,
+          'aria-describedby': ariaDescribedBy ?? ariaDescribedByValue,
           'aria-label': ariaLabel,
           className: twMerge('focus:z-10', child.props.className), // for focus ring visibility
           ...(resolvedWidth !== 'full' ? { width: resolvedWidth } : {}),

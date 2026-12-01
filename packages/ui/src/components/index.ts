@@ -48,3 +48,7 @@ export * from './header/index.js';
 export * from './footer/index.js';
 export * from './multi-select/index.js';
 export * from './flyout/index.js';
+export * from './avatar/index.js';
+export * from './chat-message/index.js';
+export * from './live-chat/index.js';
+export * from './chat-widget/index.js';

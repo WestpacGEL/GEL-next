@@ -22,9 +22,12 @@ These components pass `className` through `styles({ className })` or `styles.bas
 | **AccordionItem**     | Root element                      | Item-level styles                                                                        |
 | **Alert**             | Root element (base slot)          | Padding, border, background, text color                                                  |
 | **Autocomplete**      | Root `div` (base slot)            | Wrapper layout                                                                           |
+| **Avatar**            | Root `span` (base slot)           | Size, background, text colour                                                            |
 | **Badge**             | Root element                      | Padding, border-radius, font size, colors                                                |
 | **Button**            | Root element (base slot)          | Height, padding, border-radius, colors, font. Cannot target inner `text` or `icon` slots |
 | **ButtonGroup**       | Root `div` (base slot)            | Flex layout, gap                                                                         |
+| **ChatMessage**       | Root `article` (base slot)        | Grid layout, spacing, inherited text colour                                              |
+| **ChatWidget**        | Portalled root `div` (base slot)  | Viewport insets, stacking order                                                           |
 | **CheckboxGroup**     | Root `div` (base slot)            | Layout, gap                                                                              |
 | **Circle**            | Root element                      | Size, background, colors                                                                 |
 | **Collapsible**       | Root element (base slot)          | Wrapper styles                                                                           |
@@ -45,6 +48,10 @@ These components pass `className` through `styles({ className })` or `styles.bas
 | **Link**              | Root `a` (base slot)              | Text color, decoration                                                                   |
 | **List**              | Root `ul`/`ol` (base slot)        | Spacing, list style                                                                      |
 | **ListItem**          | Root `li` (base slot)             | Item spacing                                                                             |
+| **LiveChat**          | Root `section` (base slot)        | Width, height, background, border-radius                                                 |
+| **LiveChatComposer**  | Root `form` (base slot)           | Padding, layout                                                                          |
+| **LiveChatMessages**  | Root `div`                        | Padding, spacing, scrolling                                                              |
+| **LiveChatTyping**    | Root status `div` (base slot)     | Padding, layout                                                                          |
 | **Modal**             | Backdrop (base slot)              | Backdrop color, z-index                                                                  |
 | **ModalBody**         | Root `div` (base slot)            | Padding, overflow                                                                        |
 | **ModalFooter**       | Root `div` (base slot)            | Padding, layout                                                                          |

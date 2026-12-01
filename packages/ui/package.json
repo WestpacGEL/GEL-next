@@ -40,6 +40,9 @@
     "./autocomplete": {
       "default": "./dist/components/autocomplete/index.js"
     },
+    "./avatar": {
+      "default": "./dist/components/avatar/index.js"
+    },
     "./badge": {
       "default": "./dist/components/badge/index.js"
     },
@@ -57,6 +60,12 @@
     },
     "./button-group": {
       "default": "./dist/components/button-group/index.js"
+    },
+    "./chat-message": {
+      "default": "./dist/components/chat-message/index.js"
+    },
+    "./chat-widget": {
+      "default": "./dist/components/chat-widget/index.js"
     },
     "./checkbox-group": {
       "default": "./dist/components/checkbox-group/index.js"
@@ -123,6 +132,9 @@
     },
     "./list": {
       "default": "./dist/components/list/index.js"
+    },
+    "./live-chat": {
+      "default": "./dist/components/live-chat/index.js"
     },
     "./modal": {
       "default": "./dist/components/modal/index.js"

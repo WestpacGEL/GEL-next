@@ -46,6 +46,15 @@ describe('InputGroup', () => {
     });
   });
 
+  it('respects an explicitly empty description instead of describing the add-ons', () => {
+    render(
+      <InputGroup label="Amount" before="AUD" aria-describedby="">
+        <Input />
+      </InputGroup>,
+    );
+    expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveAccessibleDescription('');
+  });
+
   describe('when the errorMessage prop is defined', () => {
     test('then the error message should be displayed', () => {
       render(
