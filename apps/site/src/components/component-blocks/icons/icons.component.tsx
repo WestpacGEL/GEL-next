@@ -107,8 +107,8 @@ export const Icons = () => {
               id={iconAnchorId(key)}
               tabIndex={-1}
               className={`
-                mb-2 flex flex-1 flex-col items-center justify-center
-                rounded-2xl border border-border-muted-soft
+                mb-2 flex flex-1 scroll-mt-[66px] flex-col items-center
+                justify-center rounded-2xl border border-border-muted-soft
                 bg-background-white px-2 pt-6 pb-3
                 focus-visible:focus-outline
                 xsl:mb-4

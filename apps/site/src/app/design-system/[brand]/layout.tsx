@@ -7,7 +7,8 @@ import { StickyFooter } from '@/components/sticky-footer';
 import { formatNavItems, sortMenu } from '@/utils/format';
 
 import { Sidebar, SidebarContextProvider } from '../components';
-import { SearchProvider, SearchResult } from '../components/search/search.component';
+import { SearchProvider } from '../components/search/search.component';
+import { type SearchResult } from '../components/search/search.types';
 
 function getSectionHeadingId(title: string) {
   return title
