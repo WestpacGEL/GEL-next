@@ -13,6 +13,16 @@ Group of checkboxes.
 | `showAmount`   | `number`                                         | —       | Show N items then reveal button |
 | `checkboxes`   | `CheckboxGroupCheckboxProps[]`                   | —       | Data-driven alternative         |
 
+**Checkbox entry props**
+
+Set these props on each entry in `checkboxes`, not on `CheckboxGroup`.
+
+| Prop              | Type      | Default | Description                                                      |
+| ----------------- | --------- | ------- | ---------------------------------------------------------------- |
+| `isIndeterminate` | `boolean` | `false` | Displays a dash and exposes mixed state regardless of selection. |
+
+Mixed state remains active until the consumer sets `isIndeterminate` to `false`. Clearing mixed state does not change whether the option is selected.
+
 **Incorrect (native checkbox inputs instead of `CheckboxGroupCheckbox`)**
 
 ```tsx
@@ -29,10 +39,15 @@ Group of checkboxes.
 **Correct**
 
 ```tsx
-<CheckboxGroup label="Options" orientation="vertical">
-  <CheckboxGroupCheckbox value="a">Option A</CheckboxGroupCheckbox>
-  <CheckboxGroupCheckbox value="b">Option B</CheckboxGroupCheckbox>
-</CheckboxGroup>
+<CheckboxGroup
+  label="Options"
+  checkboxes={[
+    { value: 'a', label: 'Option A', isIndeterminate: true },
+    { value: 'b', label: 'Option B' },
+  ]}
+/>
 ```
 
-**Capabilities:** Responsive size/orientation · Error/hint messages · Show/reveal pattern · Data-driven or compositional · Built on react-aria · `ref` is a `FocusHandle` (`{ focus() }`) that focuses the first enabled checkbox — pass `field.ref` from react-hook-form so validation errors focus the field
+Option A is initially unselected but displays a dash. Clicking or pressing Space toggles selection without clearing mixed state.
+
+**Capabilities:** Responsive size/orientation; error/hint messages; show/reveal pattern; data-driven or compositional · Consumer-controlled indeterminate state · Built on react-aria. `ref` is a `FocusHandle` (`{ focus() }`) that focuses the first enabled checkbox. Pass `field.ref` from react-hook-form so validation errors focus the field.
