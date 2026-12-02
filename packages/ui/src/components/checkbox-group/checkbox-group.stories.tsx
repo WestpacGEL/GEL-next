@@ -1,5 +1,6 @@
 /* eslint-disable no-console */
 import { type Meta, StoryFn, type StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
 import { fn } from 'storybook/test';
 
 import { CheckboxGroup } from './checkbox-group.component.js';
@@ -83,20 +84,20 @@ export const DefaultValue: Story = {
 };
 
 /**
- * > Unchecked, checked, indeterminate and disabled-indeterminate checkboxes.
- * > The consumer sets isIndeterminate per option.
- * > click or press Space to toggle selection without automatic three-state cycling.
+ * > Unchecked, checked, and indeterminate checkboxes with both underlying selection values.
+ * > The labels describe the initial selection. The consumer sets isIndeterminate per option.
+ * > Click or press Space to toggle selection without automatic three-state cycling.
  */
 export const SelectionStates: Story = {
   args: {
     label: 'Selection states (medium)',
     size: 'medium',
-    defaultValue: ['checked', 'mixed', 'disabled'],
+    defaultValue: ['checked', 'mixed'],
     checkboxes: [
-      { value: 'unchecked', label: 'Unchecked indeterminate', isIndeterminate: true },
+      { value: 'unchecked', label: 'Unchecked' },
       { value: 'checked', label: 'Checked' },
-      { value: 'mixed', label: 'Indeterminate', isIndeterminate: true },
-      { value: 'disabled', label: 'Disabled indeterminate', isIndeterminate: true, isDisabled: true },
+      { value: 'mixed-unselected', label: 'Indeterminate (unselected)', isIndeterminate: true },
+      { value: 'mixed', label: 'Indeterminate (selected)', isIndeterminate: true },
     ],
     onChange: fn(),
   },
@@ -112,6 +113,40 @@ export const SelectionStatesLarge: Story = {
     size: 'large',
     onChange: fn(),
   },
+};
+
+const SELECT_ALL_OPTIONS = [
+  { value: 'Option 1', label: 'Option 1' },
+  { value: 'Option 2', label: 'Option 2' },
+  { value: 'Option 3', label: 'Option 3' },
+];
+
+/**
+ * > Select all derives its checked and indeterminate states from the selected options.
+ * > Click or press Space to select all from a partial selection, or clear all when everything is selected.
+ */
+export const SelectAll = () => {
+  const [selectedOptions, setSelectedOptions] = useState<string[]>(['Option 1']);
+  const allSelected = selectedOptions.length === SELECT_ALL_OPTIONS.length;
+  const isIndeterminate = selectedOptions.length > 0 && !allSelected;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <CheckboxGroup
+        aria-label="Select all options"
+        checkboxes={[{ value: 'all', label: 'Select all', isIndeterminate }]}
+        value={allSelected ? ['all'] : []}
+        onChange={() => setSelectedOptions(allSelected ? [] : SELECT_ALL_OPTIONS.map(option => option.value))}
+      />
+      <CheckboxGroup
+        label="Options"
+        hintMessage="Select individual options or use Select all."
+        checkboxes={SELECT_ALL_OPTIONS}
+        value={selectedOptions}
+        onChange={setSelectedOptions}
+      />
+    </div>
+  );
 };
 
 /**
@@ -147,7 +182,7 @@ export const InlineLongLines: Story = {
 };
 
 /**
- * > CheckboxGroup that is disabled
+ * > Disabled checkboxes, including an indeterminate checkbox.
  */
 export const Disabled: Story = {
   args: {
@@ -155,9 +190,10 @@ export const Disabled: Story = {
       { value: 'Option 1', label: 'Option 1' },
       { value: 'Option 2', label: 'Option 2' },
       { value: 'Option 3', label: 'Option 3' },
+      { value: 'disabled', label: 'Disabled indeterminate', isIndeterminate: true },
     ],
     isDisabled: true,
-    defaultValue: ['Option 1'],
+    defaultValue: ['Option 1', 'disabled'],
   },
 };
 
