@@ -84,7 +84,7 @@ export const DefaultValue: Story = {
 
 /**
  * > Unchecked, checked, indeterminate and disabled-indeterminate checkboxes.
- * > The consumer sets isIndeterminate per option. It only takes effect while selected;
+ * > The consumer sets isIndeterminate per option.
  * > click or press Space to toggle selection without automatic three-state cycling.
  */
 export const SelectionStates: Story = {
@@ -93,7 +93,7 @@ export const SelectionStates: Story = {
     size: 'medium',
     defaultValue: ['checked', 'mixed', 'disabled'],
     checkboxes: [
-      { value: 'unchecked', label: 'Unchecked', isIndeterminate: true },
+      { value: 'unchecked', label: 'Unchecked indeterminate', isIndeterminate: true },
       { value: 'checked', label: 'Checked' },
       { value: 'mixed', label: 'Indeterminate', isIndeterminate: true },
       { value: 'disabled', label: 'Disabled indeterminate', isIndeterminate: true, isDisabled: true },

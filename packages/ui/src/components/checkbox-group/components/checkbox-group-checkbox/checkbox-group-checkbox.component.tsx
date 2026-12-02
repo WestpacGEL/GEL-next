@@ -38,7 +38,7 @@ function BaseCheckbox(
   const { state, size, orientation } = useContext(CheckboxGroupContext);
   const inputRef = useObjectRef(ref);
   const { inputProps, labelProps, isDisabled, isSelected } = useCheckboxGroupItem(
-    { ...props, value, children: label, isIndeterminate: isIndeterminate && state.isSelected(value) },
+    { ...props, value, children: label, isIndeterminate },
     state,
     inputRef,
   );
@@ -52,12 +52,11 @@ function BaseCheckbox(
       </VisuallyHidden>
 
       <span className={styles.checkbox()}>
-        {isSelected &&
-          (isIndeterminate ? (
-            <span className={styles.indeterminate()} aria-hidden="true" />
-          ) : (
-            <CheckIcon className={styles.checkIcon()} size={size} color={isDisabled ? 'muted' : 'hero'} />
-          ))}
+        {isIndeterminate ? (
+          <span className={styles.indeterminate()} aria-hidden="true" />
+        ) : (
+          isSelected && <CheckIcon className={styles.checkIcon()} size={size} color={isDisabled ? 'muted' : 'hero'} />
+        )}
       </span>
 
       <span className={styles.textWrapper()}>

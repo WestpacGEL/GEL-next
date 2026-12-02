@@ -15,8 +15,8 @@ export type CheckboxGroupCheckboxProps = {
    */
   label: ReactNode;
   /**
-   * Shows a dash and exposes a mixed state while this checkbox is selected.
-   * Controlled by the consumer; selection still toggles normally without three-state cycling.
+   * Shows a dash and exposes consumer-controlled mixed state.
+   * Selection still toggles normally without three-state cycling.
    * @default false
    */
   isIndeterminate?: boolean;
