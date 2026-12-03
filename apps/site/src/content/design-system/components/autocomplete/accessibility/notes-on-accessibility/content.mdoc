@@ -1,13 +1,29 @@
-All components comply with WCAG 2.1 AA guidelines and Success Criteria. These fall under the [four principles of accessibility](/accessibility/design-system-accessibility) – Perceivable, Operable, Understandable and Robust. Below are some specific ways in which this component follows these principles:
+### ARIA for accessible names
 
-### Perceivable
+The Autocomplete component includes ARIA labelling properties, but using the accessible label element in the  component is preferred. ARIA labelling attributes override the `<label>` element when browsers calculate the accessible name of a feature. When the accessible name of an input or control doesn't match its visible label, people using speech-recognition tools have to work harder to set focus on the input.
 
-*Autocomplete field-* These input fields have been designed and tested to have the correct amount of contrast and line weight around the border. This is important so as to quickly recognise the field as an affordance and also greatly assists those with low vision, and those without extensive knowledge of web design trends.
+If a field has no visible label and one can't be added, then aria-label is preferred. If there is a visible label that can't be associated to the input (using the for and id attributes), then `aria-labelledby` is preferred. When both are present, `aria-labelledby` will override aria-label.
 
-*Input labels -* Input labels should be placed above the input field. This helps promote scanning, readability and faster progress.
+#### Customised Items
 
-*Hint text -* Hint text should be placed directly under the input label for context. This also ensures on mobile the hint text is visible ‘on canvas’ and is not obscured by any select boxes or keypads when activated.
+Any images in a customised Item must either be marked as  , or have alternative text (as described in ).
 
-### Robust
+#### Error states
 
-A label and a form control should be associated with each other either implicitly or explicitly. Web browsers provide the label as a larger clickable area, for example, to select or activate the control. It also ensures that assistive technology can refer to the correct label when presenting a form control.
+The border colour of the input changes when the autocomplete is in an invalid state. This should be paired with [an](https://)  so that people with low or aging vision, or who have colour-perception differences, can still discover that the field has a problem.
+
+&nbsp;
+
+#### Hint text
+
+The  component has an accessible supporting text feature and can be used with this component.
+
+Hint text should be placed directly under the input label for context. This also means that on mobile devices the hint text is visible ‘on canvas’ and won't be hidden by any select boxes or keypads when activated.
+
+#### Labels
+
+The  component has accessible labels set up for you and can be used with this component.
+
+Input labels should be placed above the input field. This helps promote scanning, readability and faster progress.
+
+A label and a form control should be associated with each other either implicitly (wrapped around the input) or explicitly (paired for and id attributes). Browsers will add the associated label to the input's clickable area, making it easier for people with low dexterity to select or activate the control. This also allows assistive technology (such as screen readers or speech recognition tools) to use the label as the accessible name of the control.
