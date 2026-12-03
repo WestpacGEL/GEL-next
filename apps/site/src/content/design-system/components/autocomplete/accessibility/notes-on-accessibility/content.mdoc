@@ -1,29 +1,29 @@
 ### ARIA for accessible names
 
-The Autocomplete component includes ARIA labelling properties, but using the accessible label element in the  component is preferred. ARIA labelling attributes override the `<label>` element when browsers calculate the accessible name of a feature. When the accessible name of an input or control doesn't match its visible label, people using speech-recognition tools have to work harder to set focus on the input.
+The Autocomplete component includes ARIA labelling properties, but using the accessible label element in the [Input Group](/components/input-group) component is preferred.
 
-If a field has no visible label and one can't be added, then aria-label is preferred. If there is a visible label that can't be associated to the input (using the for and id attributes), then `aria-labelledby` is preferred. When both are present, `aria-labelledby` will override aria-label.
+ARIA labelling attributes override the `<label>` element when browsers calculate the accessible name of a feature. When the accessible name of an input or control doesn't match its visible label, people using speech-recognition tools have to work harder to set focus on the input.
+
+If a field has no visible label and one can't be added, then aria-label is preferred. If there is a visible label that can't be associated to the input (using the `for` and `id` attributes), then `aria-labelledby` is preferred. When both are present, `aria-labelledby` will override `aria-label`.
 
 #### Customised Items
 
-Any images in a customised Item must either be marked as  , or have alternative text (as described in ).
+Any images in a customised Item must either be marked as decorative, or have alternative text (as described in in [Logo Accessibility](/foundation/logo?tab=accessibility)).
 
 #### Error states
 
-The border colour of the input changes when the autocomplete is in an invalid state. This should be paired with [an](https://)  so that people with low or aging vision, or who have colour-perception differences, can still discover that the field has a problem.
-
-&nbsp;
+The border colour of the input changes when the autocomplete is in an invalid state. This should be paired with an [error message](/content/guidelines/error-message) so that people with low or aging vision, or who have colour-perception differences, can still discover that the field has a problem.&nbsp;
 
 #### Hint text
 
-The  component has an accessible supporting text feature and can be used with this component.
+The [Input Group](/components/input-group) component has an accessible supporting text feature and can be used with this component.
 
 Hint text should be placed directly under the input label for context. This also means that on mobile devices the hint text is visible ‘on canvas’ and won't be hidden by any select boxes or keypads when activated.
 
 #### Labels
 
-The  component has accessible labels set up for you and can be used with this component.
+The [Input Group](/components/input-group) component has accessible labels set up for you and can be used with this component.
 
 Input labels should be placed above the input field. This helps promote scanning, readability and faster progress.
 
-A label and a form control should be associated with each other either implicitly (wrapped around the input) or explicitly (paired for and id attributes). Browsers will add the associated label to the input's clickable area, making it easier for people with low dexterity to select or activate the control. This also allows assistive technology (such as screen readers or speech recognition tools) to use the label as the accessible name of the control.
+A label and a form control should be associated with each other either implicitly (wrapped around the input) or explicitly (paired `for` and `id` attributes). Browsers will add the associated label to the input's clickable area, making it easier for people with low dexterity to select or activate the control. This also allows assistive technology (such as screen readers or speech recognition tools) to use the label as the accessible name of the control.
