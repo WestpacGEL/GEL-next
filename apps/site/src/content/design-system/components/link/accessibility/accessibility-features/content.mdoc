@@ -1,7 +1,23 @@
-- Inline text links are styled with a custom colour to distinguish them from normal text, but also use the standard HTML document underline convention. This approach satisfies an important accessibility requirement to ‘not rely on colour alone’ to convey information, indicate an action or distinguish a visual element.
-- An indicator outline appears around the links when focused.
-- The link text and icon is visible in Windows High Contrast Mode.
+### Easily distinguishable
 
-### Accessibility in the HTML
+\
 
-- `<svg aria-label="{DESCRIPTION}" role="img" focusable="false">`: Provides a label to describe the icon, prevents the Icon SVG element from being traversed by browsers that map the SVG to the ‘group’ role and from unnecessarily receiving focus in Internet Explorer (IE)
+Links require an underline (inline style) unless presented with an icon (standalone style). Use the `type` property to set the one you need.
+
+Use the Inline style to distinguish links placed in paragraphs or alongside plain text. This allows people with low or aging vision, or with colour perception differences, to easily find the hit target.
+
+If you need a group of Standalone links, with no other text, the List component will keep them styled while also providing structure for screen reader users.
+
+The link text and icons are easily visible in Windows High Contrast Mode.
+
+### Context and behaviour icons
+
+Both link styles adapt to include icons within the link text without pushing out the width or height of the link.
+
+Use icons to inform users that a link opens a document or in a new tab. The browser's back button will no longer work as it did a moment ago, and document files have different navigation methods than the web. People with low or no vision, and people with cognitive impairments, can become disoriented by this change of context. A well-chosen icon means that the change is expected instead of a surprise.
+
+### SVG support
+
+The `role="img"` attribute on the link icons provides support for Apple screen readers, which would otherwise treat the SVG element as code.
+
+The `focusable="false"` attribute prevents the SVG icon from unnecessarily receiving focus in older browsers.
