@@ -1,20 +1,8 @@
-All components comply with WCAG 2.1 AA guidelines and Success Criteria. These fall under the [four principles of accessibility](#) - Perceivable, Operable, Understandable and Robust. Below are some specific ways in which this component follows these principles:
+### Custom icons
 
-### Perceivable
+When the `look` property is set to info, then the `icon` property can be used to provide a custom icon. Avoid using any of the icons that signify a different Alert meaning. The custom icon should be meaningful, so check that the alternative text of your chosen icon directly relates to the content of the Alert. If it doesn't, consider if the [Panel](/components/panel) or [Well](/components/well) components are a closer fit to your needs than an Alert.
 
-The Design System components have been designed to adhere to colour contrast ratios for both text and non-text elements. They have been coded to include text alternatives when required, and allow component text and labels to be resized. They do not use colour alone to convey information.
-
-#### Use of colour
-
-Alerts use the reserved palette of contextual colours. We do not recommend using the [reserved colours](#) for anything other than alert messaging. Tints used in the alert boxes are designed to maintain accessible contrast ratios with the alert text. We do not recommend using other tints of these colours as they may fall out of an accessible range.
-
-Alerts come with a default icon, this allows the meaning of the alert to be perceived without colour.
-
-Info type alerts can be configured with a custom icon. It's important that the custom icon is relevant to the alert message and not one of the other pre-existing alert icons.
-
-Use the Colour impairment demonstration above to see how this component performs.
-
-#### Understandable
+### Message content
 
 It's important when crafting messages for alerts that they are understandable to a wide audience, particularly as they usually communicate important or critical information. Using the following guideline when composing alert copy will ensure they are effective.
 
@@ -26,4 +14,8 @@ Alert messages should:
 - be direct
 - serve a purpose.
 
-Read more about [understanding WCAG reading levels](#)
+Read more about [writing useful content](/content/before-you-start).
+
+### Persistence
+
+The Alert component has the option to include a Close button. If an Alert isn't needed after a user has read it, this allows them to remove it when they're ready. Avoid removing the Alert on the user's behalf after a timeout of seconds or minutes. People who use magnifying tools need longer to discover the Alert content, because they can't see all of the viewport at the same time. It also supports people who need more time to read and understand content.
