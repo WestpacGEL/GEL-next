@@ -1,15 +1,44 @@
-- The user interacts with the button to toggle the panel – consistently whether using mouse, touch or keyboard. To hide the panel the user may toggle the button again or press the ‘Esc’ key.
-- As with similar components that hide/show content, this component follows a ‘user is in control’ approach. Rather than programmatically moving focus to the panel when shown, the toggle button has an *aria-expanded* attribute; the assistive technology user can choose to ‘arrow down’ to announce the panel content if they wish.
-- When the panel closes, focus returns to the button that originally toggled the panel
-- An indicator outline appears around the button toggle when focused
-- The button shape, text, icon content and panel is visible in Windows High Contrast Mode (WHCM). The button ‘look’ styling (colour) is not visible in WHCM.
+### ARIA support
 
-### Accessibility in the HTML
+The control updates an `aria-expanded` attribute which allows screen reader users to tell if the panel is currently open or closed.
 
-- `<button aria-expanded="false|true" aria-controls="{PANEL_ID}">`: Identifies a button element that toggles a content collapse and indicates the state of a collapsible element below. The&nbsp;*aria-controls*&nbsp;attribute creates an association between toggle button and collapsible element (panel).
-- `<div id="{PANEL_ID}">`: The panel must have a unique&nbsp;*id*&nbsp;value. The toggle button&nbsp;*aria-controls*&nbsp;and panel&nbsp;*id*&nbsp;attribute values must match.
+The control uses an `aria-controls` attribute to inform assistive technology, including screen readers, which content it manages.
 
-### Keyboard support
+### Button and icon styles
 
-- Keyboard users navigate toggle buttons as they would with a standard button
-- ‘Esc’ key closes the currently active panel
+The button and icon variations provide confidence for users who may be reluctant to press a control that looks like a link that will navigate them away from their current task.
+
+### Colour and contrast
+
+The panel is styled to not only meet contrast requirements, but also has a border which is visible in Windows High Contrast Mode (WHCM). This makes it clear in WHCM that the panel is additional content placed over the main content.
+
+### Keyboard and screen reader operation
+
+When the popover control has focus:
+
+- `Enter`, `Space` and `double-tap` (for mobile screen readers) will toggle the popover panel open and closed. On open, focus moves to the panel element with a visible focus indicator.
+
+When the panel has focus:
+
+- Screen readers will begin announcing the content of the panel.
+- `Down Arrow` or `Swipe Right` in screen readers will navigate to the panel content, then the Close button, then the rest of the content on the page.
+- `Tab` for keyboard users will navigate to the Close button.
+
+While the panel is open, it can be closed by:
+\
+•	Pressing the Close button
+\
+•	Pressing the `Escape` key
+\
+•	`Back` or `Cancel` gestures on mobile screen readers
+\
+
+Closing the panel will send focus back to the popover control.
+
+### Multiple input modes
+
+The GEL popover provides multiple ways to open and close the panel that don't rely on mouse actions or timeouts. This is particularly important for people who use magnifying tools, where mouse control is already in use to navigate around a long paragraph or form. It also supports people who need longer to read and understand content, and people with low dexterity who will find mouse-hover actions tiring.
+
+### Responsive design
+
+The panel moves behind sticky content if the user scrolls along the page. This prevents it from hiding important menus and tools from people with low vision who have zoomed or magnified the content.
