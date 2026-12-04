@@ -22,7 +22,10 @@ design:
       slug: visual-design
     noTitle: false
     noDemo: false
-accessibility: []
+accessibility:
+  - title:
+      name: Accessibility features
+      slug: accessibility-features  x
 relatedComponents:
   icon: cube
   links:
@@ -35,3 +38,4 @@ code:
       name: Development examples
       slug: development-examples
     noTitle: false
+content: []
