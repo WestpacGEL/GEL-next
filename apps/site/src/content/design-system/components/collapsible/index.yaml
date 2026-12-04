@@ -25,6 +25,9 @@ accessibility:
   - title:
       name: Accessibility features
       slug: accessibility-features
+  - title:
+      name: Notes on accessibilit
+      slug: notes-on-accessibilit
 relatedComponents:
   icon: cube
   links:
@@ -37,3 +40,4 @@ code:
       name: Development examples
       slug: development-examples
     noTitle: false
+content: []
