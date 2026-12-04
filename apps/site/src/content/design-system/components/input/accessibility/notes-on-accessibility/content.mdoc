@@ -2,7 +2,6 @@
 
 The Input component includes ARIA labelling properties, but using the accessible label element in the [Input Groups](/components/input-group) component is preferred. ARIA labelling attributes override the `<label>` element when browsers calculate the accessible name of a feature. When the accessible name of an input or control doesn't match its visible label, people using speech-recognition tools have to work harder to set focus on the input.
 
-\
 If a field has no visible label and one can't be added, then `aria-label` is preferred. If there is a visible label that can't be associated to the input (using the `for` and `id` attributes), then `aria-labelledby` is preferred. When both are present, `aria-labelledby` will override `aria-label`.
 
 ### Hint text
