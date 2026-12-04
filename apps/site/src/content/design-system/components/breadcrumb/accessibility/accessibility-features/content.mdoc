@@ -1,7 +1,6 @@
 ### Colour and contrast
 
-The links don’t use ‘link’ colour or underline styling, however they’re sufficiently identifiable as links by the link coloured (separator) icon, similar to [Link list](/components/link-list) bullets.
-\
+The links don’t use ‘link’ colour or underline styling, however they’re sufficiently identifiable as links by the link coloured (separator) icon, similar to [Link list](/components/link-list) bullets. \
 The unlinked text also meets contrast requirements while having less visual emphasis than the links.
 
 The breadcrumb trail and separator icons are visible in Windows High Contrast Mode.
@@ -9,12 +8,9 @@ The breadcrumb trail and separator icons are visible in Windows High Contrast Mo
 ### Structure
 
 The Breadcrumbs component uses an ordered list of links to provide information and shortcuts to people using screen readers.
-\
 
 The list is wrapped in a `<nav>` element with an `aria-label` of “Breadcrumb” to create a named screen reader landmark.
-\
 
 This combination of `<nav>` and list makes the visual separator icons decorative for screen reader users, so they are hidden from the accessibility API.
-\
 
 The current page in the set is treated as an inactive link by screen reader software.
