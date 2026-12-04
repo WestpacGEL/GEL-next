@@ -26,8 +26,8 @@ accessibility:
       name: Accessibility features
       slug: accessibility-features
   - title:
-      name: Notes on accessibilit
-      slug: notes-on-accessibilit
+      name: Notes on accessibility
+      slug: notes-on-accessibility
 relatedComponents:
   icon: cube
   links:
