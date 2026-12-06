@@ -14,4 +14,10 @@ export type CheckboxGroupCheckboxProps = {
    * Label to render
    */
   label: ReactNode;
-} & Omit<AriaCheckboxGroupItemProps, 'isIndeterminate' | 'children'>;
+  /**
+   * Shows a dash and exposes consumer-controlled mixed state.
+   * Selection still toggles normally without three-state cycling.
+   * @default false
+   */
+  isIndeterminate?: boolean;
+} & Omit<AriaCheckboxGroupItemProps, 'children'>;

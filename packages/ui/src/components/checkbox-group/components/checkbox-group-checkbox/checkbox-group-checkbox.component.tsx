@@ -32,13 +32,13 @@ function CheckIcon({ copyrightYear = '2025', size, ...props }: IconProps) {
 }
 
 function BaseCheckbox(
-  { className, hint, label, value, ...props }: CheckboxGroupCheckboxProps,
+  { className, hint, label, value, isIndeterminate = false, ...props }: CheckboxGroupCheckboxProps,
   ref: ForwardedRef<HTMLInputElement>,
 ) {
   const { state, size, orientation } = useContext(CheckboxGroupContext);
   const inputRef = useObjectRef(ref);
   const { inputProps, labelProps, isDisabled, isSelected } = useCheckboxGroupItem(
-    { ...props, value, children: label },
+    { ...props, value, children: label, isIndeterminate },
     state,
     inputRef,
   );
@@ -50,9 +50,15 @@ function BaseCheckbox(
       <VisuallyHidden elementType="span">
         <input {...mergeProps(inputProps, focusProps)} ref={inputRef} />
       </VisuallyHidden>
+
       <span className={styles.checkbox()}>
-        {isSelected && <CheckIcon className={styles.checkIcon()} size={size} color={isDisabled ? 'muted' : 'hero'} />}
+        {isIndeterminate ? (
+          <span className={styles.indeterminate()} aria-hidden="true" />
+        ) : (
+          isSelected && <CheckIcon className={styles.checkIcon()} size={size} color={isDisabled ? 'muted' : 'hero'} />
+        )}
       </span>
+
       <span className={styles.textWrapper()}>
         <span className={styles.labelText()}>{label}</span>
         {hint && <span className={styles.hintText()}>{hint}</span>}
