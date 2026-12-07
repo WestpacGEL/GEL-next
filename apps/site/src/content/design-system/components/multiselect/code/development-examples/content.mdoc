@@ -37,7 +37,9 @@
 
 ### Custom trigger content
 
-Use `renderValue` to customise the visible selected values without changing the order of the dropdown options. This example displays selected values alphabetically while keeping the list in its original order. Copy the selected-items array before sorting it.
+Use `renderTriggerContent` to customise the visible summary of selected items. It does not replace the trigger button, change the selection or reorder the dropdown options. This example displays selected labels alphabetically while keeping the list in its original order.
+
+Pass a function to `renderTriggerContent`, not a second list of values. GEL calls it with `selectedItems`: the current selection, whether chosen by the user or set by the application. The function returns the content to display inside the trigger. Copy the selected-items array before sorting it.
 
 The callback receives each selected item's `key`, `textValue` and optional `displayValue`. Return text or non-interactive inline content, not buttons or links. The tooltip and screen-reader text still use the full labels. Custom content replaces the default visible text, including the section prefix when `showSingleSectionTitle` is enabled.
 
@@ -59,8 +61,8 @@ Without the callback, rendering is unchanged. Empty selections show the placehol
         selectedKeys={selectedKeys}
         onSelectionChange={keys => setSelectedKeys(keys as Set<string>)}
         listBoxProps={{ 'aria-label': 'engineering disciplines' }}
-        renderValue={items =>
-          [...items]
+        renderTriggerContent={selectedItems =>
+          [...selectedItems]
             .sort((a, b) => (a.textValue ?? '').localeCompare(b.textValue ?? ''))
             .map(item => item.displayValue ?? item.textValue)
             .join(', ')

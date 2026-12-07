@@ -84,12 +84,15 @@ export type MultiSelectProps<T> = {
    */
   portalContainer?: Element;
   /**
-   * Renders the visible content for a non-empty selection, replacing the default selected text and section prefix.
+   * Customises the visible summary of selected items without replacing the trigger button or changing the dropdown.
+   * For a non-empty selection, replaces the default selected text and section prefix.
    * Return non-interactive inline content. Tooltip and screen reader labels continue to use textValue.
    * When omitted, the default selected text is shown. Empty selections always show the placeholder.
    * @default undefined
    */
-  renderValue?: (selectedItems: readonly Pick<MultiSelectValue, 'key' | 'textValue' | 'displayValue'>[]) => ReactNode;
+  renderTriggerContent?: (
+    selectedItems: readonly Pick<MultiSelectValue, 'key' | 'textValue' | 'displayValue'>[],
+  ) => ReactNode;
   /**
    * Whether to show the section for the selected option in the field i.e. "Transaction: Savings" rather than "Savings"
    * NOTE: Only works with single selectionMode multi-selects

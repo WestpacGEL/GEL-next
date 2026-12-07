@@ -20,7 +20,7 @@ type SelectedValue = { key: string; value: string | undefined; tooltip: string |
 
 export function MultiSelectListBoxTrigger<T>({
   placeholder,
-  renderValue,
+  renderTriggerContent,
   showSingleSectionTitle,
   selectedKeys,
   triggerProps,
@@ -132,8 +132,8 @@ export function MultiSelectListBoxTrigger<T>({
                 <>
                   {/* Custom content and displayValue affect only the visible text, not the accessible labels */}
                   <span aria-hidden="true" className={styles.selectionSpan()}>
-                    {renderValue
-                      ? renderValue(
+                    {renderTriggerContent
+                      ? renderTriggerContent(
                           selectedValues.map(({ key, tooltip, displayValue }) => ({
                             key,
                             textValue: tooltip,

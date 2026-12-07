@@ -91,8 +91,8 @@ export const CustomTriggerContent = () => {
         selectedKeys={selectedKeys}
         onSelectionChange={keys => setSelectedKeys(keys as Set<string>)}
         listBoxProps={{ 'aria-label': 'engineering disciplines' }}
-        renderValue={items =>
-          [...items]
+        renderTriggerContent={selectedItems =>
+          [...selectedItems]
             .sort((a, b) => (a.textValue ?? '').localeCompare(b.textValue ?? ''))
             .map(item => item.displayValue ?? item.textValue)
             .join(', ')

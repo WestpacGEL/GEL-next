@@ -423,11 +423,11 @@ describe('MultiSelect', () => {
     function CountrySelect({
       initialKeys = [],
       selectionMode = 'single',
-      renderValue,
+      renderTriggerContent,
     }: {
       initialKeys?: string[];
       selectionMode?: 'single' | 'multiple';
-      renderValue?: MultiSelectProps<MultiSelectValue>['renderValue'];
+      renderTriggerContent?: MultiSelectProps<MultiSelectValue>['renderTriggerContent'];
     }) {
       const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set(initialKeys));
       return (
@@ -437,7 +437,7 @@ describe('MultiSelect', () => {
           selectedKeys={selectedKeys}
           onSelectionChange={keys => setSelectedKeys(keys as Set<string>)}
           listBoxProps={{ 'aria-label': 'country options' }}
-          renderValue={renderValue}
+          renderTriggerContent={renderTriggerContent}
         >
           {option => (
             <MultiSelectItem key={option.key} textValue={option.textValue} displayValue={option.displayValue}>
@@ -519,7 +519,7 @@ describe('MultiSelect', () => {
           showSingleSectionTitle
           selectedKeys={new Set(['AU'])}
           listBoxProps={{ 'aria-label': 'country options' }}
-          renderValue={custom ? items => `Choice: ${items[0].displayValue}` : undefined}
+          renderTriggerContent={custom ? items => `Choice: ${items[0].displayValue}` : undefined}
         >
           <MultiSelectSection key="oceania" title="Oceania" items={countryOptions}>
             {option => (
@@ -557,7 +557,7 @@ describe('MultiSelect', () => {
         <CountrySelect
           selectionMode="multiple"
           initialKeys={['AU', 'GB']}
-          renderValue={items => (
+          renderTriggerContent={items => (
             <strong>
               {[...items]
                 .sort((a, b) => String(b.key).localeCompare(String(a.key)))
@@ -595,7 +595,7 @@ describe('MultiSelect', () => {
     });
 
     it('respects an empty custom result instead of restoring the default selected text', () => {
-      render(<CountrySelect initialKeys={['AU']} renderValue={() => null} />);
+      render(<CountrySelect initialKeys={['AU']} renderTriggerContent={() => null} />);
 
       expect(getDisplayedText()).toBe('');
       expect(getScreenReaderText()).toBe('Australia +61');
@@ -604,13 +604,13 @@ describe('MultiSelect', () => {
     it('updates custom content when the parent changes selection or replaces and removes the callback', () => {
       function renderSelection(
         selectedKeys: Set<string>,
-        renderValue?: MultiSelectProps<MultiSelectValue>['renderValue'],
+        renderTriggerContent?: MultiSelectProps<MultiSelectValue>['renderTriggerContent'],
       ) {
         return (
           <MultiSelect
             items={countryOptions}
             selectedKeys={selectedKeys}
-            renderValue={renderValue}
+            renderTriggerContent={renderTriggerContent}
             placeholder="Choose countries"
             listBoxProps={{ 'aria-label': 'country options' }}
           >
@@ -650,7 +650,7 @@ describe('MultiSelect', () => {
         <CountrySelect
           selectionMode="multiple"
           initialKeys={['AU']}
-          renderValue={items =>
+          renderTriggerContent={items =>
             items
               .map(item => item.key)
               .sort((a, b) => String(a).localeCompare(String(b)))

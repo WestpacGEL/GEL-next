@@ -15,7 +15,7 @@ export type MultiSelectSize = ResponsiveVariants<Variants['size']>;
 export type MultiSelectListBoxTriggerProps<T> = {
   id?: string;
   placeholder: string;
-  renderValue?: MultiSelectProps<T>['renderValue'];
+  renderTriggerContent?: MultiSelectProps<T>['renderTriggerContent'];
   selectedKeys?: ListProps<T>['selectedKeys'];
   showSingleSectionTitle?: MultiSelectProps<T>['showSingleSectionTitle'];
   triggerProps: AriaButtonProps<'button'>;
