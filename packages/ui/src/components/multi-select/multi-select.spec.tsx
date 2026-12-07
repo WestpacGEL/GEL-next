@@ -511,13 +511,15 @@ describe('MultiSelect', () => {
       expect(screen.getByRole('tooltip')).toHaveTextContent('Australia +61');
     });
 
-    it('includes the section title with the displayValue and screen reader text when showSingleSectionTitle is set', () => {
+    it.each([false, true])('preserves the single-selection section label with custom rendering: %s', async custom => {
+      const user = userEvent.setup();
       render(
         <MultiSelect
           selectionMode="single"
           showSingleSectionTitle
           selectedKeys={new Set(['AU'])}
           listBoxProps={{ 'aria-label': 'country options' }}
+          renderValue={custom ? items => `Choice: ${items[0].displayValue}` : undefined}
         >
           <MultiSelectSection key="oceania" title="Oceania" items={countryOptions}>
             {option => (
@@ -529,8 +531,10 @@ describe('MultiSelect', () => {
         </MultiSelect>,
       );
 
-      expect(getDisplayedText()).toBe('Oceania: AU +61');
+      expect(getDisplayedText()).toBe(custom ? 'Choice: AU +61' : 'Oceania: AU +61');
       expect(getScreenReaderText()).toBe('Oceania: Australia +61');
+      await user.tab();
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Oceania: Australia +61');
     });
 
     it('keeps the displayValue and screen reader text for previously selected items that are filtered out', async () => {
@@ -595,6 +599,79 @@ describe('MultiSelect', () => {
 
       expect(getDisplayedText()).toBe('');
       expect(getScreenReaderText()).toBe('Australia +61');
+    });
+
+    it('updates custom content when the parent changes selection or replaces and removes the callback', () => {
+      function renderSelection(
+        selectedKeys: Set<string>,
+        renderValue?: MultiSelectProps<MultiSelectValue>['renderValue'],
+      ) {
+        return (
+          <MultiSelect
+            items={countryOptions}
+            selectedKeys={selectedKeys}
+            renderValue={renderValue}
+            placeholder="Choose countries"
+            listBoxProps={{ 'aria-label': 'country options' }}
+          >
+            {option => (
+              <MultiSelectItem key={option.key} textValue={option.textValue} displayValue={option.displayValue}>
+                {option.textValue}
+              </MultiSelectItem>
+            )}
+          </MultiSelect>
+        );
+      }
+
+      const selectedKeys = new Set(['AU']);
+      const { rerender } = render(renderSelection(selectedKeys, items => `Code: ${items[0].key}`));
+      expect(getDisplayedText()).toBe('Code: AU');
+
+      // Keep the same selection object: a new renderer must not depend on a selection change.
+      rerender(renderSelection(selectedKeys, items => `Country: ${items[0].textValue}`));
+      expect(getDisplayedText()).toBe('Country: Australia +61');
+
+      rerender(renderSelection(new Set(['NZ']), items => `Country: ${items[0].textValue}`));
+      expect(getDisplayedText()).toBe('Country: New Zealand +64');
+      expect(getScreenReaderText()).toBe('New Zealand +64');
+
+      rerender(renderSelection(new Set(['NZ'])));
+      expect(getDisplayedText()).toBe('NZ +64');
+
+      rerender(renderSelection(new Set(), () => 'Must not replace the placeholder'));
+      expect(screen.getByRole('combobox')).toHaveTextContent('Choose countries');
+      expect(screen.queryByText('Must not replace the placeholder')).not.toBeInTheDocument();
+      expect(screen.queryByText(/items? selected/)).not.toBeInTheDocument();
+    });
+
+    it('updates custom content and the selected count when Select all is toggled', async () => {
+      const user = userEvent.setup();
+      render(
+        <CountrySelect
+          selectionMode="multiple"
+          initialKeys={['AU']}
+          renderValue={items =>
+            items
+              .map(item => item.key)
+              .sort((a, b) => String(a).localeCompare(String(b)))
+              .join(' / ')
+          }
+        />,
+      );
+
+      expect(getDisplayedText()).toBe('AU');
+      await user.click(screen.getByRole('combobox'));
+      const selectAll = screen.getByRole('option', { name: 'Select all options' });
+      expect(selectAll).toHaveAttribute('aria-checked', 'mixed');
+      await user.click(selectAll);
+      expect(getDisplayedText()).toBe('AU / GB / NZ');
+      expect(screen.getByText('3 items selected')).toBeVisible();
+      expect(selectAll).toHaveAttribute('aria-checked', 'true');
+
+      await user.click(selectAll);
+      expect(screen.getByRole('combobox')).toHaveTextContent('Select');
+      expect(screen.queryByText(/items? selected/)).not.toBeInTheDocument();
+      expect(selectAll).toHaveAttribute('aria-checked', 'false');
     });
   });
 
