@@ -6,8 +6,8 @@ Multiple or single selection dropdown with filtering.
 
 ### Custom trigger content
 
-| Prop | Type | Default | Description |
-| ---- | ---- | ------- | ----------- |
+| Prop          | Type                                                                                                      | Default     | Description                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------- |
 | `renderValue` | `(selectedItems: readonly Pick<MultiSelectValue, 'key' \| 'textValue' \| 'displayValue'>[]) => ReactNode` | `undefined` | Overrides visible selected-value content for a non-empty selection. |
 
 The callback receives selected-item keys, full labels and optional display labels. Copy the read-only array before sorting it. Return non-interactive inline content, not buttons or links inside the trigger. Custom rendering replaces the default visible text, including the single-selection section prefix; the tooltip and screen reader labels still use the full labels and existing section-prefix behaviour.
