@@ -4,13 +4,15 @@
 
 Multiple or single selection dropdown with filtering.
 
-### Work in progress: custom trigger content
+### Custom trigger content
 
 | Prop | Type | Default | Description |
 | ---- | ---- | ------- | ----------- |
-| `renderValue` | `(selectedItems: ReadonlyArray<Pick<MultiSelectValue, 'key' \| 'textValue' \| 'displayValue'>>) => ReactNode` | `undefined` | Prop wiring only. Accepted by MultiSelect and passed to its trigger, but not invoked yet. |
+| `renderValue` | `(selectedItems: readonly Pick<MultiSelectValue, 'key' \| 'textValue' \| 'displayValue'>[]) => ReactNode` | `undefined` | Overrides visible selected-value content for a non-empty selection. |
 
-This checkpoint does not change displayed content or item ordering. Do not rely on `renderValue` until trigger rendering and its tests are implemented. The planned callback receives selected-item keys, full labels and optional display labels; copy the read-only array before sorting it.
+The callback receives selected-item keys, full labels and optional display labels. Copy the read-only array before sorting it. Return non-interactive inline content, not buttons or links inside the trigger. Custom rendering replaces the default visible text, including the single-selection section prefix; the tooltip and screen reader labels still use the full labels and existing section-prefix behaviour.
+
+When omitted, the existing rendering is unchanged. Empty selections show the placeholder without calling the callback. A callback that returns `null` intentionally leaves the visible selected-value content empty; it does not restore the default text. This does not change the list order, selection state, dropdown control or selected-item count.
 
 ### MultiSelectItem Props
 

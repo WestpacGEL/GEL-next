@@ -16,10 +16,11 @@ import type { MultiSelectItemProps } from '../../multi-select.types.js';
 import type { Node } from '@react-types/shared';
 
 // value is shown in the field, tooltip is the textValue shown in the tooltip and read by screen readers
-type SelectedValue = { key: string; value: string | undefined; tooltip: string | undefined };
+type SelectedValue = { key: string; value: string | undefined; tooltip: string | undefined; displayValue?: string };
 
 export function MultiSelectListBoxTrigger<T>({
   placeholder,
+  renderValue,
   showSingleSectionTitle,
   selectedKeys,
   triggerProps,
@@ -79,7 +80,12 @@ export function MultiSelectListBoxTrigger<T>({
         } else {
           const item: (Omit<Node<object>, 'props'> & { props?: Pick<MultiSelectItemProps, 'displayValue'> }) | null =
             listState.collection.getItem(key);
-          next.push({ key, value: item?.props?.displayValue ?? item?.textValue, tooltip: item?.textValue });
+          next.push({
+            key,
+            value: item?.props?.displayValue ?? item?.textValue,
+            tooltip: item?.textValue,
+            displayValue: item?.props?.displayValue,
+          });
         }
       }
 
@@ -124,9 +130,17 @@ export function MultiSelectListBoxTrigger<T>({
             <div className={styles.selection()}>
               {selectedValues.length > 0 ? (
                 <>
-                  {/* Visible text may use displayValue, so screen readers get the textValue instead */}
+                  {/* Custom content and displayValue affect only the visible text, not the accessible labels */}
                   <span aria-hidden="true" className={styles.selectionSpan()}>
-                    {valuesString}
+                    {renderValue
+                      ? renderValue(
+                          selectedValues.map(({ key, tooltip, displayValue }) => ({
+                            key,
+                            textValue: tooltip,
+                            displayValue,
+                          })),
+                        )
+                      : valuesString}
                   </span>
                   <VisuallyHidden tag="span">{tooltipString}</VisuallyHidden>
                 </>

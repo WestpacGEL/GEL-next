@@ -4,6 +4,8 @@ import { createRef, useState } from 'react';
 
 import { MultiSelect, MultiSelectItem, MultiSelectSection } from './multi-select.component.js';
 
+import type { MultiSelectProps, MultiSelectValue } from './multi-select.types.js';
+
 const mockOptions = [
   { key: '1', textValue: 'Option 1' },
   { key: '2', textValue: 'Option 2' },
@@ -421,9 +423,11 @@ describe('MultiSelect', () => {
     function CountrySelect({
       initialKeys = [],
       selectionMode = 'single',
+      renderValue,
     }: {
       initialKeys?: string[];
       selectionMode?: 'single' | 'multiple';
+      renderValue?: MultiSelectProps<MultiSelectValue>['renderValue'];
     }) {
       const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set(initialKeys));
       return (
@@ -433,6 +437,7 @@ describe('MultiSelect', () => {
           selectedKeys={selectedKeys}
           onSelectionChange={keys => setSelectedKeys(keys as Set<string>)}
           listBoxProps={{ 'aria-label': 'country options' }}
+          renderValue={renderValue}
         >
           {option => (
             <MultiSelectItem key={option.key} textValue={option.textValue} displayValue={option.displayValue}>
@@ -540,6 +545,56 @@ describe('MultiSelect', () => {
 
       expect(getDisplayedText()).toBe('AU +61, NZ +64');
       expect(getScreenReaderText()).toBe('Australia +61, New Zealand +64');
+    });
+
+    it('renders custom ordering while preserving list order, filtered selections and clearing', async () => {
+      const user = userEvent.setup();
+      render(
+        <CountrySelect
+          selectionMode="multiple"
+          initialKeys={['AU', 'GB']}
+          renderValue={items => (
+            <strong>
+              {[...items]
+                .sort((a, b) => String(b.key).localeCompare(String(a.key)))
+                .map(item => `${item.key}:${item.displayValue ?? item.textValue}`)
+                .join(' | ')}
+            </strong>
+          )}
+        />,
+      );
+
+      const trigger = screen.getByRole('combobox');
+      expect(within(trigger).getByText('GB:United Kingdom +44 | AU:AU +61')).toBeVisible();
+      expect(getScreenReaderText()).toBe('Australia +61, United Kingdom +44');
+      await user.tab();
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Australia +61, United Kingdom +44');
+      await user.click(trigger);
+      const listbox = within(screen.getByRole('listbox'));
+      expect(listbox.getAllByRole('option')).toEqual([
+        listbox.getByRole('option', { name: 'Australia +61' }),
+        listbox.getByRole('option', { name: 'New Zealand +64' }),
+        listbox.getByRole('option', { name: 'United Kingdom +44' }),
+      ]);
+
+      await user.type(screen.getByRole('textbox'), 'New');
+      await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'New Zealand +64' }));
+      expect(within(trigger).getByText('NZ:NZ +64 | GB:United Kingdom +44 | AU:AU +61')).toBeVisible();
+      expect(getScreenReaderText()).toBe('Australia +61, United Kingdom +44, New Zealand +64');
+
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+      await user.click(screen.getByRole('button'));
+      expect(trigger).toHaveTextContent('Select');
+      expect(getScreenReaderText()).toBeUndefined();
+      expect(screen.queryByText(/items selected/)).not.toBeInTheDocument();
+    });
+
+    it('respects an empty custom result instead of restoring the default selected text', () => {
+      render(<CountrySelect initialKeys={['AU']} renderValue={() => null} />);
+
+      expect(getDisplayedText()).toBe('');
+      expect(getScreenReaderText()).toBe('Australia +61');
     });
   });
 
