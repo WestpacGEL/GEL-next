@@ -84,6 +84,13 @@ export type MultiSelectProps<T> = {
    */
   portalContainer?: Element;
   /**
+   * Custom selected-value content. Prop wiring only; the trigger does not invoke this callback yet.
+   * @default undefined
+   */
+  renderValue?: (
+    selectedItems: ReadonlyArray<Pick<MultiSelectValue, 'key' | 'textValue' | 'displayValue'>>,
+  ) => ReactNode;
+  /**
    * Whether to show the section for the selected option in the field i.e. "Transaction: Savings" rather than "Savings"
    * NOTE: Only works with single selectionMode multi-selects
    */

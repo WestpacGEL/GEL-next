@@ -4,6 +4,14 @@
 
 Multiple or single selection dropdown with filtering.
 
+### Work in progress: custom trigger content
+
+| Prop | Type | Default | Description |
+| ---- | ---- | ------- | ----------- |
+| `renderValue` | `(selectedItems: ReadonlyArray<Pick<MultiSelectValue, 'key' \| 'textValue' \| 'displayValue'>>) => ReactNode` | `undefined` | Prop wiring only. Accepted by MultiSelect and passed to its trigger, but not invoked yet. |
+
+This checkpoint does not change displayed content or item ordering. Do not rely on `renderValue` until trigger rendering and its tests are implemented. The planned callback receives selected-item keys, full labels and optional display labels; copy the read-only array before sorting it.
+
 ### MultiSelectItem Props
 
 | Prop           | Type     | Default | Description                                                                                                    |
