@@ -196,6 +196,7 @@
   },
   "files": [
     "*",
+    "!.agents",
     "!.storybook",
     "!coverage",
     "!scaffold",
