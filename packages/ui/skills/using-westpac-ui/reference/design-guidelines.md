@@ -3501,6 +3501,56 @@ The modal is a generic component designed to work in as many scenarios as possib
 
 ---
 
+## Multi-select
+
+### Development examples
+
+#### Custom trigger content
+
+Use `renderValue` to customise the visible selected values without changing the order of the dropdown options. This example displays selected values alphabetically while keeping the list in its original order. Copy the selected-items array before sorting it.
+
+The callback receives each selected item's `key`, `textValue` and optional `displayValue`. Return text or non-interactive inline content, not buttons or links. The tooltip and screen-reader text still use the full labels. Custom content replaces the default visible text, including the section prefix when `showSingleSectionTitle` is enabled.
+
+Without the callback, rendering is unchanged. Empty selections show the placeholder without calling the callback. Returning `null` for a non-empty selection leaves the visible content empty; it does not restore the default text.
+
+```tsx
+() => {
+  const OPTIONS = [
+    { key: 'aerospace', textValue: 'Aerospace' },
+    { key: 'mechanical', textValue: 'Mechanical' },
+    { key: 'civil', textValue: 'Civil' },
+  ];
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set(['aerospace', 'mechanical', 'civil']));
+
+  return (
+    <Field label="Engineering disciplines">
+      <MultiSelect
+        items={OPTIONS}
+        selectedKeys={selectedKeys}
+        onSelectionChange={keys => setSelectedKeys(keys as Set<string>)}
+        listBoxProps={{ 'aria-label': 'engineering disciplines' }}
+        renderValue={items =>
+          [...items]
+            .sort((a, b) => (a.textValue ?? '').localeCompare(b.textValue ?? ''))
+            .map(item => item.displayValue ?? item.textValue)
+            .join(', ')
+        }
+      >
+        {option => (
+          <MultiSelectItem key={option.key} textValue={option.textValue}>
+            {option.textValue}
+          </MultiSelectItem>
+        )}
+      </MultiSelect>
+    </Field>
+  );
+};
+```
+
+For the prop contract and other MultiSelect usage, see [the component reference](components/multi-select.md).
+
+---
+
 ## Pagination
 
 **Description:** Pagination is a component capable of helping the user navigate and give access to multiple pages of content or data.
