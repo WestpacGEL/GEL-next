@@ -65,21 +65,27 @@ export function MultiSelectListBoxTrigger<T>({
     [overlayState],
   );
 
-  // Manage selected items state for display
+  // Refresh available labels; keep cached labels for selections hidden by filtering.
   useEffect(() => {
-    if (!selectedKeys || typeof selectedKeys === 'string' || (selectedKeys instanceof Set && selectedKeys.size === 0)) {
-      setSelectedValues([]);
-    } else {
-      const currentMap = new Map(selectedValues.map(item => [item.key, item]));
+    setSelectedValues(previousValues => {
+      if (
+        !selectedKeys ||
+        typeof selectedKeys === 'string' ||
+        (selectedKeys instanceof Set && selectedKeys.size === 0)
+      ) {
+        return [];
+      }
+
+      const currentMap = new Map(previousValues.map(item => [item.key, item]));
 
       const next: SelectedValue[] = [];
       for (const key of [...selectedKeys] as string[]) {
         const current = currentMap.get(key);
-        if (current) {
+        const item: (Omit<Node<object>, 'props'> & { props?: Pick<MultiSelectItemProps, 'displayValue'> }) | null =
+          listState.collection.getItem(key);
+        if (!item && current) {
           next.push(current);
         } else {
-          const item: (Omit<Node<object>, 'props'> & { props?: Pick<MultiSelectItemProps, 'displayValue'> }) | null =
-            listState.collection.getItem(key);
           next.push({
             key,
             value: item?.props?.displayValue ?? item?.textValue,
@@ -89,15 +95,20 @@ export function MultiSelectListBoxTrigger<T>({
         }
       }
 
-      // Handles displaying the section title
-      if (selectionMode === 'single' && showSingleSectionTitle) {
-        const firstKey = ([...selectedKeys] as string[])[0];
-        const parentKey = listState.collection.getItem(firstKey)?.parentKey;
-        const title = parentKey ? getSectionTitle(parentKey) : undefined;
-        setSectionTitle(title);
-      }
+      return next;
+    });
+  }, [selectedKeys, listState.collection]);
 
-      setSelectedValues(next);
+  // Keep section-title updates selection-driven so filtering does not clear the prefix.
+  useEffect(() => {
+    if (!selectedKeys || typeof selectedKeys === 'string' || (selectedKeys instanceof Set && selectedKeys.size === 0)) {
+      return;
+    }
+    if (selectionMode === 'single' && showSingleSectionTitle) {
+      const firstKey = ([...selectedKeys] as string[])[0];
+      const parentKey = listState.collection.getItem(firstKey)?.parentKey;
+      const title = parentKey ? getSectionTitle(parentKey) : undefined;
+      setSectionTitle(title);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedKeys]);

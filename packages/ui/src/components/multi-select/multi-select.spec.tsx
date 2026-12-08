@@ -421,10 +421,12 @@ describe('MultiSelect', () => {
     ];
 
     function CountrySelect({
+      items = countryOptions,
       initialKeys = [],
       selectionMode = 'single',
       renderTriggerContent,
     }: {
+      items?: MultiSelectValue[];
       initialKeys?: string[];
       selectionMode?: 'single' | 'multiple';
       renderTriggerContent?: MultiSelectProps<MultiSelectValue>['renderTriggerContent'];
@@ -432,7 +434,7 @@ describe('MultiSelect', () => {
       const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set(initialKeys));
       return (
         <MultiSelect
-          items={countryOptions}
+          items={items}
           selectionMode={selectionMode}
           selectedKeys={selectedKeys}
           onSelectionChange={keys => setSelectedKeys(keys as Set<string>)}
@@ -535,6 +537,11 @@ describe('MultiSelect', () => {
       expect(getScreenReaderText()).toBe('Oceania: Australia +61');
       await user.tab();
       expect(screen.getByRole('tooltip')).toHaveTextContent('Oceania: Australia +61');
+
+      await user.click(screen.getByRole('combobox'));
+      await user.type(screen.getByRole('textbox'), 'New');
+      expect(getDisplayedText()).toBe(custom ? 'Choice: AU +61' : 'Oceania: AU +61');
+      expect(getScreenReaderText()).toBe('Oceania: Australia +61');
     });
 
     it('keeps the displayValue and screen reader text for previously selected items that are filtered out', async () => {
@@ -549,6 +556,57 @@ describe('MultiSelect', () => {
 
       expect(getDisplayedText()).toBe('AU +61, NZ +64');
       expect(getScreenReaderText()).toBe('Australia +61, New Zealand +64');
+    });
+
+    it.each([false, true])(
+      'refreshes selected labels while preserving filtered selections, custom: %s',
+      async custom => {
+        const user = userEvent.setup();
+        const renderTriggerContent: MultiSelectProps<MultiSelectValue>['renderTriggerContent'] = custom
+          ? items => items.map(item => `${item.key}: ${item.displayValue ?? item.textValue}`).join(', ')
+          : undefined;
+        const selection = { initialKeys: ['AU'], renderTriggerContent };
+        const { rerender } = render(<CountrySelect {...selection} />);
+        expect(getDisplayedText()).toBe(custom ? 'AU: AU +61' : 'AU +61');
+
+        const updatedOptions = [
+          { key: 'AU', textValue: 'Australia revised', displayValue: 'AUS' },
+          ...countryOptions.slice(1),
+        ];
+        // CountrySelect retains its selection Set: only the item data changes.
+        rerender(<CountrySelect {...selection} items={updatedOptions} />);
+        expect(getDisplayedText()).toBe(custom ? 'AU: AUS' : 'AUS');
+        expect(getScreenReaderText()).toBe('Australia revised');
+        await user.tab();
+        expect(screen.getByRole('tooltip')).toHaveTextContent('Australia revised');
+
+        await user.click(screen.getByRole('combobox'));
+        await user.type(screen.getByRole('textbox'), 'New');
+        expect(within(screen.getByRole('listbox')).queryByRole('option', { name: 'Australia revised' })).toBeNull();
+        expect(getDisplayedText()).toBe(custom ? 'AU: AUS' : 'AUS');
+        expect(getScreenReaderText()).toBe('Australia revised');
+
+        // A filtered-out item keeps its last known label until it returns to the collection.
+        const withoutDisplayValue = [{ key: 'AU', textValue: 'Australia latest' }, ...countryOptions.slice(1)];
+        rerender(<CountrySelect {...selection} items={withoutDisplayValue} />);
+        expect(getDisplayedText()).toBe(custom ? 'AU: AUS' : 'AUS');
+        await user.clear(screen.getByRole('textbox'));
+        expect(getDisplayedText()).toBe(custom ? 'AU: Australia latest' : 'Australia latest');
+        expect(getScreenReaderText()).toBe('Australia latest');
+      },
+    );
+
+    it.each([false, true])('resolves selected labels when options arrive later, custom: %s', custom => {
+      const renderTriggerContent: MultiSelectProps<MultiSelectValue>['renderTriggerContent'] = custom
+        ? items => items.map(item => `${item.key}: ${item.displayValue ?? item.textValue ?? 'Loading'}`).join(', ')
+        : undefined;
+      const selection = { initialKeys: ['AU'], renderTriggerContent };
+      const { rerender } = render(<CountrySelect {...selection} items={[]} />);
+      expect(getDisplayedText()).toBe(custom ? 'AU: Loading' : '');
+
+      rerender(<CountrySelect {...selection} items={countryOptions} />);
+      expect(getDisplayedText()).toBe(custom ? 'AU: AU +61' : 'AU +61');
+      expect(getScreenReaderText()).toBe('Australia +61');
     });
 
     it('renders custom ordering while preserving list order, filtered selections and clearing', async () => {

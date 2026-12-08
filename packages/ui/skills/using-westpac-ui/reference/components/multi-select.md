@@ -16,6 +16,8 @@ The callback receives selected-item keys, full labels and optional display label
 
 When omitted, the existing rendering is unchanged. Empty selections show the placeholder without calling the callback. A callback that returns `null` intentionally leaves the visible selected-value content empty; it does not restore the default text. This does not change the list order, selection state, dropdown control or selected-item count.
 
+Selected labels refresh when item data changes or arrives after selection. Options hidden by filtering retain their last known labels until they return to the collection. This applies to default text, callback metadata, tooltip text and visually hidden labels; selection keys do not need to change.
+
 ### MultiSelectItem Props
 
 | Prop           | Type     | Default | Description                                                                                                    |
