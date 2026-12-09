@@ -132,7 +132,15 @@ export function BaseRopeGroupStep<TStepItem extends RopeStepItem>({
             overflow: overflowVisible ? 'visible' : 'hidden', // to show focus ring correctly when expanded
           }}
         >
-          <ol className={styles.stepsWrapper({})} id={stepsContainerID} aria-hidden={!opened}>
+          <ol
+            ref={element => {
+              // React 18 does not support the inert prop.
+              element?.toggleAttribute('inert', !opened);
+            }}
+            className={styles.stepsWrapper({})}
+            id={stepsContainerID}
+            aria-hidden={!opened}
+          >
             {steps.map((step, index) => (
               <li key={step.index}>
                 {renderStep(step, {

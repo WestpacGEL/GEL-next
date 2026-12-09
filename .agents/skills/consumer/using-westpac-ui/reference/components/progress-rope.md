@@ -25,7 +25,7 @@ Vertical progress indicator with connected steps.
 
 Informational vertical status indicator with additional information beneath each step.
 
-**Incorrect (missing the required `subText` for each step)**
+**Incorrect (missing the required `description` for each step)**
 
 ```tsx
 <StatusRope current={1} data={[{ text: 'Application received' }, { text: 'Application review' }]} />
@@ -37,16 +37,16 @@ Informational vertical status indicator with additional information beneath each
 <StatusRope
   current={1}
   data={[
-    { text: 'Application received', subText: 'Received on 10 June' },
+    { text: 'Application received', description: 'Received on 10 June' },
     {
       type: 'group',
       text: 'Application review',
       steps: [
-        { text: 'Identity check', subText: 'Your identity has been confirmed' },
-        { text: 'Financial review', subText: 'We are reviewing your information' },
+        { text: 'Identity check', description: 'Your identity has been confirmed' },
+        { text: 'Financial review', description: 'We are reviewing your information' },
       ],
     },
-    { text: 'Decision', subText: 'We will notify you when a decision is available' },
+    { text: 'Decision', description: 'We will notify you when a decision is available' },
   ]}
 />
 ```

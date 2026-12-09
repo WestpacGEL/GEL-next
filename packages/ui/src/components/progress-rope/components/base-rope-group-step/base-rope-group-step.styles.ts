@@ -14,8 +14,8 @@ export const baseRopeGroupStepStyles = tv({
     variant: {
       progress: {},
       status: {
-        circle: 'cursor-pointer',
-        circleWrapper: 'h-[3rem] cursor-default py-0 typography-body-9 text-text-body',
+        circle: 'mt-[0.3125rem] shrink-0 cursor-pointer',
+        circleWrapper: 'min-h-[3rem] cursor-default items-start py-2 typography-body-9 text-text-body',
         label: 'cursor-pointer',
       },
     },

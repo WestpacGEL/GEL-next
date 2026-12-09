@@ -56,7 +56,7 @@ describe('StatusRope', () => {
 
     const groupButton = getByRole('button', { name: /Group 1/i });
 
-    expect(groupButton).toHaveClass('h-[3rem]', 'cursor-default', 'py-0', 'typography-body-9', 'text-text-body');
+    expect(groupButton).toHaveClass('min-h-[3rem]', 'cursor-default', 'py-2', 'typography-body-9', 'text-text-body');
     expect(groupButton.firstElementChild).toHaveClass('cursor-pointer');
     expect(groupButton.querySelector('svg')).toHaveAttribute('aria-label', 'Expand More');
     expect(groupButton.querySelector('svg')).toHaveClass('size-3', 'text-text-primary');
@@ -109,6 +109,33 @@ describe('StatusRope', () => {
 
     expect(firstGroup).toHaveAttribute('aria-expanded', 'true');
     expect(secondGroup).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('makes collapsed description content inert and restores it when expanded', async () => {
+    const user = userEvent.setup();
+    const statusRopeData: StatusRopeProps['data'] = [
+      { text: 'Received', description: 'Received successfully' },
+      {
+        type: 'group',
+        text: 'Review',
+        steps: [{ text: 'Check details', description: <a href="#details">View details</a> }],
+      },
+    ];
+
+    const { getByRole, getByText } = render(<StatusRope current={0} data={statusRopeData} />);
+    const groupButton = getByRole('button', { name: /Review/i });
+    const link = getByText('View details');
+
+    expect(link.closest('[inert]')).not.toBeNull();
+
+    await user.click(groupButton);
+
+    expect(link.closest('[inert]')).toBeNull();
+    expect(getByRole('link', { name: 'View details' })).toBeInTheDocument();
+
+    await user.click(groupButton);
+
+    expect(link.closest('[inert]')).not.toBeNull();
   });
 
   it('toggles groups without submitting an ancestor form', async () => {
