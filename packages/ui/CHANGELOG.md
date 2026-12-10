@@ -1,5 +1,12 @@
 # @westpac/ui
 
+## 1.22.0
+
+### Minor Changes
+
+- dc5a8b8: Added status variation of the progress rope component
+- 4ac1d15: Add indeterminate state to checkboxes
+
 ## 1.21.0
 
 ### Minor Changes
