@@ -1,5 +1,4 @@
 - node_modules
-- azure-pipelines.yml
 - .storybook
 - .changeset
 - .git

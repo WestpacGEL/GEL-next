@@ -1,0 +1,19 @@
+### Accessible names
+
+The `TabsTab` controls have sufficient naming for screen readers. However, if there are multiple Tabs components on the page or view, add a heading with an id, then use the `aria-labelledby` property on the `Tabs` parent element to refer to it. This will help screen reader users distinguish between them.
+
+### Colour and contrast
+
+The tab shape, text, accordion toggle icons and focus indicators meet contrast requirements for accessibility. They're also visible in Windows High Contrast Mode.
+
+However, the border styles are low contrast by default and non-existent in the Material style. This may make it difficult for people with low or aging vision to determine where the Tabs component begins and ends. The severity of this problem will depend on the other content around the Tabs component.
+
+Most styles available also have insufficient contrast between the selected and unselected tabs. This can be mitigated by choosing the Lego or hero style, or adding a way to determine the current tab that doesn't rely on colour. The Material styles using primary or hero colours do not have this problem.
+
+### Focus indicator
+
+The display panel takes keyboard focus but doesn't show a focus indicator depending on the other styles chosen. This makes it appear as though keyboard focus has been lost from the page or view, making it harder for keyboard users to tell where they are. This can be fixed by adding a focus style which is visible around the panel.
+
+### React ARIA
+
+The tab group, tab panel and tabs use the `useTablist`, `useTabPanel` and `useTab` hooks from React Aria to handle the accessibility code. Read the full specifications for more information.

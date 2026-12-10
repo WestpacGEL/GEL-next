@@ -4,7 +4,7 @@ import React from 'react';
 
 import { BaseRope } from './components/base-rope/base-rope.component.js';
 import { BaseRopeGroupStep, ProgressRopeStep } from './components/index.js';
-import { ProgressRopeStepItem, type ProgressRopeProps } from './progress-rope.types.js';
+import { type ProgressRopeStepItem, type ProgressRopeProps } from './progress-rope.types.js';
 
 export function ProgressRope({
   'aria-label': ariaLabel = 'In this form',

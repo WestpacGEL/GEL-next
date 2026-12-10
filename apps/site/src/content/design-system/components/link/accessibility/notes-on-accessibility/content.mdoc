@@ -1,11 +1,15 @@
-Links are a fundamental part of making an experience accessible, and key to navigation and providing access to products and services. By making links unambiguous through styling, placement, and copywriting we are upholding a high standard while reducing the chances of litigation.
+### Link text
 
-Here are some specific ways in which this component follows the WCAG 2.1 AA guidelines and Success Criteria. These fall under the [four principles of accessibility](/accessibility/design-system-accessibility)– Perceivable, Operable, Understandable and Robust.
+People with disabilities require link text which accurately describes the link destination, and distinguishes it from similar links on the page or view. Active or verb based copywriting alone isn't sufficient to meet this need, due to other verbs and action words being used in the main content.
 
-### Perceivable
+- Use the title of the link's destination page or document as the link's visible text, then add verbs or action words if wanted.
+- Avoid using the same link text for multiple links on a page when they go to different destinations. If this can't be avoided, use the `aria-describedby` property to associate the link to a heading (or other content) that distinguishes it from links with the same name.
+- Avoid using the `aria-label` or `aria-labelledby` properties to override the visible link text. This makes it harder for people using speech recognition tools to guess what they need to say to press the link. When it's necessary to use these properties, make sure that the accessible name starts with the visible text of the link.
 
-In order to make links as recognisable as possible, they require an underline unless presented with an icon. Any deviation needs to be carefully considered in context with an accessibility manager.
+### Touch target
 
-### Understandable
+Inline links have a lower maximum height on their hit target area than standalone links in menus and navigations sets. Make sure that the link text is long enough to allow for comfortable touch input, and has no other links immediately adjacent to it that could be accidentally clicked or tapped by someone with low dexterity.
 
-Active or verb based copywriting alone is not a strong enough signifier of a link due to other verbs presented in the surrounding copy undermining the efficacy of such an approach.
+### Multiple input modes
+
+The `onPress` handler will allow the widest range of people to use your link, whether that's with a mouse, touch, keyboard, keyboard alternatives, screen readers or speech recognition tools. When it's not possible to use `onPress`, avoid using any handlers which trigger on down events. Completion or up events allow people with low dexterity to cancel accidental presses by sliding their pointer (mouse, head wand, finger or stylus) away from the link.

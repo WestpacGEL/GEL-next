@@ -5,7 +5,7 @@ import React from 'react';
 import { BaseRope } from './components/base-rope/base-rope.component.js';
 import { BaseRopeGroupStep } from './components/index.js';
 import { StatusRopeStep } from './components/status-rope-step/status-rope-step.component.js';
-import { StatusRopeProps, StatusRopeStepItem } from './status-rope.types.js';
+import { type StatusRopeProps, type StatusRopeStepItem } from './status-rope.types.js';
 
 export function StatusRope({ className, current = 0, data, headingTag = 'h3', ...props }: StatusRopeProps) {
   return (
