@@ -1,5 +1,11 @@
 # @westpac/ui
 
+## 1.22.2
+
+### Patch Changes
+
+- 08d2d0e: Fix keyboard focus escaping Modal, Flyout and BottomSheet when multiple React Aria copies are installed, preserving Escape dismissal and focus restoration.
+
 ## 1.22.1
 
 ### Patch Changes
