@@ -36,7 +36,7 @@ export function ModalBackdrop({ zIndex = 100, portalContainer, size, compact, ..
   }
 
   return (
-    <Overlay portalContainer={portalContainer || brandContainer}>
+    <Overlay portalContainer={portalContainer || brandContainer} shouldContainFocus>
       <div className={styles.base({ className })} style={{ zIndex }} {...underlayProps}>
         <div {...modalProps} ref={ref} className={styles.modal()}>
           {children}
