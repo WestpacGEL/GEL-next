@@ -1,13 +1,23 @@
-All components comply with WCAG 2.1 AA guidelines and Success Criteria. These fall under the [four principles of accessibility](/accessibility/design-system-accessibility) – Perceivable, Operable, Understandable and Robust. Below are some specific ways in which this component follows these principles:
+### ARIA for accessible names
 
-### Perceivable
+The Input component includes ARIA labelling properties, but using the accessible label element in the [Input Groups](/components/input-group) component is preferred. ARIA labelling attributes override the `<label>` element when browsers calculate the accessible name of a feature. When the accessible name of an input or control doesn't match its visible label, people using speech-recognition tools have to work harder to set focus on the input.
 
-**Input fields** - These fields have been carefully designed and tested to achieve optimal contrast and border line weight. This is crucial for users to quickly identify the element as an input field, providing significant assistance to individuals with low vision and those less familiar with prevailing web design trends. The border colour was modified from the original "Border" colour to a darker version named "Border Dark," to ensure ongoing compliance with WCAG colour contrast guidelines.
+If a field has no visible label and one can't be added, then `aria-label` is preferred. If there is a visible label that can't be associated to the input (using the `for` and `id` attributes), then `aria-labelledby` is preferred. When both are present, `aria-labelledby` will override `aria-label`.
 
-**Input labels** *-* Input labels should be placed above the input field. This helps promote scanning, readability and faster progress.
+### Hint text
 
-**Hint text** *-* Hint text should be placed directly under the input label for context. This also ensures on mobile the hint text is visible ‘on canvas’ and is not obscured by any select boxes or keypads when activated.
+The [Input Groups](/components/input-group) component has an accessible supporting text feature and can be used with this component.
 
-### Robust
+Hint text should be placed directly under the input label for context. This also means that on mobile devices or zoomed-in screens the hint text is visible ‘on canvas’ and won't be hidden by any select boxes or keypads when activated.
 
-A label and a form control should be associated with each other either implicitly or explicitly. Web browsers provide the label as a larger clickable area, for example, to select or activate the control. It also ensures that assistive technology can refer to the correct label when presenting a form control.
+### Icons
+
+When using a [GEL icon](/foundation/icon) with an input or its error message (for example, the Alert icon) check that its alternative text suits the context of your field.
+
+### Labels
+
+The [Input Groups](/components/input-group) component has accessible labels set up for you and can be used with this component.
+
+Input labels should be placed above the input field. This helps promote scanning, readability and faster progress.
+
+A label and a form control should be associated with each other either implicitly (wrapped around the input) or explicitly (paired `for` and `id` attributes). Browsers will add the associated label to the input's clickable area, making it easier for people with low dexterity to select or activate the control. This also allows assistive technology (such as screen readers or speech recognition tools) to use the label as the accessible name of the control.

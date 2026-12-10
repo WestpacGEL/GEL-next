@@ -1,0 +1,54 @@
+### ARIA combobox
+
+The HTML and ARIA used in the Autocomplete follow the the [APG combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/). This allows screen reader software and other assistive technology to easily identify how the field works, and what state it's in at any point during the interaction.
+
+### Clear button
+
+This is placed and sized to prevent accidental taps by people with low dexterity who are using a touch-screen device. Users can cancel its action by sliding their mouse or finger off the button before releasing pressure.
+
+### Colour and contrast
+
+The autocomplete input and popup content are designed to allow people with low or aging vision to first identify the field as a whole, then keep track of which Item is currently focused or selected in the popup. This includes the borders, icons and focus states as well as the content.
+
+The border colour was modified from the original "Border" colour to a darker version named "Border Dark," to ensure ongoing compliance with WCAG colour contrast guidelines.
+
+### Keyboard and desktop screen reader operation
+
+The autocomplete works with keyboards, keyboard alternatives (such as sip and puff devices) and screen reader software.
+
+When focus is on the input:
+
+- `Down Arrow` opens the options list and puts focus on its first Item.
+- Standard keyboard characters can be typed.
+- `Enter` deletes any typed characters.
+- `Escape` closes the Item list.
+
+When focus is within the options list:
+
+- `Up Arrow` and `Down Arrow` navigate the Item list.
+- `Enter` selects the currently focused Item, adding it to the input and returning focus to the input. Any previously typed characters are replaced by the selected Item text.
+- `Escape` closes the option list without selecting an Item or updating the selected Item if one was chosen earlier.
+
+When a selection has been made, the Clear button becomes keyboard focusable:
+
+- `Tab` moves the focus to the Clear button. Pressing `Tab` again moves to the next focusable object on the page.
+- `Enter` clears the input, sets focus on it, and opens the Item list.
+
+### Mobile screen readers (touch input)
+
+On a touch-screen device, the autocomplete works with screen reader software as well as standard tap input.
+
+When the field is empty:
+
+- `Double-tap` on the input opens the Item list
+
+When the options list is open:
+
+- `Swipe Left` and `Swipe Right` navigates the Item list
+- `Double-tap` selects an Item and returns focus to the input
+- The screen reader's `Escape` (or scrub) gesture closes the Item list and returns focus to the input
+
+When an option has been selected:
+
+- `Swipe Right` puts focus on the Clear button
+- `Double-tap` on the Clear button clears the selection and sends focus to the input

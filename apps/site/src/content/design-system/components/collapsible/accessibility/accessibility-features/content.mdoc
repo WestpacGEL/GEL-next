@@ -1,13 +1,15 @@
-- The user interacts with the button to toggle the collapsible content area – consistently whether using mouse, touch or keyboard. To hide the panel the user may toggle the button again.
-- As with similar components that hide/show content, this component follows a ‘user is in control’ approach. Rather than programmatically moving focus to the collapsible content when shown, the toggle button has an *aria-expanded* attribute; the assistive technology user can choose to ‘arrow down’ to announce the collapsible content if they wish.
-- An indicator outline appears around the button toggle when focused
-- The toggle button shape, text, icon and collapsible content is visible in Windows High Contrast Mode
+### ARIA support
 
-### Accessibility in the HTML
+The Collapsible button toggles an `aria-expanded` attribute when a user interacts with it, which allows screen reader users to tell if the panel is currently open or closed.
 
-- `<button aria-expanded="false|true" aria-controls="{ID}">`: Identifies a button element that toggles a content collapse and indicates the state of a collapsible element below. The&nbsp;*aria-controls*&nbsp;attribute creates an association between toggle button and collapsible element.
-- `<div id="{ID}" aria-hidden="true|false">`: The collapsible element must have a unique&nbsp;*id*&nbsp;value. The toggle button&nbsp;*aria-controls*&nbsp;and collapsible element&nbsp;*id*&nbsp;attribute values must match. The collapsible element uses the&nbsp;*aria-hidden*&nbsp;attribute to hide from assistive technologies when no longer available.
+The button uses an `aria-controls` attribute to inform assistive technology, including screen readers, which content it manages.
 
-### Keyboard support
+While the panel is closed, the content inside isn't present in the DOM and therefore can't be reached by assistive technology.
 
-Keyboard users navigate the toggle button as they would with a standard button.
+### Colour and contrast
+
+The underline and focus indicator of the Collapsible button are designed to allow people with low or aging vision to identify the control as interactive, and people using keyboards to know when the input has focus. The chevron icon is visible in Windows High Contrast Mode along with the rest of the Collapsible and its content.
+
+### Touch target
+
+All Collapsible sizes meet the minimum touch target size required to allow people with low dexterity or low vision to easily use them. The Extra Large size meets Level AAA WCAG requirements.
