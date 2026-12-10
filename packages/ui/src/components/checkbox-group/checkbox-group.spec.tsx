@@ -111,6 +111,120 @@ describe('CheckboxGroup', () => {
     expect(getAllByRole('checkbox', { checked: true }).length).toBe(2);
   });
 
+  describe('indeterminate', () => {
+    it.each(['medium', 'large'] as const)('exposes all selection states at %s size', async size => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <CheckboxGroup
+          label="Selection states"
+          size={size}
+          defaultValue={['checked', 'mixed', 'disabled']}
+          onChange={onChange}
+          checkboxes={[
+            { value: 'unchecked', label: 'Unchecked', isIndeterminate: true },
+            { value: 'checked', label: 'Checked' },
+            { value: 'mixed', label: 'Indeterminate', isIndeterminate: true },
+            { value: 'disabled', label: 'Disabled indeterminate', isIndeterminate: true, isDisabled: true },
+          ]}
+        />,
+      );
+
+      const unchecked = screen.getByRole('checkbox', { name: 'Unchecked' });
+      const checked = screen.getByRole('checkbox', { name: /Checked$/ });
+      const mixed = screen.getByRole('checkbox', { name: 'Indeterminate' });
+      const disabled = screen.getByRole('checkbox', { name: 'Disabled indeterminate' });
+
+      expect(unchecked).not.toBeChecked();
+      expect(unchecked).toBePartiallyChecked();
+      expect(checked).toBeChecked();
+      expect(checked).not.toBePartiallyChecked();
+      expect(mixed).toBeChecked();
+      expect(mixed).toBePartiallyChecked();
+      expect(disabled).toBeDisabled();
+      expect(disabled).toBeChecked();
+      expect(disabled).toBePartiallyChecked();
+
+      await user.click(disabled);
+      expect(disabled).toBeChecked();
+      expect(disabled).toBePartiallyChecked();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it.each(['mouse', 'keyboard'])('toggles selection using %s without clearing mixed state', async method => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <CheckboxGroup
+          label="Options"
+          defaultValue={['other']}
+          onChange={onChange}
+          checkboxes={[
+            { value: 'mixed', label: 'Mixed option', isIndeterminate: true },
+            { value: 'other', label: 'Other option' },
+          ]}
+        />,
+      );
+      const checkbox = screen.getByRole('checkbox', { name: 'Mixed option' });
+      expect(checkbox).not.toBeChecked();
+      expect(checkbox).toBePartiallyChecked();
+
+      await user.tab();
+      expect(checkbox).toHaveFocus();
+
+      if (method === 'mouse') {
+        await user.click(screen.getByText('Mixed option'));
+      } else {
+        await user.keyboard(' ');
+      }
+      expect(checkbox).toBeChecked();
+      expect(checkbox).toBePartiallyChecked();
+      expect(checkbox).toHaveFocus();
+      expect(onChange).toHaveBeenNthCalledWith(1, ['other', 'mixed']);
+
+      if (method === 'mouse') {
+        await user.click(screen.getByText('Mixed option'));
+      } else {
+        await user.keyboard(' ');
+      }
+      expect(checkbox).not.toBeChecked();
+      expect(checkbox).toBePartiallyChecked();
+      expect(checkbox).toHaveFocus();
+      expect(screen.getByRole('checkbox', { name: /Other option$/ })).toBeChecked();
+      expect(onChange).toHaveBeenNthCalledWith(2, ['other']);
+      expect(onChange).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([true, false])('clears mixed state on rerender without changing selection (selected: %s)', selected => {
+      const onChange = vi.fn();
+      const defaultValue = selected ? ['mixed'] : [];
+      const { rerender } = render(
+        <CheckboxGroup
+          label="Options"
+          defaultValue={defaultValue}
+          onChange={onChange}
+          checkboxes={[{ value: 'mixed', label: 'Mixed option', isIndeterminate: true }]}
+        />,
+      );
+
+      expect(screen.getByRole('checkbox', { name: /Mixed option$/ })).toHaveProperty('checked', selected);
+      expect(screen.getByRole('checkbox', { name: /Mixed option$/ })).toBePartiallyChecked();
+
+      rerender(
+        <CheckboxGroup
+          label="Options"
+          defaultValue={defaultValue}
+          onChange={onChange}
+          checkboxes={[{ value: 'mixed', label: 'Mixed option', isIndeterminate: false }]}
+        />,
+      );
+
+      expect(screen.getByRole('checkbox', { name: /Mixed option$/ })).not.toBePartiallyChecked();
+      expect(screen.getByRole('checkbox', { name: /Mixed option$/ })).toHaveProperty('checked', selected);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
   describe('ref', () => {
     it('focus() skips disabled checkboxes and focuses the first enabled one', () => {
       const ref = createRef<FocusHandle>();
