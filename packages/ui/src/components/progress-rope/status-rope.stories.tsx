@@ -1,7 +1,7 @@
 import { type Meta, StoryFn } from '@storybook/react-vite';
 import { useState } from 'react';
 
-import { ArrowLeftIcon, ArrowRightIcon } from '../icon/index.js';
+import { ArrowRightIcon } from '../icon/index.js';
 import { Badge, Button, Well } from '../index.js';
 
 import { StatusRope } from './status-rope.component.js';

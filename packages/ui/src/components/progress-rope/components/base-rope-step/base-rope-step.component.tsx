@@ -12,7 +12,7 @@ export function BaseRopeStep({ current, visited, furthest, styles, text, subText
     if (current) {
       return ', in progress';
     }
-    if (visited || (!current && furthest)) {
+    if (visited || furthest) {
       return ', complete';
     }
     return ', not started';
