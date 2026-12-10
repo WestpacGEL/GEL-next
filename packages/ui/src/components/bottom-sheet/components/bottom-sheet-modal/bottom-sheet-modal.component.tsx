@@ -82,7 +82,7 @@ export function BottomSheetModal({
   }
 
   return (
-    <Overlay portalContainer={portalContainer || brandContainer}>
+    <Overlay portalContainer={portalContainer || brandContainer} shouldContainFocus>
       <div className={styles.underlay()} style={{ zIndex }} {...underlayProps}>
         <motion.div
           animate={controls}
