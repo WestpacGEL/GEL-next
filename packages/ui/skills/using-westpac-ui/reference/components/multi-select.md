@@ -4,6 +4,20 @@
 
 Multiple or single selection dropdown with filtering.
 
+### Custom trigger content
+
+| Prop                   | Type                                                                                                      | Default     | Description                                                                                  |
+| ---------------------- | --------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
+| `renderTriggerContent` | `(selectedItems: readonly Pick<MultiSelectValue, 'key' \| 'textValue' \| 'displayValue'>[]) => ReactNode` | `undefined` | Customises the visible summary of a non-empty selection, not the trigger button or dropdown. |
+
+Pass a function to `renderTriggerContent`. GEL supplies the currently selected items, whether chosen by the user or set by the application; the function returns their visible summary. This prop controls presentation, not which items are selected.
+
+The callback receives selected-item keys, full labels and optional display labels. Copy the read-only array before sorting it. Return non-interactive inline content, not buttons or links inside the trigger. Custom rendering replaces the default visible text, including the single-selection section prefix; the tooltip and screen reader labels still use the full labels and existing section-prefix behaviour.
+
+When omitted, the existing rendering is unchanged. Empty selections show the placeholder without calling the callback. A callback that returns `null` intentionally leaves the visible selected-value content empty; it does not restore the default text. This does not change the list order, selection state, dropdown control or selected-item count.
+
+Selected labels refresh when item data changes or arrives after selection. Options hidden by filtering retain their last known labels until they return to the collection. This applies to default text, callback metadata, tooltip text and visually hidden labels; selection keys do not need to change.
+
 ### MultiSelectItem Props
 
 | Prop           | Type     | Default | Description                                                                                                    |

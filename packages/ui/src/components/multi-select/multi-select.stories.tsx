@@ -79,6 +79,36 @@ export const Default = () => {
 };
 
 /**
+ * > Selected values are alphabetical in the trigger; options keep their original list order.
+ */
+export const CustomTriggerContent = () => {
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set(['1', '2', '3']));
+
+  return (
+    <Field label="Engineering disciplines" hintMessage="Selected values are alphabetical; the list order is unchanged.">
+      <MultiSelect
+        items={OPTIONS}
+        selectedKeys={selectedKeys}
+        onSelectionChange={keys => setSelectedKeys(keys as Set<string>)}
+        listBoxProps={{ 'aria-label': 'engineering disciplines' }}
+        renderTriggerContent={selectedItems =>
+          [...selectedItems]
+            .sort((a, b) => (a.textValue ?? '').localeCompare(b.textValue ?? ''))
+            .map(item => item.displayValue ?? item.textValue)
+            .join(', ')
+        }
+      >
+        {option => (
+          <MultiSelectItem key={option.key} textValue={option.textValue}>
+            {option.textValue}
+          </MultiSelectItem>
+        )}
+      </MultiSelect>
+    </Field>
+  );
+};
+
+/**
  * > No filter example
  */
 export const NoFilter = () => {
