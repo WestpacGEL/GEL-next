@@ -40,7 +40,7 @@ export function FlyoutBackdrop({
   }
 
   return (
-    <Overlay isExiting={isExiting} portalContainer={portalContainer || brandContainer}>
+    <Overlay isExiting={isExiting} portalContainer={portalContainer || brandContainer} shouldContainFocus>
       <div className={styles.base({ className })} style={{ zIndex }} {...underlayProps}>
         {children({ flyoutRef: ref, modalProps })}
       </div>
