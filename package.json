@@ -41,7 +41,7 @@
   },
   "packageManager": "pnpm@10.30.2",
   "dependencies": {
-    "glob": "~10.5.0",
+    "glob": "14.0.6",
     "typescript": "~5.5.4"
   },
   "pnpm": {
@@ -49,7 +49,7 @@
       "json5": "1.0.2",
       "micromatch@<4.0.8": ">=4.0.8",
       "file-entry-cache": "^8.0.0",
-      "cross-spawn": ">=6.0.6",
+      "cross-spawn": "7.1.1",
       "form-data": ">=4.0.6",
       "esbuild": ">=0.28.1",
       "lodash": ">=4.17.23",
@@ -60,12 +60,15 @@
       "@internationalized/date": "3.12.0",
       "@types/react": "18.3.28",
       "@types/react-dom": "18.3.1",
-      "eslint-plugin-sonarjs>minimatch": "^10.2.1",
+      "eslint-plugin-sonarjs>minimatch": "11.0.10",
+      "minimatch@>=7.0.0 <11.0.10": "11.0.10",
+      "glob@>=13.0.5 <=14.0.5": "14.0.6",
+      "shx>shelljs": "0.10.0",
       "file-type": ">=21.3.2",
       "flatted": "3.4.2",
       "valibot@<=1.4.1": "1.4.2",
-      "ws": ">=8.21.0",
-      "url>qs": "6.16.0",
+      "ws": "8.23.0",
+      "url>qs": "6.16.1",
       "next>postcss": "8.5.23",
       "sharp@<0.35.5": ">=0.35.5",
       "nanoid@>=4.0.0 <5.1.16": "5.1.16",
@@ -78,7 +81,8 @@
       "shell-quote@<1.11.0": "^1.11.0",
       "source-map-js@<1.2.2": "^1.2.2",
       "prosemirror-view@<1.42.3": "^1.42.3",
-      "nanoid@<3.3.18": "^3.3.18"
+      "nanoid@<3.3.18": "^3.3.18",
+      "launch-editor": "2.14.2"
     },
     "onlyBuiltDependencies": [
       "@swc/core"
