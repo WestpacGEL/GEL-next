@@ -2,6 +2,8 @@ import { type Meta, StoryFn, type StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, waitFor } from 'storybook/test';
 
+import { Button } from '../button/index.js';
+
 import { AdvancedTable } from './advanced-table.component.js';
 import { type AdvancedTableColumn, type AdvancedTableColumnPinningState } from './advanced-table.types.js';
 import { type AdvancedPerson, makePersonData } from './story-utils/index.js';
@@ -193,4 +195,95 @@ export const Controlled: Story = {
       </>
     );
   },
+};
+
+const groupedHeadingData = data.slice(0, 3);
+const groupedHeadingColumns: AdvancedTableColumn<AdvancedPerson>[] = [
+  {
+    key: 'identity',
+    title: 'Identity',
+    columns: [
+      { key: 'firstName', title: 'First Name', width: 200, enablePinning: true },
+      { key: 'lastName', title: 'Last Name', width: 200, enablePinning: true },
+    ],
+  },
+  { key: 'age', title: 'Age', width: 160, enablePinning: true },
+  {
+    key: 'activity',
+    title: 'Activity',
+    columns: [
+      { key: 'visits', title: 'Visits', width: 240, enablePinning: true },
+      { key: 'progress', title: 'Progress', width: 240, enablePinning: true },
+      { key: 'status', title: 'Status', width: 200, enablePinning: true },
+    ],
+  },
+];
+
+function GroupedColumnHeadingsWithPinningExample() {
+  const [columnPinning, setColumnPinning] = useState<AdvancedTableColumnPinningState>({
+    left: ['firstName', 'lastName', 'age'],
+  });
+
+  return (
+    <div className="max-w-[960px] space-y-4">
+      <div className="space-y-2">
+        <h3 className="typography-body-8">Verification</h3>
+        <p className="typography-body-9">
+          Identity should align above First Name and Last Name. With both pinned left, it should start after the two
+          50px utility columns. Scroll horizontally and check that the heading stays aligned with its leaves without
+          overlapping neighbouring headings.
+        </p>
+        <p className="typography-body-9">
+          Compare left pinning, right pinning, a group split between pinned and scrolling columns, and the unpinned
+          baseline. The buttons change only pinning; the same table stays mounted. Individual column menus also work.
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button look="faint" onClick={() => setColumnPinning({ left: ['firstName', 'lastName', 'age'] })}>
+          Pin group left
+        </Button>
+        <Button look="faint" onClick={() => setColumnPinning({ right: ['age', 'firstName', 'lastName'] })}>
+          Pin group right
+        </Button>
+        <Button look="faint" onClick={() => setColumnPinning({ left: ['firstName', 'age'] })}>
+          Split group
+        </Button>
+        <Button look="faint" onClick={() => setColumnPinning({})}>
+          Unpin data columns
+        </Button>
+      </div>
+      <AdvancedTable
+        bordered
+        caption="Grouped headings"
+        columnPinning={columnPinning}
+        columns={groupedHeadingColumns}
+        data={groupedHeadingData}
+        enableColumnPinning
+        enablePagination={false}
+        enableRowPinning
+        enableRowSelection
+        onColumnPinningChange={setColumnPinning}
+        rowKey="id"
+        showCaption
+      />
+      <div className="space-y-2">
+        <h3 className="typography-body-8">Fix applied</h3>
+        <p className="typography-body-9">
+          Headers use separate left, centre and right segments, with spans and offsets based on each segment's visible
+          leaves rather than its parent column ID. Left-pinned headings anchor to their first leaf, right-pinned
+          headings to their last leaf, and centre segments remain non-sticky. Body-cell pinning is unchanged.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * > Temporary verification: grouped column headings stay aligned with their visible leaves in each pinning region.
+ * > Compare full left/right pinning and a split group while scrolling; unpin data columns for the baseline.
+ * > Header segments use leaf-based offsets; body-cell pinning is unchanged.
+ */
+export const TemporaryGroupedColumnHeadingsWithPinning: Story = {
+  name: 'Temporary: Grouped Column Headings With Pinning',
+  render: () => <GroupedColumnHeadingsWithPinningExample />,
 };

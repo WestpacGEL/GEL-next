@@ -154,7 +154,7 @@ Also exported from `@westpac/ui`. This is the former `advanced-table-v2` impleme
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `columns` | `AdvancedTableColumn<T>[]` | Required | Typed leaf columns (`key`, `title`, optional `render`) or grouped columns |
+| `columns` | `AdvancedTableColumn<T>[]` | Required | Typed leaf columns (`key`, `title`, optional `id` and `render`) or grouped columns |
 | `data` / `defaultData` | `T[]` | `[]` | Controlled or initial rows |
 | `caption` / `aria-labelledby` | `string` | — | Mutually exclusive accessible names; `showCaption` makes a caption visible |
 | `enablePagination` | `boolean` | `true` | Shows pagination controls and pages client-side data |
@@ -170,9 +170,42 @@ Also exported from `@westpac/ui`. This is the former `advanced-table-v2` impleme
 
 State supports controlled props with `on*Change` callbacks and uncontrolled `default*` props: `sorting`, `pagination`, `columnFilters`, `columnOrder`, `columnSizing`, `columnPinning`, `grouping`, `expanded`, `selectedRows` (`onSelectionChange`), and `pinnedRows`.
 
+**Column IDs:** leaf `key` selects the row field and determines the type passed to `render`. Optional leaf `id` supplies a separate stable identity, defaulting to `String(key)`. For repeated fields, give the columns distinct IDs, for example `{ id: 'raw-value', key: 'value', title: 'Raw' }` and `{ id: 'formatted-value', key: 'value', title: 'Formatted', render: value => <strong>{value}</strong> }`. Resolved leaf IDs and group `key` IDs must be non-empty, unique across the entire tree, and different from reserved `select-column` / `pin-column`; invalid definitions throw an actionable error. Do not derive IDs from headings or positions. Sorting, filtering, sizing, ordering, pinning and grouping state/callbacks use resolved column IDs, not accessor fields. When introducing explicit IDs, update matching controlled/default/persisted state. Server-managed sorting/filtering must map IDs back to the intended data fields; IDs are not necessarily backend field names. Existing unique-key columns that also satisfy the prototype-name restriction below need no changes.
+
+**Prototype-name column ID restriction:**
+
+- Choose resolved column IDs that do not match any name in `Object.getOwnPropertyNames(Object.prototype)`, including `constructor`, `toString`, `valueOf`, `hasOwnProperty` and `__proto__`. This applies to explicit leaf `id` values, implicit `String(key)` IDs and group `key` IDs, not visible headings or cell values.
+- This is a consuming-developer restriction; the component does not currently reject these names. GEL and TanStack use plain-object sizing-state lookups that can read inherited properties instead of missing overrides, producing invalid numeric widths (`NaN`).
+- If a data field has one of these names, keep the accessor `key` and assign a separate safe `id`, for example `{ id: 'field-constructor', key: 'constructor', title: 'Constructor' }`. Use the safe ID in column state and callbacks as described above; the raw field name and displayed heading need not change.
+
+**Row IDs:** supply unique, stable raw keys through `rowKey`. Selection and expansion state use escaped paths: replace `%`, `.` and `:` within each key with `%25`, `%2E` and `%3A` respectively, then join ancestor keys with dots. Thus root key `p.c` uses `p%2Ec`, while child `c` under parent `p` uses `p.c`; a literal key `p%2Ec` uses `p%252Ec`. Generated group expansion IDs retain TanStack's `columnId:value` format (for example `kind:x`), distinct from a data key `kind:x` (`kind%3Ax`). Reuse callback IDs unchanged when controlling state; decode individual path segments only when mapping them back to raw keys for application operations. `pinnedRows` and `onPinnedRowsChange` are the exception: they use raw top-level keys and cascade internally to descendants. Existing persisted selection/expansion IDs containing literal `%`, `.` or `:` within a key need migration to this escaped format; ordinary keys and ordinary dotted ancestry are unchanged.
+
 Leaf columns accept numeric pixel widths or percentage strings such as `width: '30%'`, and `minWidth` in pixels (default 40). Percentage defaults are calculated from the scroll container's inner width, excluding the table border, and supplied to TanStack as pixels. They support pinning and resizing together. Manual resizing creates a fixed pixel entry in `columnSizing`; reset removes it and restores the responsive default. Unresized columns respond to container changes. Column minimums and combined widths can exceed the container and scroll horizontally; widths are never squeezed to fit. Use `fillContainer={false}` to disable spare-space distribution. Use the default `tableLayout="fixed"` for exact sizing and pinning; `"auto"` still allows browser content-based expansion.
 
-Use `manualSorting`, `manualFiltering`, and `manualPagination` for server-managed data, with `rowCount` for server pagination. Nested rows use `subRows`; `renderDetailPanel` provides custom expanded content. Empty content is configured with `emptyState`.
+With `tableLayout="auto"` and column `overflow="truncate"`, the default text is capped to the current column size minus cell padding and borders. The cap follows resizing and reset; headings or other content can still expand the column itself. Fixed-layout truncation is unchanged. Custom renderers remain responsible for their own content layout.
+
+For renderer-owned overflow, set the column's `overflow` to `'none'`. The cell wrapper remains shrinkable but adds no wrapping, clipping or ellipsis policy. Within a constrained column, a custom flex renderer can use `flex w-full min-w-0 items-center gap-2`, give its text `min-w-0 flex-1 truncate` for ellipsis or `min-w-0 flex-1 break-words whitespace-normal` for wrapping, and keep adjacent badges or controls visible with `shrink-0`. Auto layout may still grow columns to fit custom content; use fixed layout when an exact column width is required.
+
+**Custom renderer overlays:**
+
+- Treat menus, tooltips and popovers supplied through a custom `render` as consuming-renderer integration concerns, not an incompatible table-prop combination. AdvancedTable does not identify or automatically portal arbitrary renderer content; its built-in column menu already uses a portal and remains the library's responsibility.
+- The table's scrolling container uses `overflow-x-auto overflow-y-hidden`. A positioned overlay inside it can be clipped at its boundaries. Column `overflow: 'none'` removes the cell wrapper's overflow policy, not this ancestor clipping; increasing `z-index` cannot escape it.
+- When an overlay must extend beyond the table, keep its trigger in the cell and portal only the floating panel outside the clipping container. Use `document.body` or an appropriate overlay root, accounting for any surrounding dialog's focus containment, stacking and CSS inheritance.
+- Use an overlay/positioning primitive, such as React Aria's `Overlay` with `usePopover` or `useOverlayPosition`, rather than table-specific positioning code. The consuming renderer chooses whether scrolling dismisses or repositions the overlay. Verify horizontal and vertical scrolling, resizing, viewport-edge placement, keyboard dismissal, trigger/panel ARIA relationships and focus handling appropriate to the overlay type; a portal alone does not provide these behaviours.
+- Preserve the table's scrolling and clipping styles. Do not relax its overflow or portal whole cell contents to remedy a custom popup; manage the popup in the consuming renderer instead.
+
+**Client/server data usage:**
+
+- Retain support for both complete client datasets and server-managed results. AdvancedTable is a Client Component and can be rendered from a Server Component page; do not block that composition or treat `'use client'` as disabling server prerendering.
+- Pass React-serializable rows and initial state across the server/client boundary. Define ordinary column `render` functions, `rowKey` functions and event handlers inside a client wrapper instead of passing them across that boundary.
+- With the complete dataset in `data`, leave the corresponding `manual*` flags off so the table can paginate, sort and filter locally. Fetching that complete dataset on the server, or controlling `pagination`, does not by itself require `manualPagination`.
+- For backend-paginated results, use `manualPagination`, controlled `pagination` / `onPaginationChange`, and `rowCount` from the backend's total matching records, not the current page length. Supply only the returned page in `data`.
+- For backend sorting/filtering, use `manualSorting` / `manualFiltering` with `sorting` / `onSortingChange` and `columnFilters` / `onColumnFiltersChange`; enable the corresponding table and column controls as usual. Keep full-dataset sorting/filtering on the backend when only one page is loaded, rather than processing that page as though it were the full result.
+- The consuming app performs API requests or URL navigation and feeds resulting data/state back; the manual flags do not fetch data.
+- Use a stable `rowKey` across server responses, not page-relative indices. With `manualPagination` or `manualFiltering`, selected IDs absent from the response, including an empty response, are retained. Use controlled `selectedRows` / `onSelectionChange` to clear server-deleted IDs or perform an intentional dataset reset; do not clear selection just because the user changes page.
+- Header select-all/deselect-all affects the current page and visible pinned rows, including their descendants, while preserving off-page selections.
+
+Nested rows use `subRows`; `renderDetailPanel` provides custom expanded content. Empty content is configured with `emptyState`.
 
 Public types use the `AdvancedTable` prefix, including `AdvancedTableProps`, `AdvancedTableColumn`, and the state types. Legacy `AdvancedColumnProps` and `TanstackTableOptions` are no longer exported.
 

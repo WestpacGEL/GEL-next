@@ -17,14 +17,16 @@ import {
   ColumnFiltersState,
   ColumnOrderState,
   ColumnPinningState,
+  ColumnSizingInfoState,
   ExpandedState,
   OnChangeFn,
   Row,
   RowPinningState,
   RowSelectionState,
+  TableOptions,
   useReactTable,
 } from '@tanstack/react-table';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { AdvancedTableProvider, AdvancedTableContextValue } from './advanced-table.context.js';
 import { styles as advancedTableStyles } from './advanced-table.styles.js';
@@ -57,6 +59,7 @@ import {
   expandedStateToIds,
   expandPinnedRowIds,
   getActiveReservedColumnIds,
+  getEffectiveRowDepth,
   getReorderInfo,
   hasExpandableRows,
   idsToExpandedState,
@@ -67,6 +70,7 @@ import {
   resolveColumnSizes,
   selectionStateToIds,
 } from './utils/index.js';
+import { compositeRowId, resolveRowId } from './utils/row-id.js';
 
 // Create constants for defaults to prevent creating Objects every re-render
 const EMPTY_DATA: never[] = [];
@@ -77,6 +81,14 @@ const EMPTY_SELECTED_ROW_IDS: never[] = [];
 const EMPTY_COLUMN_FILTERS: AdvancedTableColumnFiltersState = [];
 const EMPTY_COLUMN_ORDER: AdvancedTableColumnOrderState = [];
 const EMPTY_COLUMN_SIZING: AdvancedTableColumnSizingState = {};
+const EMPTY_COLUMN_SIZING_INFO: ColumnSizingInfoState = {
+  columnSizingStart: [],
+  deltaOffset: null,
+  deltaPercentage: null,
+  isResizingColumn: false,
+  startOffset: null,
+  startSize: null,
+};
 const EMPTY_COLUMN_PINNING: AdvancedTableColumnPinningState = {};
 const EMPTY_GROUPING: AdvancedTableGroupingState = [];
 const EMPTY_EXPANDED: AdvancedTableExpandedState = [];
@@ -158,6 +170,14 @@ export function AdvancedTable<T>({
   const generatedId = useId();
   const tableId = id ?? generatedId;
   const resolvedData = data ?? defaultData ?? EMPTY_DATA;
+  const getRowId = useCallback<NonNullable<TableOptions<T>['getRowId']>>(
+    (row, index, parent) => {
+      const fallbackKey = parent ? String(index) : `${tableId}-${index}`;
+      const key = rowKey !== undefined ? resolveRowId(rowKey, row) : fallbackKey;
+      return compositeRowId(key, parent?.id);
+    },
+    [rowKey, tableId],
+  );
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
 
@@ -215,6 +235,18 @@ export function AdvancedTable<T>({
     onColumnSizingChangeProp,
   );
 
+  // TanStack calculates widths inside the sizing-info updater. Resolve both
+  // updaters synchronously so touch moves cannot apply the previous move's width.
+  const [columnSizingInfoState, setColumnSizingInfoState] = useControlledState<ColumnSizingInfoState>(
+    undefined,
+    EMPTY_COLUMN_SIZING_INFO,
+  );
+
+  // Invalidate the whole gesture, not just updates made while loading. Otherwise
+  // an old document listener could resume it as soon as loading becomes false.
+  const resizeInterruptedRef = useRef(false);
+  const [dragInterrupted, setDragInterrupted] = useState(false);
+
   const [columnPinningState, setColumnPinningState] = useControlledState<AdvancedTableColumnPinningState>(
     columnPinningProp,
     defaultColumnPinningProp ?? EMPTY_COLUMN_PINNING,
@@ -240,12 +272,13 @@ export function AdvancedTable<T>({
     onPinnedRowsChangeProp,
   );
 
-  // Removes invalid (stale or dropped) row via IDs, so select-all can't read as
-  // indeterminate over rows that no longer exist. For row selection and nested rows.
+  // Only a complete client dataset can identify stale selection IDs. Server pages
+  // and filtered responses may omit rows that are still selected elsewhere.
   const validRowIds = useMemo(() => {
-    if (!rowKey) return new Set<string>();
+    if (manualPagination || manualFiltering) return undefined;
+    if (rowKey === undefined) return new Set<string>();
     return collectRowIds(resolvedData, rowKey);
-  }, [resolvedData, rowKey]);
+  }, [manualFiltering, manualPagination, resolvedData, rowKey]);
 
   const rowSelectionState = useMemo(
     () => idsToSelectionState(selectedRowIds, validRowIds),
@@ -267,11 +300,17 @@ export function AdvancedTable<T>({
   const handleRowSelectionChange: OnChangeFn<RowSelectionState> = updaterOrValue => {
     const next = typeof updaterOrValue === 'function' ? updaterOrValue(rowSelectionState) : updaterOrValue;
     const ids = selectionStateToIds(next);
-    setSelectedRowIds(rowKey ? normalizeRowSelection(ids, resolvedData, rowKey) : ids);
+    setSelectedRowIds(rowKey !== undefined ? normalizeRowSelection(ids, table) : ids);
   };
 
   const handleExpandedChange: OnChangeFn<ExpandedState> = updaterOrValue => {
-    const next = typeof updaterOrValue === 'function' ? updaterOrValue(resolvedExpandedState) : updaterOrValue;
+    let current = resolvedExpandedState;
+    if (typeof updaterOrValue === 'function' && current === true && resolvedRowPinningState.top?.length) {
+      // TanStack materialises `true` from the filtered row model, omitting retained pinned trees.
+      // Include their IDs before applying the toggle so deliberate pinned-row collapse still works.
+      current = idsToExpandedState([...Object.keys(table.getRowModel().rowsById), ...resolvedRowPinningState.top]);
+    }
+    const next = typeof updaterOrValue === 'function' ? updaterOrValue(current) : updaterOrValue;
     setExpandedState(expandedStateToIds(next));
   };
 
@@ -284,12 +323,14 @@ export function AdvancedTable<T>({
   // to `string`, so the updater is resolved here rather than passed straight
   // through like sorting's setter.
   const handleColumnFiltersChange: OnChangeFn<ColumnFiltersState> = updaterOrValue => {
+    if (loading) return;
     const current: ColumnFiltersState = columnFiltersState;
     const next = typeof updaterOrValue === 'function' ? updaterOrValue(current) : updaterOrValue;
     setColumnFiltersState(next.map(filter => ({ id: filter.id, value: String(filter.value) })));
   };
 
   const handleColumnOrderChange: OnChangeFn<ColumnOrderState> = updaterOrValue => {
+    if (loading) return;
     const next = typeof updaterOrValue === 'function' ? updaterOrValue(resolvedColumnOrderState) : updaterOrValue;
     setColumnOrderState(next.filter(id => !RESERVED_COLUMN_IDS.includes(id)));
   };
@@ -297,15 +338,26 @@ export function AdvancedTable<T>({
   // Overwrite: TanStack's own default `getRowCanExpand` only returns true for rows with
   // `subRows` which would block `renderDetailPanel` from ever opening the panel.
   const resolvedGetRowCanExpand = useMemo<((row: Row<T>) => boolean) | undefined>(() => {
-    if (getRowCanExpand) return row => getRowCanExpand(row.original, { depth: row.depth });
+    if (getRowCanExpand)
+      return row => {
+        if (row.getIsGrouped()) return true;
+        const groupingDepth = enableGrouping ? groupingState.length : 0;
+        return getRowCanExpand(row.original, { depth: getEffectiveRowDepth(row, groupingDepth) });
+      };
     if (renderDetailPanel) return () => true;
     return undefined;
-  }, [getRowCanExpand, renderDetailPanel]);
+  }, [enableGrouping, getRowCanExpand, groupingState, renderDetailPanel]);
 
-  // Flag for whether the first data column needs to reserves space for the expand toggle button.
+  // Group banners add a depth level before the data tree; discovery must match row.getCanExpand().
   const tableHasExpandableRows = useMemo(
-    () => hasExpandableRows(resolvedData, getRowCanExpand, Boolean(renderDetailPanel)),
-    [resolvedData, getRowCanExpand, renderDetailPanel],
+    () =>
+      hasExpandableRows(
+        resolvedData,
+        getRowCanExpand,
+        Boolean(renderDetailPanel),
+        enableGrouping ? groupingState.length : 0,
+      ),
+    [resolvedData, getRowCanExpand, renderDetailPanel, enableGrouping, groupingState],
   );
 
   // Forces the reserved selection/pin columns to the front so a controlled `columnOrder` can never set them out of place.
@@ -325,6 +377,7 @@ export function AdvancedTable<T>({
   }, [columnPinningState, enableRowSelection, enableRowPinning]);
 
   const handleColumnPinningChange: OnChangeFn<ColumnPinningState> = updaterOrValue => {
+    if (loading) return;
     const next = typeof updaterOrValue === 'function' ? updaterOrValue(resolvedColumnPinningState) : updaterOrValue;
     setColumnPinningState({
       left: (next.left ?? []).filter(id => !RESERVED_COLUMN_IDS.includes(id)),
@@ -338,7 +391,7 @@ export function AdvancedTable<T>({
       ...buildReservedColumns<T>({ enableRowSelection, enableRowPinning }),
       ...columnGenerator(columns, {
         enableColumnFilter,
-        enableColumnPinning,
+        enableColumnPinning: enableColumnPinning && tableLayout === 'fixed',
         enableColumnResizing,
         enableGrouping,
         enableSorting,
@@ -359,6 +412,7 @@ export function AdvancedTable<T>({
       hasDetailPanel,
       tableHasExpandableRows,
       tableId,
+      tableLayout,
     ],
   );
 
@@ -373,6 +427,7 @@ export function AdvancedTable<T>({
       columnOrderState: resolvedColumnOrderState,
       columnPinningState: resolvedColumnPinningState,
       columns: sizedTableColumns,
+      columnSizingInfoState,
       columnSizingState,
       data: resolvedData,
       enableColumnFilter,
@@ -386,6 +441,7 @@ export function AdvancedTable<T>({
       enableSorting,
       expandedState: resolvedExpandedState,
       getRowCanExpand: resolvedGetRowCanExpand,
+      getRowId,
       groupingState,
       hasReservedPinning: Boolean(enableRowSelection || enableRowPinning),
       manualFiltering,
@@ -394,22 +450,35 @@ export function AdvancedTable<T>({
       onColumnFiltersChange: handleColumnFiltersChange,
       onColumnOrderChange: handleColumnOrderChange,
       onColumnPinningChange: handleColumnPinningChange,
-      onColumnSizingChange: setColumnSizingState,
+      onColumnSizingInfoChange: setColumnSizingInfoState,
+      onColumnSizingChange: updater => {
+        if (!loading && !resizeInterruptedRef.current) setColumnSizingState(updater);
+      },
       onExpandedChange: handleExpandedChange,
-      onGroupingChange: setGroupingState,
+      onGroupingChange: updater => {
+        if (!loading) setGroupingState(updater);
+      },
       onPaginationChange: setPaginationState,
       onRowPinningChange: handleRowPinningChange,
       onRowSelectionChange: handleRowSelectionChange,
       onSortingChange: setSortingState,
       paginationState,
       rowCount,
-      rowKey,
       rowPinningState: resolvedRowPinningState,
       rowSelectionState,
       sortingState,
-      tableId,
     }),
   );
+
+  const isResizing = Boolean(table.getState().columnSizingInfo.isResizingColumn);
+  useEffect(() => {
+    if (!isResizing) resizeInterruptedRef.current = false;
+    else if (loading) resizeInterruptedRef.current = true;
+  }, [isResizing, loading]);
+
+  useEffect(() => {
+    if (loading) setDragInterrupted(true);
+  }, [loading]);
 
   const [pinAnnouncement, setPinAnnouncement] = useState('');
   const [rowPinAnnouncement, setRowPinAnnouncement] = useState('');
@@ -456,14 +525,15 @@ export function AdvancedTable<T>({
     useSensor(KeyboardSensor, EMPTY_SENSOR_OPTIONS),
   );
   const handleDragEnd = (event: DragEndEvent) => {
+    if (loading || dragInterrupted) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const nextOrder = moveColumnTo(table, String(active.id), String(over.id));
     if (nextOrder) table.setColumnOrder(nextOrder);
   };
   const dndAccessibility = useMemo(
-    () => ({ announcements: buildReorderAnnouncements(table, text => setReorderAnnouncement(text)) }),
-    [table],
+    () => ({ announcements: buildReorderAnnouncements(table, setReorderAnnouncement, loading || dragInterrupted) }),
+    [table, loading, dragInterrupted],
   );
 
   // Check if any data exists before pagination, provided for context
@@ -481,8 +551,15 @@ export function AdvancedTable<T>({
   // Computed once per render and stored instead of per per header cell/menu instance
   const reorderInfo = useMemo(
     () => getReorderInfo(table),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- resolvedColumnPinningState/resolvedColumnOrderState aren't read directly, but getIsPinned()/getHeaderGroups() read live off them.
-    [table, resolvedColumnPinningState, resolvedColumnOrderState, enableRowSelection, enableRowPinning],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- getHeaderGroups()/getIsPinned() read current column definitions and pinning/order state from the stable table instance.
+    [
+      table,
+      sizedTableColumns,
+      resolvedColumnPinningState,
+      resolvedColumnOrderState,
+      enableRowSelection,
+      enableRowPinning,
+    ],
   );
 
   // Keyed using referenced `pageSizeOptions` so new array doesn't force re-renders
@@ -494,6 +571,7 @@ export function AdvancedTable<T>({
       emptyState,
       enableColumnPinning,
       enableColumnReordering,
+      columnDragInterrupted: dragInterrupted,
       loading,
       loadingStateProps,
       onPinAnnouncement: setPinAnnouncement,
@@ -506,6 +584,7 @@ export function AdvancedTable<T>({
       reorderInfo,
       table,
       tableId,
+      tableLayout,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
@@ -514,6 +593,7 @@ export function AdvancedTable<T>({
       emptyState,
       enableColumnPinning,
       enableColumnReordering,
+      dragInterrupted,
       loading,
       loadingStateProps,
       padding,
@@ -522,8 +602,16 @@ export function AdvancedTable<T>({
       reorderInfo,
       table,
       tableId,
+      tableLayout,
     ],
   );
+
+  // Also guard JavaScript callers and layout changes that retain uncontrolled pins.
+  if (tableLayout === 'auto' && table.getIsSomeColumnsPinned()) {
+    throw new Error(
+      'AdvancedTable: pinned columns require tableLayout="fixed", including row selection and row pinning.',
+    );
+  }
 
   const styles = advancedTableStyles({ bordered, tableLayout });
 
@@ -553,9 +641,12 @@ export function AdvancedTable<T>({
   const resolvedTableElement = enableColumnReordering ? (
     <DndContext
       accessibility={dndAccessibility}
+      autoScroll={!loading && !dragInterrupted}
+      cancelDrop={loading || dragInterrupted ? () => true : undefined}
       collisionDetection={closestCenter}
       modifiers={DND_MODIFIERS}
       onDragEnd={handleDragEnd}
+      onDragStart={() => setDragInterrupted(false)}
       sensors={sensors}
     >
       <SortableContext items={reorderInfo.ids} strategy={horizontalListSortingStrategy}>
@@ -569,8 +660,10 @@ export function AdvancedTable<T>({
   return (
     <AdvancedTableProvider value={contextValue as AdvancedTableContextValue<unknown>}>
       <div className={styles.root()}>
-        <div className={styles.container()} ref={containerRef}>
-          {resolvedTableElement}
+        <div className={styles.container()}>
+          <div className={styles.scrollContainer()} ref={containerRef}>
+            {resolvedTableElement}
+          </div>
           {loading && hasRowData && (
             <div className={styles.overlay()}>
               <AdvancedTableLoadingState {...loadingStateProps} />

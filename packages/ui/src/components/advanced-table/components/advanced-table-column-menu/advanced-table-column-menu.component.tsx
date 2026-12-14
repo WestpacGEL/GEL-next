@@ -35,49 +35,53 @@ function ColumnMenuFilterItem<T>({ column }: { column: Column<T, unknown> }) {
   const [inputVal, setInputVal] = useState(filterVal ?? '');
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
   const pendingValRef = useRef<string>();
+  const columnRef = useRef(column);
 
-  // An external filterVal change in-flight debounce, a still-pending keystroke can't re-apply a value
+  useEffect(() => {
+    columnRef.current = column;
+  }, [column]);
+
+  // An external filter change discards pending text, including when columns are replaced.
   useEffect(() => {
     clearTimeout(debounceRef.current);
     pendingValRef.current = undefined;
     setInputVal(filterVal ?? '');
   }, [filterVal]);
 
-  // Flush rather than discard, the popover (and this input) unmounts on close, e.g. Escape
+  // Flush on menu close, not on column-object replacement during a rerender.
   useEffect(
     () => () => {
       clearTimeout(debounceRef.current);
-      if (pendingValRef.current !== undefined) column.setFilterValue(pendingValRef.current);
+      if (pendingValRef.current !== undefined) columnRef.current.setFilterValue(pendingValRef.current);
     },
-    [column],
+    [],
   );
 
-  const handleChange = useCallback(
-    (val: string) => {
-      setInputVal(val);
-      pendingValRef.current = val;
-      clearTimeout(debounceRef.current);
+  const handleChange = useCallback((val: string) => {
+    setInputVal(val);
+    pendingValRef.current = val;
+    clearTimeout(debounceRef.current);
 
-      debounceRef.current = setTimeout(() => {
-        pendingValRef.current = undefined;
-        column.setFilterValue(val);
-      }, FILTER_DEBOUNCE_MS);
-    },
-    [column],
-  );
+    debounceRef.current = setTimeout(() => {
+      pendingValRef.current = undefined;
+      columnRef.current.setFilterValue(val);
+    }, FILTER_DEBOUNCE_MS);
+  }, []);
 
   const clearFilter = useCallback(() => {
     clearTimeout(debounceRef.current);
 
     pendingValRef.current = undefined;
     setInputVal('');
-    column.setFilterValue('');
-  }, [column]);
+    columnRef.current.setFilterValue('');
+  }, []);
 
   return (
     <InputGroup
       after={{
-        element: inputVal ? <Button onClick={clearFilter} look="link" iconAfter={ClearIcon} iconColor="muted" /> : null,
+        element: inputVal ? (
+          <Button aria-label="Clear filter" onClick={clearFilter} look="link" iconAfter={ClearIcon} iconColor="muted" />
+        ) : null,
         inset: true,
       }}
       before={{ icon: SearchIcon }}
@@ -162,10 +166,15 @@ function handleMoveAction<T>(
  * Column menu trigger and popover. Filtering, pinning, grouping and re-ordering share this
  * `MenuList` as separate `Section`s in that order.
  */
-export function AdvancedTableColumnMenu<T>({ header }: AdvancedTableColumnMenuProps<T>) {
-  const { enableColumnReordering, loading, onPinAnnouncement, onReorderAnnouncement, reorderInfo, table, tableId } =
+export function AdvancedTableColumnMenu<T>({ header, labelId }: AdvancedTableColumnMenuProps<T>) {
+  const { enableColumnReordering, loading, onPinAnnouncement, onReorderAnnouncement, reorderInfo, table } =
     useAdvancedTableContext<T>();
   const state = useMenuTriggerState({});
+
+  const { close, isOpen } = state;
+  useEffect(() => {
+    if (loading && isOpen) close();
+  }, [loading, isOpen, close]);
 
   const buttonRef = useRef(null);
   const { menuTriggerProps, menuProps } = useMenuTrigger<object>({}, state, buttonRef);
@@ -179,8 +188,7 @@ export function AdvancedTableColumnMenu<T>({ header }: AdvancedTableColumnMenuPr
   );
   const styles = advancedTableColumnMenuStyles();
 
-  const labelId = `${tableId}-${header.id}-label`;
-  const menuActionId = `${tableId}-${header.id}-menu-action`;
+  const menuActionId = `${labelId}-menu-action`;
 
   // Check permissions and actions enabled
   const canFilter = header.column.getCanFilter();
@@ -202,6 +210,7 @@ export function AdvancedTableColumnMenu<T>({ header }: AdvancedTableColumnMenuPr
   }, [header]);
 
   const handleMenuAction = (key: Key) => {
+    if (loading) return;
     if (key === 'pin-left') return handlePinAction(header.column, 'left', columnName, onPinAnnouncement);
     if (key === 'pin-right') return handlePinAction(header.column, 'right', columnName, onPinAnnouncement);
 
@@ -227,9 +236,15 @@ export function AdvancedTableColumnMenu<T>({ header }: AdvancedTableColumnMenuPr
       <VisuallyHidden aria-hidden id={menuActionId} tag="span">
         column menu
       </VisuallyHidden>
-      {state.isOpen && (
+      {state.isOpen && !loading && (
         <MenuPopover placement="bottom start" state={state} triggerRef={buttonRef}>
-          <MenuList {...menuProps} aria-labelledby={`${labelId} ${menuActionId}`} onAction={handleMenuAction}>
+          {/* The modal popover hides the header, so name its menu without an external label reference. */}
+          <MenuList
+            {...menuProps}
+            aria-label={`${columnName} column menu`}
+            aria-labelledby={undefined}
+            onAction={handleMenuAction}
+          >
             {canFilter ? (
               <Section key="filter-section" title="Filter by:">
                 <Item key="filter" textValue="Filter">

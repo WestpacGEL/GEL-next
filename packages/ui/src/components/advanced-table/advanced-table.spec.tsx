@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { expectTypeOf } from 'vitest';
 
 import { AdvancedTable } from './advanced-table.component.js';
 import { AdvancedTableColumn, AdvancedTableProps } from './advanced-table.types.js';
@@ -60,6 +61,16 @@ describe('AdvancedTable', () => {
       expect(screen.getByText('30')).toBeInTheDocument();
     });
 
+    it.each([
+      { column: { key: 'a.b' as const, title: 'Value' }, expected: 'Literal value' },
+      { column: { key: 0 as const, title: 'Value' }, expected: 'Zero value' },
+      { column: { key: 1 as const, title: 'Value' }, expected: 'One value' },
+    ])('reads the literal column key $column.key', ({ column, expected }) => {
+      const data = [{ 'a.b': 'Literal value', a: { b: 'Nested value' }, 0: 'Zero value', 1: 'One value' }];
+      render(<AdvancedTable columns={[column]} data={data} />);
+      expect(screen.getByRole('cell')).toHaveTextContent(expected);
+    });
+
     it('renders custom cell content via a column render(value, row) function', () => {
       const columns: AdvancedTableColumn<TestData>[] = [
         { key: 'name', title: 'Name', render: value => <span>NAME:{value}</span> },
@@ -107,6 +118,224 @@ describe('AdvancedTable', () => {
       expect(tables).toHaveLength(2);
       expect(tables[0].id).toBeTruthy();
       expect(tables[0].id).not.toBe(tables[1].id);
+    });
+  });
+
+  describe('column identity', () => {
+    it('independently resizes and reorders repeated fields with unique DOM identities', async () => {
+      const user = userEvent.setup();
+      const onColumnSizingChange = vi.fn();
+      const onColumnOrderChange = vi.fn();
+      const columns: AdvancedTableColumn<TestData>[] = [
+        { id: 'raw-name', key: 'name', title: 'Raw', width: 180 },
+        {
+          id: 'formatted-name',
+          key: 'name',
+          title: 'Formatted',
+          width: 260,
+          render: (value, row) => {
+            expectTypeOf(value).toEqualTypeOf<string>();
+            expectTypeOf(row).toEqualTypeOf<TestData>();
+            return <strong>Value: {value}</strong>;
+          },
+        },
+        { key: 'age', title: 'Age', width: 140 },
+      ];
+      const { container } = render(
+        <AdvancedTable
+          columns={columns}
+          data={testData}
+          enableColumnReordering
+          enableColumnResizing
+          fillContainer={false}
+          onColumnOrderChange={onColumnOrderChange}
+          onColumnSizingChange={onColumnSizingChange}
+        />,
+      );
+      const domIds = Array.from(container.querySelectorAll('[id]'), element => element.id);
+      expect(new Set(domIds).size).toBe(domIds.length);
+      expect(screen.getByRole('button', { name: 'Raw column menu' })).toHaveAccessibleName('Raw column menu');
+      expect(screen.getByRole('button', { name: 'Formatted column menu' })).toHaveAccessibleName(
+        'Formatted column menu',
+      );
+
+      fireEvent.keyDown(screen.getByRole('slider', { name: 'Resize Raw column' }), { key: 'ArrowRight' });
+      expect(onColumnSizingChange).toHaveBeenLastCalledWith({ 'raw-name': 190 });
+      expect(screen.getByRole('slider', { name: 'Resize Raw column' })).toHaveAttribute('aria-valuenow', '190');
+      expect(screen.getByRole('slider', { name: 'Resize Formatted column' })).toHaveAttribute('aria-valuenow', '260');
+      expect(Array.from(container.querySelectorAll('col'), col => col.style.width)).toEqual([
+        '190px',
+        '260px',
+        '140px',
+      ]);
+
+      await user.click(screen.getByRole('button', { name: 'Formatted column menu' }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Move right' }));
+      expect(onColumnOrderChange).toHaveBeenLastCalledWith(['raw-name', 'age', 'formatted-name']);
+      expect(
+        screen.getAllByRole('columnheader').map(header => header.querySelector('[id$="-label"]')?.textContent),
+      ).toEqual(['Raw', 'Age', 'Formatted']);
+      expect(
+        within(screen.getAllByRole('row')[1])
+          .getAllByRole('cell')
+          .map(cell => cell.textContent),
+      ).toEqual(['John', '30', 'Value: John']);
+      expect(Array.from(container.querySelectorAll('col'), col => col.style.width)).toEqual([
+        '190px',
+        '140px',
+        '260px',
+      ]);
+    });
+
+    it('uses explicit IDs for sorting, filtering, pinning and grouping while reading the accessor field', async () => {
+      const user = userEvent.setup();
+      const columns: AdvancedTableColumn<TestData>[] = [
+        {
+          id: 'display-name',
+          key: 'name',
+          title: 'Name',
+          enableColumnFilter: true,
+          enableGrouping: true,
+          enablePinning: true,
+          enableSorting: true,
+        },
+        { key: 'age', title: 'Age' },
+      ];
+      const onSortingChange = vi.fn();
+      const onColumnFiltersChange = vi.fn();
+      const onColumnPinningChange = vi.fn();
+      const onGroupingChange = vi.fn();
+      render(
+        <AdvancedTable
+          columns={columns}
+          data={testData}
+          enableColumnFilter
+          enableColumnPinning
+          enableGrouping
+          enableSorting
+          onColumnFiltersChange={onColumnFiltersChange}
+          onColumnPinningChange={onColumnPinningChange}
+          onGroupingChange={onGroupingChange}
+          onSortingChange={onSortingChange}
+        />,
+      );
+      await user.click(screen.getByRole('button', { name: 'Name sort' }));
+      expect(onSortingChange).toHaveBeenLastCalledWith([{ id: 'display-name', desc: false }]);
+      expect(screen.getAllByRole('row')[1]).toHaveTextContent('Bob');
+
+      await user.click(screen.getByRole('button', { name: 'Name column menu' }));
+      await user.type(await screen.findByRole('textbox', { name: 'Filter' }), 'Jane');
+      await waitFor(() =>
+        expect(onColumnFiltersChange).toHaveBeenLastCalledWith([{ id: 'display-name', value: 'Jane' }]),
+      );
+      expect(screen.queryByText('John')).not.toBeInTheDocument();
+      expect(screen.getByText('Jane')).toBeInTheDocument();
+      await user.click(screen.getByRole('menuitem', { name: 'Pin left' }));
+      expect(onColumnPinningChange).toHaveBeenLastCalledWith({ left: ['display-name'], right: [] });
+      await user.keyboard('{Escape}');
+      expect(screen.getAllByRole('columnheader')[0]).toHaveStyle({ position: 'sticky' });
+
+      await user.click(screen.getByRole('button', { name: 'Name column menu' }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Group by Name' }));
+      expect(onGroupingChange).toHaveBeenLastCalledWith(['display-name']);
+      expect(screen.getByText(/Name: Jane \(1 row\)/, { selector: 'div' })).toBeInTheDocument();
+    });
+
+    it('allows repeated fields across groups and keys matching group or utility IDs when explicit IDs are unique', () => {
+      const data = [{ 'select-column': 'Literal field', 0: 42 }];
+      const columns: AdvancedTableColumn<(typeof data)[number]>[] = [
+        {
+          key: 'select-field',
+          title: 'Group',
+          columns: [{ id: 'raw', key: 'select-column', title: 'Raw' }],
+        },
+        {
+          key: '0',
+          title: 'Numbers',
+          columns: [
+            { id: 'formatted', key: 'select-column', title: 'Formatted', render: value => `Value: ${value}` },
+            { id: 'number', key: 0, title: 'Number', render: value => value.toFixed(1) },
+          ],
+        },
+      ];
+      render(<AdvancedTable columns={columns} data={data} />);
+      expect(screen.getAllByRole('cell').map(cell => cell.textContent)).toEqual([
+        'Literal field',
+        'Value: Literal field',
+        '42.0',
+      ]);
+    });
+
+    it.each<{ description: string; columns: AdvancedTableColumn<TestData>[]; error: string }>([
+      {
+        description: 'duplicate implicit leaf IDs',
+        columns: [
+          { key: 'name', title: 'Raw' },
+          { key: 'name', title: 'Formatted' },
+        ],
+        error: 'duplicate column ID "name"',
+      },
+      {
+        description: 'explicit IDs colliding with a fallback key',
+        columns: [
+          { id: 'age', key: 'name', title: 'Name' },
+          { key: 'age', title: 'Age' },
+        ],
+        error: 'duplicate column ID "age"',
+      },
+      {
+        description: 'duplicate IDs across nested branches',
+        columns: [
+          { key: 'g', title: 'G', columns: [{ id: 'shared', key: 'name', title: 'Raw' }] },
+          { key: 'h', title: 'H', columns: [{ id: 'shared', key: 'name', title: 'Formatted' }] },
+        ],
+        error: 'duplicate column ID "shared"',
+      },
+      {
+        description: 'group/leaf ID collisions',
+        columns: [{ key: 'name', title: 'Group', columns: [{ key: 'name', title: 'Name' }] }],
+        error: 'duplicate column ID "name"',
+      },
+      {
+        description: 'duplicate group IDs',
+        columns: [
+          { key: 'g', title: 'G', columns: [] },
+          { key: 'g', title: 'Other G', columns: [] },
+        ],
+        error: 'duplicate column ID "g"',
+      },
+      {
+        description: 'the reserved selection ID on a leaf',
+        columns: [{ id: 'select-column', key: 'name', title: 'Name' }],
+        error: 'column ID "select-column" is reserved',
+      },
+      {
+        description: 'the reserved pin ID on a group',
+        columns: [{ key: 'pin-column', title: 'Group', columns: [] }],
+        error: 'column ID "pin-column" is reserved',
+      },
+      {
+        description: 'empty leaf IDs',
+        columns: [{ id: '', key: 'name', title: 'Name' }],
+        error: 'column IDs must not be empty',
+      },
+      {
+        description: 'whitespace-only leaf IDs',
+        columns: [{ id: '  ', key: 'name', title: 'Name' }],
+        error: 'column IDs must not be empty',
+      },
+      {
+        description: 'empty group IDs',
+        columns: [{ key: '', title: 'Group', columns: [] }],
+        error: 'column IDs must not be empty',
+      },
+    ])('rejects $description with an actionable error', ({ columns, error }) => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        expect(() => render(<AdvancedTable columns={columns} data={testData} />)).toThrow(`AdvancedTable: ${error}.`);
+      } finally {
+        consoleError.mockRestore();
+      }
     });
   });
 
@@ -429,39 +658,106 @@ describe('AdvancedTable', () => {
       expect(screen.getByText('Jane')).toBeInTheDocument();
     });
 
-    it('an external filter reset cancels a still-pending debounced commit, rather than re-applying the stale value', async () => {
-      const onColumnFiltersChange = vi.fn();
-      const { rerender } = render(
+    it.each([false, true])(
+      'an external reset discards pending filter text with replaced columns: %s',
+      async replaceColumns => {
+        const user = userEvent.setup();
+        const onColumnFiltersChange = vi.fn();
+        const { rerender } = render(
+          <AdvancedTable
+            columnFilters={[{ id: 'name', value: 'Jane' }]}
+            columns={testColumns}
+            data={testData}
+            enableColumnFilter
+            onColumnFiltersChange={onColumnFiltersChange}
+          />,
+        );
+
+        const filterInput = await openColumnMenu(user, 'Name');
+        await user.clear(filterInput);
+        await user.type(filterInput, 'Bob');
+        expect(onColumnFiltersChange).not.toHaveBeenCalled();
+
+        rerender(
+          <AdvancedTable
+            columnFilters={[]}
+            columns={replaceColumns ? testColumns.map(column => ({ ...column })) : testColumns}
+            data={testData}
+            enableColumnFilter
+            onColumnFiltersChange={onColumnFiltersChange}
+          />,
+        );
+
+        expect(filterInput).toHaveValue('');
+        expect(screen.getByText('John')).toBeInTheDocument();
+        expect(screen.getByText('Jane')).toBeInTheDocument();
+        expect(screen.getByText('Bob')).toBeInTheDocument();
+        // Neither the old debounce nor closing the menu may restore the discarded text.
+        await new Promise(resolve => setTimeout(resolve, 400));
+        await user.keyboard('{Escape}');
+        expect(onColumnFiltersChange).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['debounce', 'menu close'])(
+      'preserves pending filter text across replaced columns until %s',
+      async commit => {
+        const user = userEvent.setup();
+        const onColumnFiltersChange = vi.fn();
+        const { rerender } = render(
+          <AdvancedTable
+            columns={testColumns}
+            data={testData}
+            defaultColumnFilters={[{ id: 'name', value: 'Jane' }]}
+            enableColumnFilter
+            onColumnFiltersChange={onColumnFiltersChange}
+          />,
+        );
+
+        const filterInput = await openColumnMenu(user, 'Name');
+        await user.clear(filterInput);
+        await user.type(filterInput, 'Bob');
+        rerender(
+          <AdvancedTable
+            columns={testColumns.map(column => ({ ...column }))}
+            data={testData}
+            defaultColumnFilters={[{ id: 'name', value: 'Jane' }]}
+            enableColumnFilter
+            onColumnFiltersChange={onColumnFiltersChange}
+          />,
+        );
+
+        expect(filterInput).toHaveValue('Bob');
+        expect(onColumnFiltersChange).not.toHaveBeenCalled();
+        expect(screen.getByText('Jane')).toBeInTheDocument();
+        expect(screen.queryByText('Bob')).not.toBeInTheDocument();
+
+        if (commit === 'menu close') await user.keyboard('{Escape}');
+        await waitFor(() => expect(screen.getByText('Bob')).toBeInTheDocument());
+        expect(screen.queryByText('Jane')).not.toBeInTheDocument();
+        expect(onColumnFiltersChange).toHaveBeenCalledWith([{ id: 'name', value: 'Bob' }]);
+      },
+    );
+
+    it('provides a named clear-filter button that restores all rows', async () => {
+      const user = userEvent.setup();
+      render(
         <AdvancedTable
-          columnFilters={[{ id: 'name', value: 'Existing' }]}
           columns={testColumns}
           data={testData}
+          defaultColumnFilters={[{ id: 'name', value: 'Jane' }]}
           enableColumnFilter
-          onColumnFiltersChange={onColumnFiltersChange}
         />,
       );
-
-      const filterInput = await openColumnMenu(userEvent.setup(), 'Name');
-      // Types over the existing filter — this commit is debounced and hasn't fired yet.
-      fireEvent.change(filterInput, { target: { value: 'Jane' } });
-
-      // Well within the debounce window, the app resets filters from elsewhere (e.g. a "Clear
-      // all filters" action), feeding the new columnFilters prop back in.
-      await new Promise(resolve => setTimeout(resolve, 100));
-      rerender(
-        <AdvancedTable
-          columnFilters={[]}
-          columns={testColumns}
-          data={testData}
-          enableColumnFilter
-          onColumnFiltersChange={onColumnFiltersChange}
-        />,
-      );
-
-      // Wait past the original debounce window: the pending "Jane" commit must not fire and
-      // silently undo the external reset.
-      await new Promise(resolve => setTimeout(resolve, 400));
-      expect(onColumnFiltersChange).not.toHaveBeenCalled();
+      expect(screen.queryByText('John')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Name column menu' }));
+      const filterInput = await screen.findByRole('textbox', { name: 'Filter' });
+      await user.click(screen.getByRole('button', { name: 'Clear filter' }));
+      expect(filterInput).toHaveValue('');
+      expect(screen.getByText('John')).toBeInTheDocument();
+      expect(screen.getByText('Jane')).toBeInTheDocument();
+      expect(screen.getByText('Bob')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Clear filter' })).not.toBeInTheDocument();
     });
 
     it('manual filtering: the table does not filter rows itself, but still tracks and emits filter state', async () => {
@@ -591,6 +887,111 @@ describe('AdvancedTable', () => {
         />,
       );
       expect(getComputedStyle(nameHeader()).position).not.toBe('sticky');
+    });
+
+    describe('grouped column headings', () => {
+      type HeaderData = TestData & { id: string; city: string };
+      const data: HeaderData[] = [{ id: 'one', name: 'John', age: 30, city: 'Hobart' }];
+      const columns: AdvancedTableColumn<HeaderData>[] = [
+        { key: 'id', title: 'ID', width: 90, enablePinning: true },
+        {
+          key: 'details',
+          title: 'Details',
+          columns: [
+            {
+              key: 'person',
+              title: 'Person',
+              columns: [
+                { key: 'name', title: 'Name', width: 180, enablePinning: true },
+                { key: 'age', title: 'Age', width: 130, enablePinning: true },
+              ],
+            },
+            { key: 'city', title: 'City', width: 210, enablePinning: true },
+          ],
+        },
+      ];
+      const props = {
+        columns,
+        data,
+        enableColumnPinning: true,
+        enableRowPinning: true,
+        enableRowSelection: true,
+        rowKey: 'id',
+      } as const;
+
+      it.each([
+        {
+          side: 'left',
+          pinning: { left: ['id', 'name', 'age', 'city'] },
+          outerOffset: 190,
+          innerOffset: 190,
+        },
+        {
+          side: 'right',
+          pinning: { right: ['name', 'age', 'city', 'id'] },
+          outerOffset: 90,
+          innerOffset: 300,
+        },
+      ])(
+        'aligns nested $side-pinned headings with their leaves after resizing',
+        async ({ side, pinning, outerOffset, innerOffset }) => {
+          const user = userEvent.setup();
+          render(<AdvancedTable {...props} columnPinning={pinning} enableColumnResizing />);
+
+          const outer = screen.getByRole('columnheader', { name: 'Details' });
+          const inner = screen.getByRole('columnheader', { name: 'Person' });
+          expect(outer).toHaveAttribute('colspan', '3');
+          expect(inner).toHaveAttribute('colspan', '2');
+          expect(outer).toHaveStyle({ position: 'sticky', [side]: `${outerOffset}px` });
+          expect(inner).toHaveStyle({ position: 'sticky', [side]: `${innerOffset}px` });
+          expect(screen.getByText(side === 'left' ? 'John' : 'Hobart').closest('td')).toHaveStyle({
+            [side]: `${outerOffset}px`,
+          });
+
+          screen.getByRole('slider', { name: 'Resize ID column' }).focus();
+          await user.keyboard('{ArrowRight}');
+
+          expect(outer).toHaveStyle({ [side]: `${outerOffset + 10}px` });
+          expect(inner).toHaveStyle({ [side]: `${innerOffset + 10}px` });
+          expect(screen.getByText(side === 'left' ? 'John' : 'Hobart').closest('td')).toHaveStyle({
+            [side]: `${outerOffset + 10}px`,
+          });
+        },
+      );
+
+      it('splits headings at pinning boundaries and merges them again when unpinned', () => {
+        const { container, rerender } = render(
+          <AdvancedTable {...props} columnPinning={{ left: ['id', 'name'], right: ['city'] }} />,
+        );
+
+        const outer = screen.getAllByRole('columnheader', { name: 'Details' });
+        const inner = screen.getAllByRole('columnheader', { name: 'Person' });
+        expect(outer).toHaveLength(3);
+        expect(inner).toHaveLength(2);
+        outer.forEach(header => expect(header).toHaveAttribute('colspan', '1'));
+        inner.forEach(header => expect(header).toHaveAttribute('colspan', '1'));
+        expect(outer[0]).toHaveStyle({ position: 'sticky', left: '190px' });
+        expect(inner[0]).toHaveStyle({ position: 'sticky', left: '190px' });
+        expect(outer[1]).not.toHaveStyle({ position: 'sticky' });
+        expect(inner[1]).not.toHaveStyle({ position: 'sticky' });
+        expect(outer[2]).toHaveStyle({ position: 'sticky', right: '0px' });
+
+        const headerRows = within(screen.getByRole('table').querySelector('thead') as HTMLElement).getAllByRole('row');
+        headerRows.forEach(row => {
+          const headers = within(row).getAllByRole<HTMLTableCellElement>('columnheader');
+          expect(headers.reduce((span, header) => span + header.colSpan, 0)).toBe(6);
+        });
+        const ids = Array.from(container.querySelectorAll('[id]'), element => element.id);
+        expect(new Set(ids).size).toBe(ids.length);
+
+        rerender(<AdvancedTable {...props} columnPinning={{}} />);
+        const mergedOuter = screen.getByRole('columnheader', { name: 'Details' });
+        const mergedInner = screen.getByRole('columnheader', { name: 'Person' });
+        expect(mergedOuter).toHaveAttribute('colspan', '3');
+        expect(mergedInner).toHaveAttribute('colspan', '2');
+        expect(mergedOuter).not.toHaveStyle({ position: 'sticky' });
+        expect(mergedInner).not.toHaveStyle({ position: 'sticky' });
+      });
     });
   });
 
@@ -769,9 +1170,53 @@ describe('AdvancedTable', () => {
       const handle = screen.getByRole('slider', { name: 'Resize Name column' });
       fireEvent.mouseDown(handle, { clientX: 100 });
       fireEvent.mouseMove(document, { clientX: 150 });
-      fireEvent.mouseUp(document);
+      fireEvent.mouseUp(document, { clientX: 150 });
 
       expect(handle).toHaveAttribute('aria-valuenow', '200');
+    });
+
+    it.each([false, true])('commits each move across consecutive touch resizes with controlled=%s', controlled => {
+      const onColumnSizingChange = vi.fn();
+      const initialSizing = { name: 220, age: 180 };
+      const props = {
+        columns: testColumns,
+        data: testData,
+        defaultColumnSizing: initialSizing,
+        enableColumnResizing: true,
+        fillContainer: false,
+        onColumnSizingChange,
+      };
+      const { container, rerender } = render(
+        <AdvancedTable {...props} columnSizing={controlled ? initialSizing : undefined} />,
+      );
+      const handle = screen.getByRole('slider', { name: 'Resize Name column' });
+
+      for (const { start, moves } of [
+        { start: 100, moves: [{ clientX: 120, width: 240 }] },
+        {
+          start: 300,
+          moves: [
+            { clientX: 330, width: 270 },
+            { clientX: 315, width: 255 },
+          ],
+        },
+        { start: 200, moves: [{ clientX: 180, width: 235 }] },
+      ]) {
+        fireEvent.touchStart(handle, { touches: [{ identifier: 1, clientX: start }] });
+        for (const { clientX, width } of moves) {
+          fireEvent.touchMove(document, { touches: [{ identifier: 1, clientX }] });
+          expect(onColumnSizingChange).toHaveBeenLastCalledWith({ name: width, age: 180 });
+          if (controlled) rerender(<AdvancedTable {...props} columnSizing={{ name: width, age: 180 }} />);
+          expect(handle).toHaveAttribute('aria-valuenow', String(width));
+          expect(container.querySelectorAll('col')[0]).toHaveStyle({ width: `${width}px` });
+          expect(container.querySelectorAll('col')[1]).toHaveStyle({ width: '180px' });
+        }
+        fireEvent.touchEnd(document, {
+          touches: [],
+          changedTouches: [{ identifier: 1, clientX: moves[moves.length - 1].clientX }],
+        });
+        expect(handle).toHaveAttribute('aria-valuenow', String(moves[moves.length - 1].width));
+      }
     });
 
     it('applies the resized width to the rendered column, not just the handle state', () => {
@@ -780,7 +1225,7 @@ describe('AdvancedTable', () => {
       const handle = screen.getByRole('slider', { name: 'Resize Name column' });
       fireEvent.mouseDown(handle, { clientX: 100 });
       fireEvent.mouseMove(document, { clientX: 150 });
-      fireEvent.mouseUp(document);
+      fireEvent.mouseUp(document, { clientX: 150 });
 
       const cols = container.querySelectorAll('col');
       expect(cols[0]).toHaveStyle({ width: '200px' });
@@ -1102,6 +1547,51 @@ describe('AdvancedTable', () => {
       expect(columnHeaderNames()).toEqual(['Age', 'Name']);
     });
 
+    it.each(['mouse', 'keyboard'] as const)(
+      'discards a %s drag interrupted by loading, even if loading finishes before drop, and allows a fresh drag',
+      async input => {
+        mockHeaderRects();
+        const onColumnOrderChange = vi.fn();
+        const props = { columns: testColumns, data: testData, enableColumnReordering: true, onColumnOrderChange };
+        const { rerender } = render(<AdvancedTable {...props} />);
+        const handle = screen.getByRole('button', { name: 'Name' });
+        const startDrag = async () => {
+          if (input === 'mouse') {
+            fireEvent.mouseDown(handle, { clientX: 50, clientY: 20 });
+            expect(screen.getAllByText(/^Picked up Name\./).length).toBeGreaterThan(0);
+            fireEvent.mouseMove(document, { clientX: 120, clientY: 20 });
+            fireEvent.mouseMove(document, { clientX: 220, clientY: 20 });
+          } else {
+            handle.focus();
+            fireEvent.keyDown(handle, { code: 'Space' });
+            expect(screen.getAllByText(/^Picked up Name\./).length).toBeGreaterThan(0);
+            await new Promise(resolve => setTimeout(resolve, 0));
+            for (let i = 0; i < 3; i++) fireEvent.keyDown(handle, { code: 'ArrowRight' });
+          }
+        };
+        const drop = () => {
+          if (input === 'mouse') fireEvent.mouseUp(document);
+          else fireEvent.keyDown(handle, { code: 'Space' });
+        };
+
+        await startDrag();
+        expect(handle).toHaveAttribute('aria-pressed', 'true');
+        rerender(<AdvancedTable {...props} loading />);
+        expect(handle.closest('th')?.style.transform).toBe('');
+        rerender(<AdvancedTable {...props} loading={false} />);
+        expect(handle.closest('th')?.style.transform).toBe('');
+        drop();
+        await waitFor(() => expect(handle).not.toHaveAttribute('aria-pressed', 'true'));
+        expect(onColumnOrderChange).not.toHaveBeenCalled();
+        expect(columnHeaderNames()).toEqual(['Name', 'Age']);
+
+        await startDrag();
+        drop();
+        await waitFor(() => expect(columnHeaderNames()).toEqual(['Age', 'Name']));
+        expect(onColumnOrderChange).toHaveBeenLastCalledWith(['age', 'name']);
+      },
+    );
+
     it('announces pick-up, movement, and drop to assistive technology', async () => {
       mockHeaderRects();
       const { container } = render(<AdvancedTable columns={testColumns} data={testData} enableColumnReordering />);
@@ -1139,6 +1629,32 @@ describe('AdvancedTable', () => {
       await user.click(screen.getByRole('menuitem', { name: 'Move left' }));
 
       expect(columnHeaderNames()).toEqual(['Age', 'Name']);
+    });
+
+    it('updates reorder controls and boundaries when columns are added or removed', async () => {
+      const user = userEvent.setup();
+      const data = testData.map(row => ({ ...row, city: 'Example city' }));
+      const columns: AdvancedTableColumn<(typeof data)[number]>[] = [...testColumns, { key: 'city', title: 'City' }];
+      const onColumnOrderChange = vi.fn();
+      const props = { data, enableColumnReordering: true, onColumnOrderChange };
+      const { rerender } = render(<AdvancedTable {...props} columns={testColumns} />);
+
+      rerender(<AdvancedTable {...props} columns={columns} />);
+      expect(screen.getByRole('button', { name: 'City' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Age column menu' }));
+      expect(screen.getByRole('menuitem', { name: 'Move right' })).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      await user.click(screen.getByRole('button', { name: 'City column menu' }));
+      expect(screen.queryByRole('menuitem', { name: 'Move right' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('menuitem', { name: 'Move left' }));
+      expect(onColumnOrderChange).toHaveBeenLastCalledWith(['name', 'city', 'age']);
+      expect(columnHeaderNames()).toEqual(['Name', 'City', 'Age']);
+
+      rerender(<AdvancedTable {...props} columns={testColumns} />);
+      expect(screen.queryByRole('button', { name: 'City' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Age column menu' }));
+      expect(screen.queryByRole('menuitem', { name: 'Move right' })).not.toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: 'Move left' })).toBeInTheDocument();
     });
 
     it('reserved selection and pin columns stay first and cannot be reordered', async () => {
@@ -1408,12 +1924,15 @@ describe('AdvancedTable', () => {
     it('select-all accounts for a pinned row rendered on this page but positioned on another', async () => {
       const user = userEvent.setup();
       const manyRows: TestData[] = Array.from({ length: 12 }, (_, i) => ({ name: `Person${i}`, age: 20 + i }));
+      const onSelectionChange = vi.fn();
       render(
         <AdvancedTable
           columns={testColumns}
           data={manyRows}
+          defaultSelectedRows={['Person10']}
           enableRowPinning
           enableRowSelection
+          onSelectionChange={onSelectionChange}
           rowKey="name"
           // Person11 naturally belongs to page 2 (default page size 10), but pinning renders it on page 1.
           defaultPinnedRows={['Person11']}
@@ -1436,14 +1955,229 @@ describe('AdvancedTable', () => {
       await user.click(selectAll);
       expect(selectAll).not.toBeChecked();
       expect(checkboxForRow('Person11')).not.toBeChecked();
+      // The unpinned row on page 2 is outside the header checkbox's scope.
+      expect(onSelectionChange).toHaveBeenLastCalledWith(['Person10']);
     });
 
-    it('a stale or incorrect id in a controlled selectedRows does not make select-all read as checked/indeterminate', () => {
+    it('select-all includes a pinned row from a collapsed group on another page', async () => {
+      const user = userEvent.setup();
+      const onSelectionChange = vi.fn();
+      const data: TestData[] = [testData[0], { name: 'Jane', age: 30 }, testData[2]];
       render(
+        <AdvancedTable
+          columns={testColumns}
+          data={data}
+          defaultGrouping={['age']}
+          defaultPagination={{ pageIndex: 0, pageSize: 1 }}
+          defaultPinnedRows={['John']}
+          defaultSelectedRows={['Bob']}
+          enableGrouping
+          enableRowPinning
+          enableRowSelection
+          onSelectionChange={onSelectionChange}
+          pageSizeOptions={[1, 10]}
+          rowKey="name"
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Collapse Age: 30' }));
+      await user.click(screen.getByRole('button', { name: 'Go to page 2' }));
+      const selectAll = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Select all rows in current page' });
+      const bobCheckbox = within(screen.getByText('Bob').closest('tr') as HTMLElement).getByRole('checkbox');
+      expect(bobCheckbox).toBeChecked();
+      expect(selectAll).not.toBeChecked();
+      expect(selectAll.indeterminate).toBe(true);
+
+      const johnCheckbox = within(screen.getByText('John').closest('tr') as HTMLElement).getByRole('checkbox');
+      await user.click(selectAll);
+      expect(selectAll).toBeChecked();
+      expect(johnCheckbox).toBeChecked();
+
+      await user.click(selectAll);
+      expect(johnCheckbox).not.toBeChecked();
+      expect(bobCheckbox).not.toBeChecked();
+      expect(onSelectionChange).toHaveBeenLastCalledWith([]);
+    });
+
+    it.each([false, true])('select-all includes an off-page filtered pinned subtree (expanded: %s)', async expanded => {
+      type TreeData = TestData & { subRows?: TreeData[] };
+      const user = userEvent.setup();
+      const onSelectionChange = vi.fn<(ids: string[]) => void>();
+      const manyRows: TreeData[] = [
+        ...Array.from({ length: 11 }, (_, i) => ({ name: `Person${i}`, age: 20 + i })),
+        {
+          name: 'Parent',
+          age: 40,
+          subRows: [
+            { name: 'Peter', age: 5 },
+            { name: 'Child', age: 8 },
+          ],
+        },
+      ];
+      render(
+        <AdvancedTable
+          columns={testColumns}
+          data={manyRows}
+          defaultColumnFilters={[{ id: 'name', value: 'e' }]}
+          defaultExpanded={expanded ? ['Parent'] : []}
+          defaultPinnedRows={['Parent']}
+          defaultSelectedRows={[...Array.from({ length: 10 }, (_, i) => `Person${i}`), 'Parent.Peter']}
+          enableColumnFilter
+          enableRowPinning
+          enableRowSelection
+          onSelectionChange={onSelectionChange}
+          rowKey="name"
+        />,
+      );
+      const selectAll = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Select all rows in current page' });
+
+      // Child does not match the filter, but belongs to the retained pinned tree.
+      // Even when collapsed, its unchecked state must prevent a checked header.
+      expect(selectAll).not.toBeChecked();
+      expect(selectAll.indeterminate).toBe(true);
+      await user.click(selectAll);
+      expect(selectAll).toBeChecked();
+      expect(selectAll.indeterminate).toBe(false);
+      expect(new Set(onSelectionChange.mock.lastCall?.[0])).toEqual(
+        new Set([...Array.from({ length: 10 }, (_, i) => `Person${i}`), 'Parent', 'Parent.Peter', 'Parent.Child']),
+      );
+
+      await user.click(selectAll);
+      expect(selectAll).not.toBeChecked();
+      expect(selectAll.indeterminate).toBe(false);
+      expect(onSelectionChange).toHaveBeenLastCalledWith([]);
+    });
+
+    it('select-all updates when pinned rows change without changing selection', () => {
+      const manyRows: TestData[] = Array.from({ length: 12 }, (_, i) => ({ name: `Person${i}`, age: 20 + i }));
+      const selectedRows = Array.from({ length: 10 }, (_, i) => `Person${i}`);
+      const props = {
+        columns: testColumns,
+        data: manyRows,
+        enableRowPinning: true,
+        enableRowSelection: true,
+        rowKey: 'name',
+        selectedRows,
+      } satisfies AdvancedTableProps<TestData>;
+      const { rerender } = render(<AdvancedTable {...props} pinnedRows={[]} />);
+      const selectAll = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Select all rows in current page' });
+      expect(selectAll).toBeChecked();
+
+      rerender(<AdvancedTable {...props} pinnedRows={['Person11']} />);
+      expect(screen.getByText('Person11')).toBeInTheDocument();
+      expect(selectAll).not.toBeChecked();
+      expect(selectAll.indeterminate).toBe(true);
+
+      rerender(<AdvancedTable {...props} pinnedRows={[]} />);
+      expect(screen.queryByText('Person11')).not.toBeInTheDocument();
+      expect(selectAll).toBeChecked();
+      expect(selectAll.indeterminate).toBe(false);
+    });
+
+    it.each([false, true])('preserves selection across server-provided pages (controlled: %s)', async controlled => {
+      const user = userEvent.setup();
+      const firstPage = testData.slice(0, 2);
+      const secondPage = testData.slice(2);
+      let selectedRows: string[] = [];
+      const onSelectionChange = (ids: string[]) => {
+        selectedRows = ids;
+      };
+      const tableForPage = (data: TestData[], pageIndex: number) => (
+        <AdvancedTable
+          columns={testColumns}
+          data={data}
+          enableRowSelection
+          manualPagination
+          onSelectionChange={onSelectionChange}
+          pagination={{ pageIndex, pageSize: 2 }}
+          rowCount={testData.length}
+          rowKey="name"
+          selectedRows={controlled ? selectedRows : undefined}
+        />
+      );
+      const checkboxForRow = (name: string) =>
+        within(screen.getByText(name).closest('tr') as HTMLElement).getByRole('checkbox');
+      const selectAll = () =>
+        screen.getByRole<HTMLInputElement>('checkbox', { name: 'Select all rows in current page' });
+      const { rerender } = render(tableForPage(firstPage, 0));
+
+      await user.click(checkboxForRow('John'));
+      expect(selectedRows).toEqual(['John']);
+      rerender(tableForPage(firstPage, 0));
+      rerender(tableForPage(secondPage, 1));
+      expect(checkboxForRow('Bob')).not.toBeChecked();
+
+      await user.click(checkboxForRow('Bob'));
+      expect(new Set(selectedRows)).toEqual(new Set(['John', 'Bob']));
+      rerender(tableForPage(secondPage, 1));
+      expect(checkboxForRow('Bob')).toBeChecked();
+      expect(selectAll()).toBeChecked();
+
+      // An empty response while fetching must not discard either page's selection.
+      rerender(tableForPage([], 0));
+      expect(screen.getByText('No data to display')).toBeInTheDocument();
+      expect(selectAll().indeterminate).toBe(true);
+      rerender(tableForPage(firstPage, 0));
+      expect(checkboxForRow('John')).toBeChecked();
+      expect(checkboxForRow('Jane')).not.toBeChecked();
+      // Two selected IDs, but only two loaded rows: selection counts alone cannot identify this mixed state.
+      expect(selectAll().indeterminate).toBe(true);
+
+      await user.click(selectAll());
+      expect(new Set(selectedRows)).toEqual(new Set(['John', 'Jane', 'Bob']));
+      rerender(tableForPage(firstPage, 0));
+      expect(selectAll()).toBeChecked();
+      expect(selectAll().indeterminate).toBe(false);
+
+      await user.click(selectAll());
+      expect(selectedRows).toEqual(['Bob']);
+      rerender(tableForPage(firstPage, 0));
+      expect(checkboxForRow('John')).not.toBeChecked();
+      expect(checkboxForRow('Jane')).not.toBeChecked();
+      expect(selectAll().indeterminate).toBe(true);
+
+      rerender(tableForPage(secondPage, 1));
+      expect(checkboxForRow('Bob')).toBeChecked();
+      await user.click(checkboxForRow('Bob'));
+      expect(selectedRows).toEqual([]);
+      rerender(tableForPage(secondPage, 1));
+      expect(checkboxForRow('Bob')).not.toBeChecked();
+      expect(selectAll()).not.toBeChecked();
+      expect(selectAll().indeterminate).toBe(false);
+    });
+
+    it('preserves selection outside the server-filtered response', async () => {
+      const user = userEvent.setup();
+      const onSelectionChange = vi.fn();
+      const props = {
+        columns: testColumns,
+        defaultSelectedRows: ['John'],
+        enableColumnFilter: true,
+        enableRowSelection: true,
+        manualFiltering: true,
+        onSelectionChange,
+        rowKey: 'name',
+      } satisfies AdvancedTableProps<TestData>;
+      const { rerender } = render(<AdvancedTable {...props} data={testData.slice(2)} />);
+
+      await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }));
+      expect(onSelectionChange).toHaveBeenLastCalledWith(['John', 'Bob']);
+
+      rerender(<AdvancedTable {...props} data={testData} />);
+      expect(screen.getByRole('checkbox', { name: 'Select row 1' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'Select row 2' })).not.toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'Select row 3' })).toBeChecked();
+    });
+
+    it('a stale or incorrect id in a controlled selectedRows does not make select-all read as checked/indeterminate', async () => {
+      const user = userEvent.setup();
+      const onSelectionChange = vi.fn();
+      const { rerender } = render(
         <AdvancedTable
           columns={testColumns}
           data={testData}
           enableRowSelection
+          onSelectionChange={onSelectionChange}
           rowKey="name"
           selectedRows={['does-not-exist']}
         />,
@@ -1454,6 +2188,25 @@ describe('AdvancedTable', () => {
       testData.forEach((_, i) =>
         expect(screen.getByRole('checkbox', { name: `Select row ${i + 1}` })).not.toBeChecked(),
       );
+
+      await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }));
+      expect(onSelectionChange).toHaveBeenLastCalledWith(['John']);
+
+      // Unlike a server page, replacing the full client dataset really does remove John.
+      rerender(
+        <AdvancedTable
+          columns={testColumns}
+          data={testData.slice(1)}
+          enableRowSelection
+          onSelectionChange={onSelectionChange}
+          rowKey="name"
+          selectedRows={['John']}
+        />,
+      );
+      expect(selectAll).not.toBeChecked();
+      expect(selectAll.indeterminate).toBe(false);
+      await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }));
+      expect(onSelectionChange).toHaveBeenLastCalledWith(['Jane']);
     });
 
     it('controlled selection: renders from the selectedRows prop without internal toggling', async () => {
@@ -1670,6 +2423,450 @@ describe('AdvancedTable', () => {
       expect(johnnyCheckbox).not.toBeChecked();
       expect(janetCheckbox).not.toBeChecked();
     });
+
+    it.each(['row', 'select-all'] as const)(
+      'selects a filtered parent without selecting excluded children via %s',
+      async selectionTarget => {
+        type TreeData = TestData & { subRows?: TreeData[] };
+        const data: TreeData[] = [
+          { name: 'Parent', age: 40, subRows: [{ name: 'Child', age: 5 }] },
+          { name: 'Elsewhere', age: 30 },
+        ];
+        const user = userEvent.setup();
+        const onSelectionChange = vi.fn<(ids: string[]) => void>();
+        const props = {
+          columns: testColumns,
+          data,
+          defaultExpanded: ['Parent'],
+          defaultSelectedRows: ['Elsewhere'],
+          enableColumnFilter: true,
+          enablePagination: false,
+          enableRowSelection: true,
+          onSelectionChange,
+          rowKey: 'name',
+        } satisfies AdvancedTableProps<TreeData>;
+        const { rerender } = render(<AdvancedTable {...props} columnFilters={[{ id: 'name', value: 'Parent' }]} />);
+        const checkboxForRow = (name: string) =>
+          within(screen.getByText(name).closest('tr') as HTMLElement).getByRole<HTMLInputElement>('checkbox');
+        const selectAll = () =>
+          screen.getByRole<HTMLInputElement>('checkbox', { name: 'Select all rows in current page' });
+        const control = selectionTarget === 'row' ? checkboxForRow('Parent') : selectAll();
+        expect(screen.queryByText('Child')).not.toBeInTheDocument();
+
+        await user.click(control);
+        expect(checkboxForRow('Parent')).toBeChecked();
+        expect(selectAll()).toBeChecked();
+        expect(onSelectionChange).toHaveBeenLastCalledWith(['Elsewhere', 'Parent']);
+
+        await user.click(control);
+        expect(checkboxForRow('Parent')).not.toBeChecked();
+        expect(onSelectionChange).toHaveBeenLastCalledWith(['Elsewhere']);
+        await user.click(control);
+
+        // Selecting elsewhere under another filter must retain the now-excluded parent selection.
+        rerender(<AdvancedTable {...props} columnFilters={[{ id: 'name', value: 'Elsewhere' }]} />);
+        await user.click(checkboxForRow('Elsewhere'));
+        expect(onSelectionChange).toHaveBeenLastCalledWith(['Parent']);
+        await user.click(checkboxForRow('Elsewhere'));
+        expect(onSelectionChange).toHaveBeenLastCalledWith(['Parent', 'Elsewhere']);
+
+        // Clearing the filter must not select the previously excluded child or claim the whole tree is checked.
+        rerender(<AdvancedTable {...props} columnFilters={[]} />);
+        expect(checkboxForRow('Child')).not.toBeChecked();
+        expect(checkboxForRow('Elsewhere')).toBeChecked();
+        expect(checkboxForRow('Parent')).not.toBeChecked();
+        expect(checkboxForRow('Parent').indeterminate).toBe(true);
+        expect(selectAll()).not.toBeChecked();
+        expect(selectAll().indeterminate).toBe(true);
+        expect(onSelectionChange).toHaveBeenLastCalledWith(['Parent', 'Elsewhere']);
+
+        await user.click(checkboxForRow('Parent'));
+        expect(checkboxForRow('Parent')).toBeChecked();
+        expect(checkboxForRow('Child')).toBeChecked();
+        expect(onSelectionChange).toHaveBeenLastCalledWith(['Parent', 'Elsewhere', 'Parent.Child']);
+        await user.click(checkboxForRow('Child'));
+        expect(checkboxForRow('Parent')).not.toBeChecked();
+        expect(onSelectionChange).toHaveBeenLastCalledWith(['Elsewhere']);
+      },
+    );
+
+    it.each([false, true])(
+      'normalises selection using filtered descendants at every depth (grouping: %s)',
+      async enableGrouping => {
+        type TreeData = TestData & { subRows?: TreeData[] };
+        const data: TreeData[] = [
+          {
+            name: 'Match parent',
+            age: 40,
+            subRows: [
+              { name: 'Match child', age: 5, subRows: [{ name: 'Excluded grandchild', age: 2 }] },
+              { name: 'Excluded sibling', age: 8 },
+            ],
+          },
+        ];
+        const user = userEvent.setup();
+        const onSelectionChange = vi.fn<(ids: string[]) => void>();
+        render(
+          <AdvancedTable
+            columns={testColumns}
+            data={data}
+            defaultColumnFilters={[{ id: 'name', value: 'Match' }]}
+            defaultExpanded={true}
+            defaultGrouping={enableGrouping ? ['age'] : []}
+            enableColumnFilter
+            enableGrouping={enableGrouping}
+            enablePagination={false}
+            enableRowSelection
+            onSelectionChange={onSelectionChange}
+            rowKey="name"
+          />,
+        );
+        const checkboxForRow = (name: string) =>
+          within(screen.getByText(name).closest('tr') as HTMLElement).getByRole<HTMLInputElement>('checkbox');
+        expect(screen.queryByText('Excluded sibling')).not.toBeInTheDocument();
+        expect(screen.queryByText('Excluded grandchild')).not.toBeInTheDocument();
+
+        await user.click(checkboxForRow('Match parent'));
+        expect(checkboxForRow('Match parent')).toBeChecked();
+        expect(checkboxForRow('Match child')).toBeChecked();
+        expect(onSelectionChange).toHaveBeenLastCalledWith(['Match parent', 'Match parent.Match child']);
+
+        await user.click(checkboxForRow('Match child'));
+        expect(checkboxForRow('Match parent')).not.toBeChecked();
+        expect(checkboxForRow('Match child')).not.toBeChecked();
+        expect(onSelectionChange).toHaveBeenLastCalledWith([]);
+      },
+    );
+
+    it.each([false, true])(
+      'selects and aggregates the full filtered pinned subtree (grouping: %s)',
+      async enableGrouping => {
+        type TreeData = TestData & { subRows?: TreeData[] };
+        const treeData: TreeData[] = [
+          {
+            name: 'John',
+            age: 30,
+            subRows: [
+              { name: 'Johnny', age: 5 },
+              { name: 'Janet', age: 8, subRows: [{ name: 'Jules', age: 2 }] },
+            ],
+          },
+        ];
+        const user = userEvent.setup();
+        const onSelectionChange = vi.fn<(ids: string[]) => void>();
+        render(
+          <AdvancedTable
+            columns={testColumns}
+            data={treeData}
+            defaultColumnFilters={[{ id: 'name', value: 'John' }]}
+            defaultExpanded={true}
+            defaultGrouping={enableGrouping ? ['age'] : []}
+            defaultPinnedRows={['John']}
+            enableColumnFilter
+            enableGrouping={enableGrouping}
+            enablePagination={false}
+            enableRowPinning
+            enableRowSelection
+            onSelectionChange={onSelectionChange}
+            rowKey="name"
+          />,
+        );
+        const checkboxForRow = (name: string) =>
+          within(screen.getByText(name).closest('tr') as HTMLElement).getByRole<HTMLInputElement>('checkbox');
+        const parent = checkboxForRow('John');
+        const selectAll = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Select all rows in current page' });
+
+        await user.click(checkboxForRow('Johnny'));
+        expect(parent).not.toBeChecked();
+        expect(parent.indeterminate).toBe(true);
+
+        await user.click(parent);
+        ['John', 'Johnny', 'Janet', 'Jules'].forEach(name => expect(checkboxForRow(name)).toBeChecked());
+        expect(parent.indeterminate).toBe(false);
+        expect(selectAll).toBeChecked();
+        expect(new Set(onSelectionChange.mock.lastCall?.[0])).toEqual(
+          new Set(['John', 'John.Johnny', 'John.Janet', 'John.Janet.Jules']),
+        );
+
+        await user.click(checkboxForRow('Janet'));
+        expect(checkboxForRow('Janet')).not.toBeChecked();
+        expect(checkboxForRow('Jules')).not.toBeChecked();
+        expect(checkboxForRow('Johnny')).toBeChecked();
+        expect(parent).not.toBeChecked();
+        expect(parent.indeterminate).toBe(true);
+        expect(selectAll).not.toBeChecked();
+
+        await user.click(parent);
+        expect(checkboxForRow('Jules')).toBeChecked();
+        await user.click(parent);
+        expect(onSelectionChange).toHaveBeenLastCalledWith([]);
+
+        // Aggregation must also work without the parent's own selection bit.
+        await user.click(checkboxForRow('Johnny'));
+        await user.click(checkboxForRow('Janet'));
+        expect(parent).toBeChecked();
+        expect(parent.indeterminate).toBe(false);
+        expect(selectAll).toBeChecked();
+        await user.click(parent);
+        expect(onSelectionChange).toHaveBeenLastCalledWith([]);
+
+        // Unpinning restores ordinary filtered selection; excluded children stay excluded.
+        await user.click(
+          within(screen.getByText('John').closest('tr') as HTMLElement).getByRole('button', { name: /Unpin row/ }),
+        );
+        expect(screen.queryByText('Janet')).not.toBeInTheDocument();
+        expect(screen.queryByText('Jules')).not.toBeInTheDocument();
+        await user.click(checkboxForRow('John'));
+        expect(onSelectionChange).toHaveBeenLastCalledWith(['John', 'John.Johnny']);
+      },
+    );
+  });
+
+  describe.each([
+    { label: 'field', before: 'name' as const, after: 'age' as const },
+    { label: 'function', before: (row: TestData) => row.name, after: (row: TestData) => String(row.age) },
+  ])('row identity changes ($label)', ({ before, after }) => {
+    it('uses the new IDs for selection without replacing data or remounting', async () => {
+      const user = userEvent.setup();
+      const onSelectionChange = vi.fn();
+      const props = { columns: testColumns, data: testData, enableRowSelection: true, onSelectionChange };
+      const checkbox = () => screen.getByRole('checkbox', { name: 'Select row 1' });
+      const { rerender } = render(<AdvancedTable {...props} rowKey={before} />);
+
+      await user.click(checkbox());
+      expect(onSelectionChange).toHaveBeenLastCalledWith(['John']);
+      expect(checkbox()).toBeChecked();
+      rerender(<AdvancedTable {...props} caption="Updated caption" rowKey={before} />);
+      expect(checkbox()).toBeChecked();
+
+      rerender(<AdvancedTable {...props} rowKey={after} />);
+      expect(checkbox()).not.toBeChecked();
+      await user.click(checkbox());
+      expect(onSelectionChange).toHaveBeenLastCalledWith(['30']);
+      expect(checkbox()).toBeChecked();
+      rerender(<AdvancedTable {...props} caption="Updated caption" rowKey={after} />);
+      expect(checkbox()).toBeChecked();
+      await user.click(checkbox());
+      expect(onSelectionChange).toHaveBeenLastCalledWith([]);
+
+      rerender(<AdvancedTable {...props} rowKey={before} />);
+      await user.click(checkbox());
+      expect(onSelectionChange).toHaveBeenLastCalledWith(['John']);
+      expect(checkbox()).toBeChecked();
+    });
+
+    it('resolves controlled pins and nested expansion with the new IDs', async () => {
+      type TreeData = TestData & { subRows?: TreeData[] };
+      const user = userEvent.setup();
+      const data: TreeData[] = [
+        { name: 'John', age: 30, subRows: [{ name: 'Johnny', age: 5 }] },
+        { name: 'Bob', age: 40 },
+      ];
+      const onPinnedRowsChange = vi.fn();
+      const onExpandedChange = vi.fn();
+      const props = {
+        columns: testColumns,
+        data,
+        enablePagination: false,
+        enableRowPinning: true,
+        onExpandedChange,
+        onPinnedRowsChange,
+      };
+      const { rerender } = render(
+        <AdvancedTable {...props} expanded={['John']} pinnedRows={['Bob']} rowKey={before} />,
+      );
+      const originalPinnedBody = screen.getByRole('table').querySelector('tbody') as HTMLElement;
+      expect(within(originalPinnedBody).getByText('Bob')).toBeInTheDocument();
+      expect(screen.getByText('Johnny')).toBeInTheDocument();
+
+      rerender(<AdvancedTable {...props} expanded={['30']} pinnedRows={['30']} rowKey={after} />);
+      const pinnedBody = screen.getByRole('table').querySelector('tbody') as HTMLElement;
+      expect(within(pinnedBody).getByText('John')).toBeInTheDocument();
+      expect(within(pinnedBody).getByText('Johnny')).toBeInTheDocument();
+      expect(within(pinnedBody).queryByText('Bob')).not.toBeInTheDocument();
+      expect(screen.getAllByText('Bob')).toHaveLength(1);
+
+      await user.click(screen.getByRole('button', { name: 'Collapse John' }));
+      expect(onExpandedChange).toHaveBeenLastCalledWith([]);
+      rerender(<AdvancedTable {...props} expanded={[]} pinnedRows={['30']} rowKey={after} />);
+      expect(screen.queryByText('Johnny')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Expand John' }));
+      expect(onExpandedChange).toHaveBeenLastCalledWith(['30']);
+
+      rerender(<AdvancedTable {...props} expanded={['30']} pinnedRows={['30']} rowKey={after} />);
+      expect(screen.getByText('Johnny')).toBeInTheDocument();
+      await user.click(
+        within(screen.getByText('John').closest('tr') as HTMLElement).getByRole('button', { name: /Unpin row/ }),
+      );
+      expect(onPinnedRowsChange).toHaveBeenLastCalledWith([]);
+      rerender(<AdvancedTable {...props} expanded={['30']} pinnedRows={[]} rowKey={after} />);
+      expect(screen.getByText('Johnny')).toBeInTheDocument();
+      await user.click(
+        within(screen.getByText('Bob').closest('tr') as HTMLElement).getByRole('button', { name: /Pin row/ }),
+      );
+      expect(onPinnedRowsChange).toHaveBeenLastCalledWith(['40']);
+    });
+  });
+
+  describe('row identity collisions', () => {
+    type KeyedData = TestData & { id: string; subRows?: KeyedData[] };
+    const checkboxFor = (name: string) =>
+      within(screen.getByText(name).closest('tr') as HTMLElement).getByRole('checkbox');
+
+    it('keeps tree paths distinct from dotted and percent-encoded root keys across controlled state', async () => {
+      const user = userEvent.setup();
+      const data: KeyedData[] = [
+        { id: 'p', name: 'Parent', age: 30, subRows: [{ id: 'c', name: 'Child', age: 5 }] },
+        { id: 'p.c', name: 'Dotted root', age: 40, subRows: [{ id: 'r', name: 'Root child', age: 6 }] },
+        { id: 'p%2Ec', name: 'Percent root', age: 50 },
+      ];
+      const onSelectionChange = vi.fn();
+      const onExpandedChange = vi.fn();
+      const onPinnedRowsChange = vi.fn();
+      const props = {
+        columns: testColumns,
+        data,
+        enablePagination: false,
+        enableRowPinning: true,
+        enableRowSelection: true,
+        expanded: ['p', 'p%2Ec'],
+        onExpandedChange,
+        onPinnedRowsChange,
+        onSelectionChange,
+        pinnedRows: ['p.c'],
+        rowKey: 'id',
+        selectedRows: ['p.c'],
+      } satisfies AdvancedTableProps<KeyedData>;
+      const { container, rerender } = render(<AdvancedTable<KeyedData> {...props} />);
+
+      const pinnedBody = screen.getByText('Dotted root').closest('tbody') as HTMLElement;
+      expect(screen.getByText('Child')).toBeInTheDocument();
+      expect(within(pinnedBody).getByText('Root child')).toBeInTheDocument();
+      expect(within(pinnedBody).queryByText('Child')).not.toBeInTheDocument();
+      expect(checkboxFor('Child')).toBeChecked();
+      expect(checkboxFor('Dotted root')).not.toBeChecked();
+      expect(checkboxFor('Percent root')).not.toBeChecked();
+
+      await user.click(checkboxFor('Dotted root'));
+      expect(onSelectionChange).toHaveBeenLastCalledWith(['p.c', 'p%2Ec', 'p%2Ec.r']);
+      expect(checkboxFor('Dotted root')).not.toBeChecked();
+      rerender(<AdvancedTable<KeyedData> {...props} selectedRows={['p.c', 'p%2Ec', 'p%2Ec.r']} />);
+      expect(checkboxFor('Dotted root')).toBeChecked();
+      expect(checkboxFor('Root child')).toBeChecked();
+      expect(checkboxFor('Child')).toBeChecked();
+      expect(checkboxFor('Percent root')).not.toBeChecked();
+      await user.click(checkboxFor('Percent root'));
+      expect(onSelectionChange).toHaveBeenLastCalledWith(['p.c', 'p%2Ec', 'p%2Ec.r', 'p%252Ec']);
+
+      await user.click(screen.getByRole('button', { name: 'Collapse Dotted root' }));
+      expect(onExpandedChange).toHaveBeenLastCalledWith(['p']);
+      rerender(<AdvancedTable<KeyedData> {...props} expanded={['p']} />);
+      expect(screen.queryByText('Root child')).not.toBeInTheDocument();
+      expect(screen.getByText('Child')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Expand Dotted root' }));
+      expect(onExpandedChange).toHaveBeenLastCalledWith(['p', 'p%2Ec']);
+      rerender(<AdvancedTable<KeyedData> {...props} />);
+
+      await user.click(
+        within(screen.getByText('Dotted root').closest('tr') as HTMLElement).getByRole('button', { name: /Unpin row/ }),
+      );
+      expect(onPinnedRowsChange).toHaveBeenLastCalledWith([]);
+      rerender(<AdvancedTable<KeyedData> {...props} pinnedRows={[]} />);
+      expect(screen.getByText('Child')).toBeInTheDocument();
+      await user.click(
+        within(screen.getByText('Dotted root').closest('tr') as HTMLElement).getByRole('button', { name: /Pin row/ }),
+      );
+      expect(onPinnedRowsChange).toHaveBeenLastCalledWith(['p.c']);
+
+      const ids = Array.from(container.querySelectorAll('[id]'), element => element.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it('separates data keys from generated group IDs for pinning, selection and expansion', async () => {
+      const user = userEvent.setup();
+      const data: KeyedData[] = [
+        { id: 'age:30', name: 'Special root', age: 30 },
+        { id: 'other', name: 'Other member', age: 30 },
+        { id: 'age%3A30', name: 'Percent root', age: 40 },
+      ];
+      const onSelectionChange = vi.fn();
+      const onExpandedChange = vi.fn();
+      const onPinnedRowsChange = vi.fn();
+      const { container } = render(
+        <AdvancedTable<KeyedData>
+          columns={testColumns}
+          data={data}
+          defaultExpanded={['age:30', 'age:40', 'age%3A30']}
+          defaultGrouping={['age']}
+          defaultPinnedRows={['age:30']}
+          defaultSelectedRows={['age%3A30']}
+          enableGrouping
+          enablePagination={false}
+          enableRowPinning
+          enableRowSelection
+          onExpandedChange={onExpandedChange}
+          onPinnedRowsChange={onPinnedRowsChange}
+          onSelectionChange={onSelectionChange}
+          renderDetailPanel={row => <p>Details for {row.name}</p>}
+          rowKey="id"
+        />,
+      );
+
+      const pinnedBody = screen.getByText('Special root').closest('tbody') as HTMLElement;
+      expect(within(pinnedBody).getByText('Details for Special root')).toBeInTheDocument();
+      expect(within(pinnedBody).queryByText(/Age: 30/)).not.toBeInTheDocument();
+      expect(checkboxFor('Special root')).toBeChecked();
+      expect(checkboxFor('Other member')).not.toBeChecked();
+      expect(checkboxFor('Percent root')).not.toBeChecked();
+      await user.click(checkboxFor('Special root'));
+      expect(onSelectionChange).toHaveBeenLastCalledWith([]);
+      await user.click(checkboxFor('Special root'));
+      expect(onSelectionChange).toHaveBeenLastCalledWith(['age%3A30']);
+      await user.click(checkboxFor('Percent root'));
+      expect(onSelectionChange).toHaveBeenLastCalledWith(['age%3A30', 'age%253A30']);
+
+      await user.click(screen.getByRole('button', { name: 'Collapse Age: 30' }));
+      expect(onExpandedChange).toHaveBeenLastCalledWith(['age:40', 'age%3A30']);
+      expect(screen.queryByText('Other member')).not.toBeInTheDocument();
+      expect(screen.getByText('Details for Special root')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Collapse Special root' }));
+      expect(onExpandedChange).toHaveBeenLastCalledWith(['age:40']);
+      expect(screen.queryByText('Details for Special root')).not.toBeInTheDocument();
+      expect(screen.getByText('Special root')).toBeInTheDocument();
+      await user.click(
+        within(screen.getByText('Special root').closest('tr') as HTMLElement).getByRole('button', {
+          name: /Unpin row/,
+        }),
+      );
+      expect(onPinnedRowsChange).toHaveBeenLastCalledWith([]);
+      expect(screen.queryByText('Special root')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Expand Age: 30' }));
+      expect(screen.getByText('Special root')).toBeInTheDocument();
+      expect(screen.getByText('Other member')).toBeInTheDocument();
+      const ids = Array.from(container.querySelectorAll('[id]'), element => element.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it('also keeps generated index IDs separate from group IDs when no rowKey is supplied', async () => {
+      const user = userEvent.setup();
+      const data = [{ name: 'Root-0', age: 30, subRows: [{ name: 'Child', age: 5 }] }];
+      render(
+        <AdvancedTable
+          columns={testColumns}
+          data={data}
+          defaultGrouping={['name']}
+          enableGrouping
+          enablePagination={false}
+          id="name:Root"
+        />,
+      );
+      await user.click(screen.getByRole('button', { name: 'Collapse Root-0' }));
+      expect(screen.getByText('Root-0')).toBeInTheDocument();
+      expect(screen.queryByText('Child')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Collapse Name: Root-0' })).toHaveAttribute('aria-expanded', 'true');
+      await user.click(screen.getByRole('button', { name: 'Expand Root-0' }));
+      expect(screen.getByText('Child')).toBeInTheDocument();
+    });
   });
 
   describe('row pinning', () => {
@@ -1731,6 +2928,266 @@ describe('AdvancedTable', () => {
       expect(within(pinnedBody).getByText('John')).toBeInTheDocument();
       expect(within(pinnedBody).getByText('Johnny')).toBeInTheDocument();
       expect(within(pinnedBody).getByText('Janet')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Collapse John' }));
+      expect(screen.getByText('John')).toBeInTheDocument();
+      expect(screen.queryByText('Johnny')).not.toBeInTheDocument();
+      expect(screen.queryByText('Janet')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Expand John' }));
+      expect(screen.getByText('Johnny')).toBeInTheDocument();
+      expect(screen.getByText('Janet')).toBeInTheDocument();
+    });
+
+    it.each([false, true])(
+      'expands retained pinned children when none match the filter (grouped: %s)',
+      async grouped => {
+        const user = userEvent.setup();
+        const data: TreeData[] = [
+          {
+            name: 'Parent',
+            age: 30,
+            subRows: [
+              { name: 'ChildB', age: 8, subRows: [{ name: 'Grandchild', age: 2 }] },
+              { name: 'ChildA', age: 5 },
+            ],
+          },
+        ];
+        const props = {
+          columns: testColumns,
+          data,
+          defaultExpanded: grouped ? ['age:30'] : [],
+          defaultGrouping: grouped ? ['age'] : [],
+          defaultPinnedRows: ['Parent'],
+          enableColumnFilter: true,
+          enableGrouping: grouped,
+          enablePagination: false,
+          enableRowPinning: true,
+          rowKey: 'name',
+        } satisfies AdvancedTableProps<TreeData>;
+        const { rerender } = render(<AdvancedTable {...props} columnFilters={[{ id: 'name', value: 'Parent' }]} />);
+
+        const expandButton = screen.getByRole('button', { name: 'Expand Parent' });
+        expect(expandButton).toHaveAttribute('aria-expanded', 'false');
+        expect(expandButton).not.toHaveAttribute('aria-controls');
+        expect(screen.queryByText('ChildB')).not.toBeInTheDocument();
+        await user.click(expandButton);
+
+        const collapseButton = screen.getByRole('button', { name: 'Collapse Parent' });
+        expect(collapseButton).toHaveAttribute('aria-expanded', 'true');
+        const children = ['ChildB', 'ChildA'].map(name => screen.getByText(name).closest('tr') as HTMLElement);
+        expect(collapseButton.getAttribute('aria-controls')?.split(' ')).toEqual(children.map(row => row.id));
+        expect(screen.queryByText('Grandchild')).not.toBeInTheDocument();
+
+        // The same rule applies to nested pinned parents, without revealing collapsed descendants early.
+        await user.click(screen.getByRole('button', { name: 'Expand ChildB' }));
+        expect(screen.getByRole('button', { name: 'Collapse ChildB' })).toHaveAttribute(
+          'aria-controls',
+          screen.getByText('Grandchild').closest('tr')?.id,
+        );
+        await user.click(collapseButton);
+        expect(screen.queryByText('ChildB')).not.toBeInTheDocument();
+        expect(screen.queryByText('Grandchild')).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Expand Parent' }));
+        expect(screen.getByText('Grandchild')).toBeInTheDocument();
+
+        // Rebuilding the filtered tree must preserve controls and all retained child references.
+        for (const value of ['', 'Parent', 'No match', 'Parent']) {
+          rerender(<AdvancedTable {...props} columnFilters={value ? [{ id: 'name', value }] : []} />);
+          expect(screen.getByRole('button', { name: 'Collapse Parent' })).toHaveAttribute(
+            'aria-controls',
+            children.map(row => row.id).join(' '),
+          );
+          expect(screen.getByText('Grandchild')).toBeInTheDocument();
+        }
+
+        // Unpinned rows still use filtered children, not the complete pinned subtree.
+        await user.click(
+          within(screen.getByText('Parent').closest('tr') as HTMLElement).getByRole('button', { name: /Unpin row/ }),
+        );
+        expect(screen.queryByRole('button', { name: 'Collapse Parent' })).not.toBeInTheDocument();
+        expect(screen.queryByText('ChildA')).not.toBeInTheDocument();
+        expect(screen.queryByText('ChildB')).not.toBeInTheDocument();
+        rerender(<AdvancedTable {...props} columnFilters={[]} />);
+        expect(screen.getByRole('button', { name: 'Collapse Parent' })).toBeInTheDocument();
+        expect(screen.getByText('ChildA')).toBeInTheDocument();
+      },
+    );
+
+    it.each([false, true])(
+      'keeps group-adjusted depth for retained pinned expansion (initially filtered: %s)',
+      async initiallyFiltered => {
+        const user = userEvent.setup();
+        const data: TreeData[] = [
+          {
+            name: 'Parent',
+            age: 30,
+            subRows: [
+              { name: 'Child', age: 8, subRows: [{ name: 'Grandchild', age: 2 }] },
+              { name: 'Restricted child', age: 5, subRows: [{ name: 'Restricted grandchild', age: 1 }] },
+            ],
+          },
+          { name: 'Other', age: 40 },
+        ];
+        const props = {
+          columns: testColumns,
+          data,
+          defaultExpanded: ['age:30', 'age:40', 'Parent'],
+          defaultGrouping: ['age'],
+          defaultPinnedRows: ['Parent'],
+          enableColumnFilter: true,
+          enableGrouping: true,
+          enablePagination: false,
+          enableRowPinning: true,
+          getRowCanExpand: (row: TreeData, { depth }: { depth: number }) =>
+            (row.name === 'Parent' && depth === 1) || (row.name === 'Child' && depth === 2),
+          rowKey: 'name',
+        } satisfies AdvancedTableProps<TreeData>;
+        const { rerender } = render(
+          <AdvancedTable {...props} columnFilters={initiallyFiltered ? [{ id: 'name', value: 'Parent' }] : []} />,
+        );
+
+        await user.click(screen.getByRole('button', { name: 'Collapse Parent' }));
+        expect(screen.queryByText('Child')).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Expand Parent' }));
+        expect(screen.getByText('Child')).toBeInTheDocument();
+
+        for (const value of ['Parent', 'Other', '']) {
+          // Cover a pruned parent, a wholly excluded pinned tree and the unfiltered grouped row.
+          rerender(<AdvancedTable {...props} columnFilters={value ? [{ id: 'name', value }] : []} />);
+          const parentButton = screen.getByRole('button', { name: 'Collapse Parent' });
+          const children = ['Child', 'Restricted child'].map(name => screen.getByText(name).closest('tr'));
+          expect(parentButton.getAttribute('aria-controls')?.split(' ')).toEqual(children.map(row => row?.id));
+          expect(
+            screen.queryByRole('button', { name: /^(Expand|Collapse) Restricted child$/ }),
+          ).not.toBeInTheDocument();
+          expect(screen.queryByText('Restricted grandchild')).not.toBeInTheDocument();
+          expect(screen.queryByText('Grandchild')).not.toBeInTheDocument();
+
+          await user.click(screen.getByRole('button', { name: 'Expand Child' }));
+          const grandchild = screen.getByText('Grandchild').closest('tr');
+          expect(screen.getByRole('button', { name: 'Collapse Child' })).toHaveAttribute(
+            'aria-controls',
+            grandchild?.id,
+          );
+          await user.click(parentButton);
+          expect(screen.queryByText('Child')).not.toBeInTheDocument();
+          expect(screen.queryByText('Grandchild')).not.toBeInTheDocument();
+          await user.click(screen.getByRole('button', { name: 'Expand Parent' }));
+          expect(screen.getByText('Grandchild')).toBeInTheDocument();
+          await user.click(screen.getByRole('button', { name: 'Collapse Child' }));
+          expect(screen.queryByText('Grandchild')).not.toBeInTheDocument();
+        }
+
+        rerender(<AdvancedTable {...props} columnFilters={[{ id: 'name', value: 'Parent' }]} />);
+        await user.click(
+          within(screen.getByText('Parent').closest('tr') as HTMLElement).getByRole('button', { name: /Unpin row/ }),
+        );
+        expect(screen.queryByText('Child')).not.toBeInTheDocument();
+        // An explicit predicate can still allow the unpinned filtered parent, but not restore hidden children.
+        await user.click(screen.getByRole('button', { name: 'Collapse Parent' }));
+        await user.click(screen.getByRole('button', { name: 'Expand Parent' }));
+        expect(screen.queryByText('Child')).not.toBeInTheDocument();
+      },
+    );
+
+    it.each([false, true])(
+      'preserves all-expanded filtered pinned trees when an unrelated row collapses (grouped: %s)',
+      async grouped => {
+        const user = userEvent.setup();
+        const data: TreeData[] = [
+          {
+            name: 'Pinned parent',
+            age: 30,
+            subRows: [{ name: 'Pinned child', age: 8, subRows: [{ name: 'Pinned grandchild', age: 2 }] }],
+          },
+          { name: 'Matching parent', age: 40, subRows: [{ name: 'Matching child', age: 5 }] },
+        ];
+        render(
+          <AdvancedTable
+            columnFilters={[{ id: 'name', value: 'Matching' }]}
+            columns={testColumns}
+            data={data}
+            defaultExpanded={true}
+            defaultGrouping={grouped ? ['age'] : []}
+            defaultPinnedRows={['Pinned parent']}
+            enableColumnFilter
+            enableGrouping={grouped}
+            enablePagination={false}
+            enableRowPinning
+            rowKey="name"
+          />,
+        );
+        expect(screen.getByText('Pinned grandchild')).toBeInTheDocument();
+        expect(screen.getByText('Matching child')).toBeInTheDocument();
+
+        await user.click(
+          screen.getByRole('button', { name: grouped ? 'Collapse Age: 40' : 'Collapse Matching parent' }),
+        );
+        expect(screen.queryByText('Matching child')).not.toBeInTheDocument();
+        expect(screen.getByText('Pinned child')).toBeInTheDocument();
+        expect(screen.getByText('Pinned grandchild')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Collapse Pinned child' }));
+        expect(screen.queryByText('Pinned grandchild')).not.toBeInTheDocument();
+        expect(screen.getByText('Pinned child')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Expand Pinned child' }));
+        expect(screen.getByText('Pinned grandchild')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Collapse Pinned parent' }));
+        expect(screen.queryByText('Pinned child')).not.toBeInTheDocument();
+        expect(screen.queryByText('Pinned grandchild')).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Expand Pinned parent' }));
+        expect(screen.getByText('Pinned grandchild')).toBeInTheDocument();
+        expect(screen.queryByText('Matching child')).not.toBeInTheDocument();
+      },
+    );
+
+    it('allows a controlled all-expanded filtered pinned parent to collapse first', async () => {
+      const user = userEvent.setup();
+      const onExpandedChange = vi.fn<NonNullable<AdvancedTableProps<TreeData>['onExpandedChange']>>();
+      const props = {
+        columnFilters: [{ id: 'name', value: 'Bob' }],
+        columns: testColumns,
+        data: treeData,
+        defaultPinnedRows: ['John'],
+        enableColumnFilter: true,
+        enablePagination: false,
+        enableRowPinning: true,
+        onExpandedChange,
+        rowKey: 'name',
+      } satisfies AdvancedTableProps<TreeData>;
+      const { rerender } = render(<AdvancedTable {...props} expanded={true} />);
+
+      await user.click(screen.getByRole('button', { name: 'Collapse John' }));
+      const next = onExpandedChange.mock.lastCall?.[0];
+      expect(next).toEqual(expect.arrayContaining(['Bob', 'John.Johnny', 'John.Janet']));
+      expect(next).not.toContain('John');
+      // Controlled state only changes when the consumer feeds the new IDs back.
+      expect(screen.getByText('Johnny')).toBeInTheDocument();
+      rerender(<AdvancedTable {...props} expanded={next} />);
+      expect(screen.queryByText('Johnny')).not.toBeInTheDocument();
+      expect(screen.queryByText('Janet')).not.toBeInTheDocument();
+      expect(screen.getByText('John')).toBeInTheDocument();
+      expect(screen.getByText('Bob')).toBeInTheDocument();
+    });
+
+    it('respects an explicit expansion restriction on a filtered pinned parent', () => {
+      render(
+        <AdvancedTable
+          columnFilters={[{ id: 'name', value: 'John' }]}
+          columns={testColumns}
+          data={treeData}
+          defaultPinnedRows={['John']}
+          enableColumnFilter
+          enableRowPinning
+          getRowCanExpand={row => row.name !== 'John'}
+          rowKey="name"
+        />,
+      );
+      expect(screen.getByText('John')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Expand John' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Johnny')).not.toBeInTheDocument();
+      expect(screen.queryByText('Janet')).not.toBeInTheDocument();
     });
 
     it('pinned rows remain visible across sorting and pagination', async () => {
@@ -1748,6 +3205,49 @@ describe('AdvancedTable', () => {
       // Paginating away from the pinned row's "natural" page still shows it.
       await user.click(screen.getByRole('button', { name: 'Go to page 2' }));
       expect(screen.getByText('Person 0')).toBeInTheDocument();
+    });
+
+    it.each([0, ''] as const)('supports a falsy rowKey (%s) for selection, expansion and pinning', async rowKey => {
+      type KeyedData = TestData & { 0: string; '': string; subRows?: KeyedData[] };
+      const user = userEvent.setup();
+      const data: KeyedData[] = [
+        {
+          0: 'parent',
+          '': 'parent',
+          name: 'Parent',
+          age: 30,
+          subRows: [{ 0: 'child', '': 'child', name: 'Child', age: 5 }],
+        },
+      ];
+      const onSelectionChange = vi.fn();
+      const onPinnedRowsChange = vi.fn();
+      render(
+        <AdvancedTable<KeyedData>
+          columns={testColumns}
+          data={data}
+          defaultPinnedRows={['parent']}
+          enableRowPinning
+          enableRowSelection
+          onPinnedRowsChange={onPinnedRowsChange}
+          onSelectionChange={onSelectionChange}
+          rowKey={rowKey}
+        />,
+      );
+      expect(screen.getByRole('button', { name: 'Unpin row 1' })).toBeInTheDocument();
+      const checkbox = screen.getByRole('checkbox', { name: 'Select row 1 and collapsed rows' });
+      await user.click(checkbox);
+      expect(checkbox).toBeChecked();
+      expect(onSelectionChange).toHaveBeenLastCalledWith(['parent', 'parent.child']);
+      await user.click(screen.getByRole('button', { name: 'Expand Parent' }));
+      const childRow = screen.getByText('Child').closest('tr') as HTMLElement;
+      expect(within(childRow).getByRole('checkbox')).toBeChecked();
+      await user.click(within(childRow).getByRole('checkbox'));
+      expect(onSelectionChange).toHaveBeenLastCalledWith([]);
+      await user.click(screen.getByRole('button', { name: 'Unpin row 1' }));
+      expect(onPinnedRowsChange).toHaveBeenLastCalledWith([]);
+      await user.click(screen.getByRole('button', { name: 'Pin row 1' }));
+      expect(onPinnedRowsChange).toHaveBeenLastCalledWith(['parent']);
+      expect(screen.getByText('Child')).toBeInTheDocument();
     });
 
     it('pinned section preserves valid table semantics for assistive technology', async () => {
@@ -1811,6 +3311,206 @@ describe('AdvancedTable', () => {
       expect(screen.getByText('John')).toBeInTheDocument();
     });
 
+    it.each([
+      { kind: 'leaf', data: testData },
+      { kind: 'parent with sub-rows', data: treeData },
+    ])('retains a pinned $kind when filtering removes its group', async ({ data }) => {
+      const user = userEvent.setup();
+      const props = {
+        columns: testColumns,
+        data,
+        defaultGrouping: ['age'],
+        defaultPinnedRows: ['John'],
+        enableColumnFilter: true,
+        enableGrouping: true,
+        enableRowPinning: true,
+        rowKey: 'name' as const,
+      };
+      const { rerender } = render(<AdvancedTable {...props} columnFilters={[]} />);
+
+      rerender(<AdvancedTable {...props} columnFilters={[{ id: 'name', value: 'Bob' }]} />);
+
+      const pinnedBody = screen.getByRole('table').querySelectorAll('tbody')[0];
+      expect(within(pinnedBody).getByText('John')).toBeInTheDocument();
+      expect(screen.getAllByText('John')).toHaveLength(1);
+      expect(screen.getByText('Bob')).toBeInTheDocument();
+      expect(screen.queryByText(/Age: 30/, { selector: 'div' })).not.toBeInTheDocument();
+      if (data === treeData) {
+        expect(within(pinnedBody).getByText('Johnny')).toBeInTheDocument();
+        expect(within(pinnedBody).getByText('Janet')).toBeInTheDocument();
+      }
+
+      // No matching groups must still retain the pinned row, and clearing the filter must not duplicate it.
+      rerender(<AdvancedTable {...props} columnFilters={[{ id: 'name', value: 'No match' }]} />);
+      expect(screen.getByText('John')).toBeInTheDocument();
+      expect(screen.queryByText('Bob')).not.toBeInTheDocument();
+      rerender(<AdvancedTable {...props} columnFilters={[]} />);
+      expect(screen.getAllByText('John')).toHaveLength(1);
+      expect(screen.getByText('Bob')).toBeInTheDocument();
+
+      // A row retained outside its former group remains interactive, not just visible.
+      rerender(<AdvancedTable {...props} columnFilters={[{ id: 'name', value: 'Bob' }]} />);
+      const johnRow = screen.getByText('John').closest('tr') as HTMLElement;
+      await user.click(within(johnRow).getByRole('button', { name: /Unpin row/ }));
+      expect(screen.queryByText('John')).not.toBeInTheDocument();
+      expect(screen.queryByText('Johnny')).not.toBeInTheDocument();
+      expect(screen.getByText('Bob')).toBeInTheDocument();
+      rerender(<AdvancedTable {...props} columnFilters={[]} />);
+      expect(screen.getAllByText('John')).toHaveLength(1);
+      expect(
+        within(screen.getByText('John').closest('tr') as HTMLElement).getByRole('button', { name: /Pin row/ }),
+      ).toBeInTheDocument();
+    });
+
+    it.each([false, undefined])(
+      'retains grouped pinned rows when switching to client filtering (manualFiltering: %s)',
+      async manualFiltering => {
+        const user = userEvent.setup();
+        const props = {
+          columnFilters: [{ id: 'name', value: 'Bob' }],
+          columns: testColumns,
+          data: testData,
+          defaultGrouping: ['age'],
+          defaultPinnedRows: ['John'],
+          enableColumnFilter: true,
+          enableGrouping: true,
+          enablePagination: false,
+          enableRowPinning: true,
+          rowKey: 'name',
+        } satisfies AdvancedTableProps<TestData>;
+        const { rerender } = render(<AdvancedTable {...props} manualFiltering />);
+        expect(screen.getByText('Jane')).toBeInTheDocument();
+
+        // Only the filtering mode changes; all data, grouping and filter references stay stable.
+        rerender(<AdvancedTable {...props} manualFiltering={manualFiltering} />);
+        const pinnedBody = screen.getByRole('table').querySelectorAll('tbody')[0];
+        expect(within(pinnedBody).getByText('John')).toBeInTheDocument();
+        expect(screen.getAllByText('John')).toHaveLength(1);
+        expect(screen.getByText('Bob')).toBeInTheDocument();
+        expect(screen.getByText(/Age: 40/, { selector: 'div' })).toBeInTheDocument();
+        expect(screen.queryByText('Jane')).not.toBeInTheDocument();
+
+        rerender(<AdvancedTable {...props} manualFiltering />);
+        expect(screen.getAllByText('John')).toHaveLength(1);
+        expect(screen.getByText('Jane')).toBeInTheDocument();
+
+        rerender(<AdvancedTable {...props} manualFiltering={manualFiltering} />);
+        const johnRow = screen.getByText('John').closest('tr') as HTMLElement;
+        await user.click(within(johnRow).getByRole('button', { name: /Unpin row/ }));
+        expect(screen.queryByText('John')).not.toBeInTheDocument();
+        expect(screen.queryByText('Jane')).not.toBeInTheDocument();
+        expect(screen.getByText('Bob')).toBeInTheDocument();
+      },
+    );
+
+    it.each([
+      { kind: 'leaf', data: [testData[0], { name: 'Jane', age: 30 }, testData[2]] },
+      {
+        kind: 'parent with sub-rows',
+        data: [
+          {
+            name: 'John',
+            age: 30,
+            subRows: [
+              { name: 'Johnny', age: 5, subRows: [{ name: 'Grandchild', age: 2 }] },
+              { name: 'Janet', age: 8 },
+            ],
+          },
+          { name: 'Jane', age: 30 },
+          testData[2],
+        ],
+      },
+    ])('retains a pinned $kind when its group collapses', async ({ data }) => {
+      const user = userEvent.setup();
+      render(
+        <AdvancedTable
+          columns={testColumns}
+          data={data}
+          defaultGrouping={['age']}
+          defaultPinnedRows={['John']}
+          enableGrouping
+          enablePagination={false}
+          enableRowPinning
+          rowKey="name"
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Collapse Age: 30' }));
+      const pinnedBody = screen.getByRole('table').querySelectorAll('tbody')[0];
+      expect(within(pinnedBody).getByText('John')).toBeInTheDocument();
+      expect(screen.getAllByText('John')).toHaveLength(1);
+      expect(screen.queryByText('Jane')).not.toBeInTheDocument();
+      expect(screen.getByText('Bob')).toBeInTheDocument();
+
+      if ('subRows' in data[0]) {
+        expect(within(pinnedBody).getByText('Johnny')).toBeInTheDocument();
+        expect(within(pinnedBody).getByText('Janet')).toBeInTheDocument();
+        expect(within(pinnedBody).getByText('Grandchild')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Collapse John' }));
+        expect(screen.queryByText('Johnny')).not.toBeInTheDocument();
+        expect(screen.queryByText('Janet')).not.toBeInTheDocument();
+        expect(screen.queryByText('Grandchild')).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Expand John' }));
+        expect(screen.getByText('Johnny')).toBeInTheDocument();
+        expect(screen.getByText('Janet')).toBeInTheDocument();
+        expect(screen.getByText('Grandchild')).toBeInTheDocument();
+      }
+
+      await user.click(screen.getByRole('button', { name: 'Expand Age: 30' }));
+      expect(screen.getAllByText('John')).toHaveLength(1);
+      expect(screen.getByText('Jane')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Collapse Age: 30' }));
+      const johnRow = screen.getByText('John').closest('tr') as HTMLElement;
+      await user.click(within(johnRow).getByRole('button', { name: /Unpin row/ }));
+      expect(screen.queryByText('John')).not.toBeInTheDocument();
+      expect(screen.queryByText('Johnny')).not.toBeInTheDocument();
+      expect(screen.queryByText('Janet')).not.toBeInTheDocument();
+      expect(screen.getByText('Bob')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Expand Age: 30' }));
+      expect(screen.getAllByText('John')).toHaveLength(1);
+      expect(screen.getByText('Jane')).toBeInTheDocument();
+    });
+
+    it('retains pinned rows across page changes, regrouping and ungrouping', async () => {
+      const user = userEvent.setup();
+      render(
+        <AdvancedTable
+          columns={testColumns}
+          data={testData}
+          defaultGrouping={['age']}
+          defaultPagination={{ pageIndex: 0, pageSize: 1 }}
+          defaultPinnedRows={['John']}
+          enableGrouping
+          enableRowPinning
+          pageSizeOptions={[1, 10]}
+          rowKey="name"
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Go to page 2' }));
+      expect(screen.getAllByText('John')).toHaveLength(1);
+      expect(screen.getByText('Jane')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Name column menu' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Group by Name' }));
+      await user.keyboard('{Escape}');
+      expect(screen.getAllByText('John')).toHaveLength(1);
+      expect(screen.getByText(/Name: Jane/, { selector: 'div' })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Name column menu' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Ungroup' }));
+      await user.keyboard('{Escape}');
+      expect(screen.getAllByText('John')).toHaveLength(1);
+      expect(screen.getByText('Jane')).toBeInTheDocument();
+      expect(screen.queryByText(/Name: Jane/, { selector: 'div' })).not.toBeInTheDocument();
+
+      const johnRow = screen.getByText('John').closest('tr') as HTMLElement;
+      await user.click(within(johnRow).getByRole('button', { name: /Unpin row/ }));
+      expect(screen.queryByText('John')).not.toBeInTheDocument();
+      expect(screen.getByText('Jane')).toBeInTheDocument();
+    });
+
     it('a pinned row filtered out of the center rows still gets an accessible name on its toggle', async () => {
       const user = userEvent.setup();
       render(<AdvancedTable columns={testColumns} data={testData} enableColumnFilter enableRowPinning rowKey="name" />);
@@ -1841,33 +3541,90 @@ describe('AdvancedTable', () => {
       },
       { name: 'Bob', age: 40 },
     ];
+    const paginationModes = [
+      { mode: 'client-side', enablePagination: true, manualPagination: false },
+      { mode: 'disabled', enablePagination: false, manualPagination: false },
+      { mode: 'manual', enablePagination: true, manualPagination: true },
+    ];
 
-    it('expand control reveals nested sub-rows', async () => {
+    it.each(paginationModes)(
+      'expand control reveals nested sub-rows with $mode pagination',
+      async ({ enablePagination, manualPagination }) => {
+        const user = userEvent.setup();
+        render(
+          <AdvancedTable
+            columns={testColumns}
+            data={treeData}
+            enablePagination={enablePagination}
+            manualPagination={manualPagination}
+            rowKey="name"
+          />,
+        );
+
+        // Sub-rows aren't in the DOM until expanded
+        expect(screen.queryByText('Johnny')).not.toBeInTheDocument();
+        expect(screen.queryByText('Janet')).not.toBeInTheDocument();
+        // A leaf row (not nested, no subRows) offers no expand control at all.
+        expect(screen.queryByRole('button', { name: /Bob/ })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Expand John' }));
+        expect(screen.getByText('Johnny')).toBeInTheDocument();
+        expect(screen.getByText('Janet')).toBeInTheDocument();
+      },
+    );
+
+    it.each(paginationModes)(
+      'expanded rows collapse and re-expand with $mode pagination',
+      async ({ enablePagination, manualPagination }) => {
+        const user = userEvent.setup();
+        render(
+          <AdvancedTable
+            columns={testColumns}
+            data={treeData}
+            defaultExpanded={['John']}
+            enablePagination={enablePagination}
+            manualPagination={manualPagination}
+            rowKey="name"
+          />,
+        );
+        expect(screen.getByText('Johnny')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Collapse John' }));
+        expect(screen.queryByText('Johnny')).not.toBeInTheDocument();
+        expect(screen.queryByText('Janet')).not.toBeInTheDocument();
+        // The row itself, and its unrelated sibling, are unaffected.
+        expect(screen.getByText('John')).toBeInTheDocument();
+        expect(screen.getByText('Bob')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Expand John' }));
+        expect(screen.getByText('Johnny')).toBeInTheDocument();
+        expect(screen.getByText('Janet')).toBeInTheDocument();
+      },
+    );
+
+    it('keeps expanded children on their parent page with client-side pagination', async () => {
       const user = userEvent.setup();
-      render(<AdvancedTable columns={testColumns} data={treeData} rowKey="name" />);
+      render(
+        <AdvancedTable
+          columns={testColumns}
+          data={treeData}
+          defaultExpanded={['John']}
+          defaultPagination={{ pageIndex: 0, pageSize: 1 }}
+          pageSizeOptions={[1, 2]}
+          rowKey="name"
+        />,
+      );
 
-      // Sub-rows aren't in the DOM until expanded
-      expect(screen.queryByText('Johnny')).not.toBeInTheDocument();
-      expect(screen.queryByText('Janet')).not.toBeInTheDocument();
-      // A leaf row (not nested, no subRows) offers no expand control at all.
-      expect(screen.queryByRole('button', { name: /Bob/ })).not.toBeInTheDocument();
-
-      await user.click(screen.getByRole('button', { name: 'Expand John' }));
+      expect(screen.getByText('John')).toBeInTheDocument();
       expect(screen.getByText('Johnny')).toBeInTheDocument();
       expect(screen.getByText('Janet')).toBeInTheDocument();
-    });
+      expect(screen.queryByText('Bob')).not.toBeInTheDocument();
 
-    it('collapse hides sub-rows again', async () => {
-      const user = userEvent.setup();
-      render(<AdvancedTable columns={testColumns} data={treeData} defaultExpanded={['John']} rowKey="name" />);
-      expect(screen.getByText('Johnny')).toBeInTheDocument();
-
-      await user.click(screen.getByRole('button', { name: 'Collapse John' }));
+      await user.click(screen.getByRole('button', { name: 'Next' }));
+      expect(screen.getByText('Bob')).toBeInTheDocument();
+      expect(screen.queryByText('John')).not.toBeInTheDocument();
       expect(screen.queryByText('Johnny')).not.toBeInTheDocument();
       expect(screen.queryByText('Janet')).not.toBeInTheDocument();
-      // The row itself, and its unrelated sibling, are unaffected.
-      expect(screen.getByText('John')).toBeInTheDocument();
-      expect(screen.getByText('Bob')).toBeInTheDocument();
     });
 
     it('`renderDetailPanel` renders panel content beneath the expanded row as valid table semantics', async () => {
@@ -1910,6 +3667,249 @@ describe('AdvancedTable', () => {
       expect(screen.getByRole('button', { name: 'Expand John' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Expand Bob' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Expand Jane' })).not.toBeInTheDocument();
+    });
+
+    it('offers working detail controls for grouped rows accepted by a depth-based predicate', async () => {
+      const user = userEvent.setup();
+      render(
+        <AdvancedTable
+          columns={testColumns}
+          data={testData}
+          defaultGrouping={['age']}
+          enableGrouping
+          getRowCanExpand={(row, { depth }) => depth === 1 && row.name === 'John'}
+          renderDetailPanel={(row, { depth }) => (
+            <p>
+              Details for {row.name} at depth {depth}
+            </p>
+          )}
+          rowKey="name"
+        />,
+      );
+
+      expect(screen.getByText('Details for John at depth 1')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^(Expand|Collapse) (Jane|Bob)$/ })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Details for (Jane|Bob)/)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Collapse John' }));
+      expect(screen.queryByText('Details for John at depth 1')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Expand John' }));
+      expect(screen.getByText('Details for John at depth 1')).toBeInTheDocument();
+    });
+
+    it.each([false, true])(
+      'keeps detail depths and indentation for filtered pinned rows and descendants (custom predicate: %s)',
+      async customPredicate => {
+        const user = userEvent.setup();
+        const data: TreeData[] = [
+          { name: 'Pinned', age: 30 },
+          {
+            name: 'Parent',
+            age: 35,
+            subRows: [{ name: 'Child', age: 8, subRows: [{ name: 'Grandchild', age: 2 }] }],
+          },
+          { name: 'Peer', age: 40 },
+        ];
+        const props = {
+          columns: testColumns,
+          data,
+          defaultExpanded: true,
+          defaultGrouping: ['age'],
+          defaultPinnedRows: ['Pinned', 'Parent'],
+          enableColumnFilter: true,
+          enableGrouping: true,
+          enablePagination: false,
+          enableRowPinning: true,
+          getRowCanExpand: customPredicate ? (_row: TreeData, { depth }: { depth: number }) => depth > 0 : undefined,
+          renderDetailPanel: (row: TreeData, { depth }: { depth: number }) => (
+            <p>
+              Details for {row.name} at depth {depth}
+            </p>
+          ),
+          rowKey: 'name',
+        } satisfies AdvancedTableProps<TreeData>;
+        const { rerender } = render(<AdvancedTable {...props} columnFilters={[]} />);
+        expect(screen.getByText('Details for Pinned at depth 1')).toBeInTheDocument();
+        expect(screen.getByText('Details for Grandchild at depth 3')).toBeInTheDocument();
+        expect(screen.getByText('Details for Peer at depth 1')).toBeInTheDocument();
+        expect(screen.getByText('Pinned')).toHaveStyle({ paddingLeft: '12px' });
+        expect(screen.getByText('Peer')).toHaveStyle({ paddingLeft: '12px' });
+
+        for (const value of ['Peer', 'No match', '']) {
+          // Exclude the complete pinned groups, then every group, before clearing the filter.
+          rerender(<AdvancedTable {...props} columnFilters={value ? [{ id: 'name', value }] : []} />);
+          expect(screen.getByText('Details for Pinned at depth 1')).toBeInTheDocument();
+          expect(screen.getByText('Pinned')).toHaveStyle({ paddingLeft: '12px' });
+          expect(screen.getByText('Parent')).toHaveStyle({ paddingLeft: '12px' });
+          expect(screen.getByText('Child')).toHaveStyle({ paddingLeft: '24px' });
+          expect(screen.getByText('Grandchild')).toHaveStyle({ paddingLeft: '36px' });
+          const grandchildPanel = screen.getByText('Details for Grandchild at depth 3');
+          expect(screen.getByRole('button', { name: 'Collapse Grandchild' })).toHaveAttribute(
+            'aria-controls',
+            grandchildPanel.closest('tr')?.id,
+          );
+          expect(Boolean(screen.queryByText('Details for Peer at depth 1'))).toBe(value !== 'No match');
+          if (value !== 'No match') expect(screen.getByText('Peer')).toHaveStyle({ paddingLeft: '12px' });
+        }
+
+        rerender(<AdvancedTable {...props} columnFilters={[{ id: 'name', value: 'Peer' }]} />);
+        await user.click(screen.getByRole('button', { name: 'Collapse Parent' }));
+        expect(screen.queryByText('Details for Grandchild at depth 3')).not.toBeInTheDocument();
+        expect(screen.getByText('Details for Pinned at depth 1')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Expand Parent' }));
+        expect(screen.getByText('Details for Grandchild at depth 3')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Collapse Grandchild' }));
+        expect(screen.queryByText('Details for Grandchild at depth 3')).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Expand Grandchild' }));
+        expect(screen.getByText('Details for Grandchild at depth 3')).toBeInTheDocument();
+
+        await user.click(
+          within(screen.getByText('Pinned').closest('tr') as HTMLElement).getByRole('button', { name: /Unpin row/ }),
+        );
+        expect(screen.queryByText('Details for Pinned at depth 1')).not.toBeInTheDocument();
+        rerender(<AdvancedTable {...props} columnFilters={[]} />);
+        await user.click(screen.getByRole('button', { name: 'Expand Age: 30' }));
+        expect(screen.getByText('Details for Pinned at depth 1')).toBeInTheDocument();
+        expect(screen.getByText('Pinned')).toHaveStyle({ paddingLeft: '12px' });
+
+        // Removing grouping keeps ordinary roots at 0 and retained nested data at tree depth 2.
+        rerender(<AdvancedTable {...props} columnFilters={[]} enableGrouping={false} getRowCanExpand={undefined} />);
+        expect(screen.getByText('Details for Pinned at depth 0')).toBeInTheDocument();
+        expect(screen.getByText('Details for Grandchild at depth 2')).toBeInTheDocument();
+        expect(screen.getByText('Details for Peer at depth 0')).toBeInTheDocument();
+        expect(screen.getByText('Pinned')).toHaveStyle({ paddingLeft: '0px' });
+        expect(screen.getByText('Parent')).toHaveStyle({ paddingLeft: '0px' });
+        expect(screen.getByText('Child')).toHaveStyle({ paddingLeft: '12px' });
+        expect(screen.getByText('Grandchild')).toHaveStyle({ paddingLeft: '24px' });
+        expect(screen.getByText('Peer')).toHaveStyle({ paddingLeft: '0px' });
+      },
+    );
+
+    it.each([0, 1])('rechecks depth %s expansion when grouping changes with unchanged data', expandDepth => {
+      const props = {
+        columns: testColumns,
+        data: testData,
+        enableGrouping: true,
+        expanded: true as const,
+        getRowCanExpand: (_row: TestData, { depth }: { depth: number }) => depth === expandDepth,
+        renderDetailPanel: (row: TestData, { depth }: { depth: number }) => (
+          <p>
+            Details for {row.name} at depth {depth}
+          </p>
+        ),
+        rowKey: 'name' as const,
+      };
+      const { rerender } = render(<AdvancedTable {...props} grouping={[]} />);
+
+      for (const { grouping, depth } of [
+        { grouping: [], depth: 0 },
+        { grouping: ['age'], depth: 1 },
+        { grouping: [], depth: 0 },
+      ]) {
+        rerender(<AdvancedTable {...props} grouping={grouping} />);
+        const controls = screen.queryAllByRole('button', { name: /^Collapse (John|Jane|Bob)$/ });
+        const panels = screen.queryAllByText(/^Details for (John|Jane|Bob) at depth/);
+        expect(controls).toHaveLength(depth === expandDepth ? 3 : 0);
+        expect(panels).toHaveLength(depth === expandDepth ? 3 : 0);
+        if (depth === expandDepth) {
+          expect(screen.getByText(`Details for John at depth ${depth}`)).toBeInTheDocument();
+        }
+      }
+    });
+
+    it('keeps depth-based controls on nested grouped rows without enabling excluded siblings', async () => {
+      const user = userEvent.setup();
+      render(
+        <AdvancedTable
+          columns={testColumns}
+          data={treeData}
+          defaultGrouping={['age']}
+          enableGrouping
+          getRowCanExpand={(row, { depth }) =>
+            (depth === 1 && row.name === 'John') || (depth === 2 && row.name === 'Johnny')
+          }
+          renderDetailPanel={(row, { depth }) => (
+            <p>
+              Details for {row.name} at depth {depth}
+            </p>
+          )}
+          rowKey="name"
+        />,
+      );
+
+      expect(screen.getByText('Details for Johnny at depth 2')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^(Expand|Collapse) (Janet|Bob)$/ })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Collapse Johnny' }));
+      expect(screen.queryByText('Details for Johnny at depth 2')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Collapse John' }));
+      expect(screen.queryByText('Johnny')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Expand John' }));
+      await user.click(screen.getByRole('button', { name: 'Expand Johnny' }));
+      expect(screen.getByText('Details for Johnny at depth 2')).toBeInTheDocument();
+    });
+
+    it('restores default expansion when a custom predicate is removed', async () => {
+      const user = userEvent.setup();
+      const props = { columns: testColumns, data: treeData, rowKey: 'name' as const };
+      const { rerender } = render(<AdvancedTable {...props} getRowCanExpand={() => false} />);
+      expect(screen.queryByRole('button', { name: 'Expand John' })).not.toBeInTheDocument();
+
+      rerender(<AdvancedTable {...props} />);
+      await user.click(screen.getByRole('button', { name: 'Expand John' }));
+      expect(screen.getByText('Johnny')).toBeInTheDocument();
+      expect(screen.getByText('Janet')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Expand Bob' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Collapse John' }));
+      expect(screen.queryByText('Johnny')).not.toBeInTheDocument();
+
+      rerender(<AdvancedTable {...props} getRowCanExpand={() => false} />);
+      expect(screen.queryByRole('button', { name: 'Expand John' })).not.toBeInTheDocument();
+      rerender(<AdvancedTable {...props} />);
+      expect(screen.getByRole('button', { name: 'Expand John' })).toBeInTheDocument();
+    });
+
+    it.each([false, true])('uses whitespace-safe expansion references (detail panel: %s)', async hasDetailPanel => {
+      type KeyedData = TestData & { id: string; subRows?: KeyedData[] };
+      const user = userEvent.setup();
+      const children: KeyedData[] = [
+        { id: 'child row', name: 'Space', age: 1 },
+        { id: 'child%20row', name: 'Percent', age: 2 },
+        { id: 'child\trow', name: 'Tab', age: 3 },
+        { id: 'child\nrow', name: 'Newline', age: 4 },
+      ];
+      const data: KeyedData[] = [
+        { id: 'parent row', name: 'Parent', age: 30, subRows: hasDetailPanel ? undefined : children },
+        { id: 'parent%20row', name: 'Other', age: 40 },
+      ];
+      const onExpandedChange = vi.fn();
+      const { container } = render(
+        <AdvancedTable<KeyedData>
+          columns={testColumns}
+          data={data}
+          onExpandedChange={onExpandedChange}
+          renderDetailPanel={hasDetailPanel ? row => <p>Details for {row.name}</p> : undefined}
+          rowKey="id"
+        />,
+      );
+      await user.click(screen.getByRole('button', { name: 'Expand Parent' }));
+      expect(onExpandedChange).toHaveBeenLastCalledWith(['parent row']);
+      const toggle = screen.getByRole('button', { name: 'Collapse Parent' });
+      const references = toggle.getAttribute('aria-controls')?.split(' ') ?? [];
+      const targets = hasDetailPanel
+        ? [screen.getByText('Details for Parent').closest('tr')]
+        : ['Space', 'Percent', 'Tab', 'Newline'].map(name => screen.getByText(name).closest('tr'));
+      expect(references).toHaveLength(targets.length);
+      expect(references.map(id => document.getElementById(id))).toEqual(targets);
+      if (hasDetailPanel) {
+        await user.click(screen.getByRole('button', { name: 'Expand Other' }));
+        const reference = screen.getByRole('button', { name: 'Collapse Other' }).getAttribute('aria-controls') ?? '';
+        expect(document.getElementById(reference)).toBe(screen.getByText('Details for Other').closest('tr'));
+      }
+      const ids = Array.from(container.querySelectorAll('[id]'), element => element.id);
+      expect(ids.every(id => !/\s/.test(id))).toBe(true);
+      expect(new Set(ids).size).toBe(ids.length);
+      await user.click(toggle);
+      expect(screen.getByRole('button', { name: 'Expand Parent' })).not.toHaveAttribute('aria-controls');
     });
 
     it('expand control renders in the correct column when selection and pin columns are present', () => {
@@ -2050,6 +4050,29 @@ describe('AdvancedTable', () => {
       expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument();
     });
 
+    it('shows every row when pagination is disabled after mount and restores the page when re-enabled', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(<AdvancedTable columns={testColumns} data={manyRows} />);
+      expect(getBodyRows()).toHaveLength(10);
+
+      await user.click(screen.getByRole('button', { name: 'Go to page 2' }));
+      expect(getBodyRows()).toHaveLength(2);
+      expect(screen.queryByText('Person 0')).not.toBeInTheDocument();
+
+      rerender(<AdvancedTable columns={testColumns} data={manyRows} enablePagination={false} />);
+      expect(getBodyRows()).toHaveLength(12);
+      expect(screen.getByText('Person 0')).toBeInTheDocument();
+      expect(screen.getByText('Person 11')).toBeInTheDocument();
+      expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument();
+
+      rerender(<AdvancedTable columns={testColumns} data={manyRows} enablePagination />);
+      expect(getBodyRows()).toHaveLength(2);
+      expect(screen.getByText('Person 10')).toBeInTheDocument();
+      expect(screen.getByText('Person 11')).toBeInTheDocument();
+      expect(screen.queryByText('Person 0')).not.toBeInTheDocument();
+      expect(screen.getByRole('navigation', { name: 'Pagination' })).toBeInTheDocument();
+    });
+
     it('manual pagination: the table does not slice data itself, but still tracks and emits pagination state', async () => {
       const onPaginationChange = vi.fn();
       // Only a single page's worth of rows is ever supplied, as a real API response would.
@@ -2182,10 +4205,10 @@ describe('AdvancedTable', () => {
       render(<AdvancedTable columns={testColumns} data={testData} loading />);
 
       expect(screen.getByText('John')).toBeInTheDocument();
-      const status = within(screen.getByRole('table').parentElement as HTMLElement).getByRole('status');
+      const status = screen.getAllByRole('status').find(element => element.textContent === 'Loading data…');
       expect(status).toHaveTextContent('Loading data…');
 
-      expect(status.closest('td')).not.toBeInTheDocument();
+      expect(status?.closest('td')).not.toBeInTheDocument();
     });
 
     it('does not show a loading row or overlay when loading is false', () => {
@@ -2221,6 +4244,175 @@ describe('AdvancedTable', () => {
 
       rerender(<AdvancedTable columns={testColumns} data={testData} enableColumnFilter loading={false} />);
       expect(screen.getByRole('button', { name: 'Name column menu' })).not.toBeDisabled();
+    });
+
+    it('closes an open column menu on loading and discards uncommitted filter text instead of flushing it', async () => {
+      const user = userEvent.setup();
+      const onColumnFiltersChange = vi.fn();
+      const props = {
+        columns: testColumns,
+        data: testData,
+        enableColumnFilter: true,
+        enableColumnPinning: true,
+        enableColumnReordering: true,
+        enableGrouping: true,
+        onColumnFiltersChange,
+      };
+      const { rerender } = render(<AdvancedTable {...props} />);
+      await user.click(screen.getByRole('button', { name: 'Name column menu' }));
+      expect(screen.getByRole('menuitem', { name: 'Pin left' })).toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: 'Move right' })).toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: 'Group by Name' })).toBeInTheDocument();
+      fireEvent.change(screen.getByRole('textbox', { name: 'Filter' }), { target: { value: 'Jane' } });
+
+      rerender(<AdvancedTable {...props} loading />);
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      rerender(<AdvancedTable {...props} loading={false} />);
+      await new Promise(resolve => setTimeout(resolve, 350));
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(onColumnFiltersChange).not.toHaveBeenCalled();
+      expect(screen.getByText('John')).toBeInTheDocument();
+      expect(screen.getByText('Bob')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Name column menu' }));
+      expect(screen.getByRole('textbox', { name: 'Filter' })).toHaveValue('');
+      fireEvent.change(screen.getByRole('textbox', { name: 'Filter' }), { target: { value: 'John' } });
+      await user.keyboard('{Escape}');
+      expect(onColumnFiltersChange).toHaveBeenLastCalledWith([{ id: 'name', value: 'John' }]);
+      expect(screen.queryByText('Jane')).not.toBeInTheDocument();
+    });
+
+    it.each(['mouse', 'touch'] as const)(
+      'invalidates an active %s resize across loading without losing committed width or blocking fresh resizing',
+      input => {
+        const onColumnSizingChange = vi.fn();
+        const props = {
+          columns: testColumns,
+          data: testData,
+          defaultColumnSizing: { name: 220 },
+          enableColumnResizing: true,
+          fillContainer: false,
+          onColumnSizingChange,
+        };
+        const { rerender } = render(<AdvancedTable {...props} />);
+        const handle = screen.getByRole('slider', { name: 'Resize Name column' });
+        const start = () => {
+          if (input === 'mouse') fireEvent.mouseDown(handle, { clientX: 100 });
+          else fireEvent.touchStart(handle, { touches: [{ clientX: 100 }] });
+        };
+        const move = (clientX: number) => {
+          if (input === 'mouse') fireEvent.mouseMove(document, { clientX });
+          else fireEvent.touchMove(document, { touches: [{ clientX }] });
+        };
+        const end = (clientX = 200) => {
+          if (input === 'mouse') fireEvent.mouseUp(document, { clientX });
+          else fireEvent.touchEnd(document, { touches: [] });
+        };
+
+        start();
+        move(120);
+        expect(handle).toHaveAttribute('aria-valuenow', '240');
+        onColumnSizingChange.mockClear();
+        rerender(<AdvancedTable {...props} loading />);
+        move(150);
+        expect(handle).toHaveAttribute('aria-valuenow', '240');
+        rerender(<AdvancedTable {...props} loading={false} />);
+        move(180);
+        end();
+        expect(handle).toHaveAttribute('aria-valuenow', '240');
+        expect(onColumnSizingChange).not.toHaveBeenCalled();
+
+        // A fresh pointer gesture and keyboard resizing must both work after cancellation.
+        start();
+        move(130);
+        end(130);
+        expect(handle).toHaveAttribute('aria-valuenow', '270');
+        fireEvent.keyDown(handle, { key: 'ArrowRight' });
+        expect(handle).toHaveAttribute('aria-valuenow', '280');
+        expect(onColumnSizingChange).toHaveBeenLastCalledWith({ name: 280 });
+      },
+    );
+
+    it('still accepts consumer-controlled column state updates while loading', () => {
+      const props = {
+        columns: testColumns,
+        data: testData,
+        enableColumnFilter: true,
+        enableColumnPinning: true,
+        enableColumnReordering: true,
+        enableColumnResizing: true,
+        fillContainer: false,
+        loading: true,
+        onColumnFiltersChange: vi.fn(),
+        onColumnOrderChange: vi.fn(),
+        onColumnPinningChange: vi.fn(),
+        onColumnSizingChange: vi.fn(),
+      };
+      const { rerender } = render(<AdvancedTable {...props} columnFilters={[]} columnSizing={{ name: 220 }} />);
+      rerender(
+        <AdvancedTable
+          {...props}
+          columnFilters={[{ id: 'name', value: 'John' }]}
+          columnOrder={['age', 'name']}
+          columnPinning={{ right: ['name'] }}
+          columnSizing={{ name: 350 }}
+        />,
+      );
+      expect(screen.getByText('John')).toBeInTheDocument();
+      expect(screen.queryByText('Jane')).not.toBeInTheDocument();
+      expect(screen.getByRole('slider', { name: 'Resize Name column' })).toHaveAttribute('aria-valuenow', '350');
+      expect(screen.getByText('Name').closest('th')).toHaveStyle({ right: '0px', position: 'sticky' });
+      expect(screen.getAllByRole('columnheader').map(th => th.querySelector('[id$="-label"]')?.textContent)).toEqual([
+        'Age',
+        'Name',
+      ]);
+      expect(props.onColumnFiltersChange).not.toHaveBeenCalled();
+      expect(props.onColumnOrderChange).not.toHaveBeenCalled();
+      expect(props.onColumnPinningChange).not.toHaveBeenCalled();
+      expect(props.onColumnSizingChange).not.toHaveBeenCalled();
+    });
+
+    it('keeps visible resize handles inactive until loading ends', () => {
+      const props = {
+        columns: testColumns,
+        data: testData,
+        defaultColumnSizing: { name: 220 },
+        enableColumnResizing: true,
+      };
+      const { rerender } = render(<AdvancedTable {...props} loading />);
+      const handle = screen.getByRole('slider', { name: 'Resize Name column' });
+
+      expect(handle).toHaveAttribute('tabindex', '-1');
+      fireEvent.mouseDown(handle, { clientX: 100 });
+      fireEvent.mouseMove(document, { clientX: 150 });
+      fireEvent.mouseUp(document);
+      fireEvent.keyDown(handle, { key: 'ArrowRight' });
+      fireEvent.doubleClick(handle);
+      expect(handle).toHaveAttribute('aria-valuenow', '220');
+
+      rerender(<AdvancedTable {...props} loading={false} />);
+      expect(handle).toHaveAttribute('tabindex', '0');
+      fireEvent.keyDown(handle, { key: 'ArrowRight' });
+      expect(handle).toHaveAttribute('aria-valuenow', '230');
+    });
+
+    it('disables the header select-all checkbox while loading without disabling row checkboxes', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(
+        <AdvancedTable columns={testColumns} data={testData} enableRowSelection loading rowKey="name" />,
+      );
+      const selectAll = screen.getByRole('checkbox', { name: 'Select all rows in current page' });
+      expect(selectAll).toBeDisabled();
+      await user.click(selectAll);
+      screen.getAllByRole('checkbox', { name: /Select row/ }).forEach(checkbox => {
+        expect(checkbox).not.toBeDisabled();
+        expect(checkbox).not.toBeChecked();
+      });
+
+      rerender(<AdvancedTable columns={testColumns} data={testData} enableRowSelection rowKey="name" />);
+      expect(selectAll).not.toBeDisabled();
+      await user.click(selectAll);
+      screen.getAllByRole('checkbox', { name: /Select row/ }).forEach(checkbox => expect(checkbox).toBeChecked());
     });
 
     it('disables pagination controls while loading', () => {
@@ -2266,6 +4458,32 @@ describe('AdvancedTable', () => {
   describe('table layout', () => {
     const getTable = () => screen.getByRole('table');
 
+    it('rejects auto layout with pinned columns or sticky utility columns in the public props', () => {
+      type InvalidAutoLayoutProps = {
+        columns: typeof testColumns;
+        rowKey: 'name';
+        tableLayout: 'auto';
+      } & (
+        | { columnPinning: { left: ['name'] } }
+        | { columnPinning: { right: ['age'] } }
+        | { defaultColumnPinning: { left: ['name'] } }
+        | { defaultColumnPinning: { right: ['age'] } }
+        | { enableRowPinning: true }
+        | { enableRowSelection: true }
+      );
+
+      expectTypeOf<Extract<InvalidAutoLayoutProps, AdvancedTableProps<TestData>>>().toBeNever();
+      expectTypeOf<{
+        columns: typeof testColumns;
+        columnPinning: { left: []; right: [] };
+        defaultColumnPinning: { right: [] };
+        enableColumnPinning: true;
+        enableRowPinning: false;
+        enableRowSelection: false;
+        tableLayout: 'auto';
+      }>().toExtend<AdvancedTableProps<TestData>>();
+    });
+
     it('defaults to fixed layout', () => {
       render(<AdvancedTable columns={testColumns} data={testData} />);
       expect(getTable().className).toContain('table-fixed');
@@ -2273,10 +4491,76 @@ describe('AdvancedTable', () => {
     });
 
     it('renders auto layout when tableLayout is set to "auto"', () => {
-      render(<AdvancedTable columns={testColumns} data={testData} tableLayout="auto" />);
+      render(
+        <AdvancedTable
+          columnPinning={{ left: [], right: [] }}
+          columns={testColumns}
+          data={testData}
+          defaultColumnPinning={{}}
+          enableColumnPinning
+          tableLayout="auto"
+        />,
+      );
       expect(getTable().className).toContain('table-auto');
       expect(getTable().className).not.toContain('table-fixed');
+      expect(screen.queryByRole('button', { name: /column menu/ })).not.toBeInTheDocument();
     });
+
+    it('offers pin actions only in fixed layout without removing other column menu actions', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(
+        <AdvancedTable columns={testColumns} data={testData} enableColumnPinning enableGrouping tableLayout="auto" />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Name column menu' }));
+      expect(screen.getByRole('menuitem', { name: 'Group by Name' })).toBeInTheDocument();
+      expect(screen.queryByRole('menuitem', { name: 'Pin left' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('menuitem', { name: 'Pin right' })).not.toBeInTheDocument();
+      await user.keyboard('{Escape}');
+
+      rerender(
+        <AdvancedTable columns={testColumns} data={testData} enableColumnPinning enableGrouping tableLayout="fixed" />,
+      );
+      await user.click(screen.getByRole('button', { name: 'Name column menu' }));
+      expect(screen.getByRole('menuitem', { name: 'Pin right' })).toBeInTheDocument();
+      await user.click(screen.getByRole('menuitem', { name: 'Pin left' }));
+      await user.keyboard('{Escape}');
+      expect(screen.getByRole('columnheader', { name: 'Name column menu' })).toHaveStyle({ position: 'sticky' });
+
+      await user.click(screen.getByRole('button', { name: 'Name column menu' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Unpin left' }));
+      await user.keyboard('{Escape}');
+      rerender(
+        <AdvancedTable columns={testColumns} data={testData} enableColumnPinning enableGrouping tableLayout="auto" />,
+      );
+      expect(screen.getByRole('columnheader', { name: 'Name column menu' })).not.toHaveStyle({ position: 'sticky' });
+    });
+
+    it.each([{ left: ['name'] }, { right: ['age'] }])(
+      'rejects switching to auto layout while uncontrolled pinning is active: %j',
+      defaultColumnPinning => {
+        const { rerender } = render(
+          <AdvancedTable
+            columns={testColumns}
+            data={testData}
+            defaultColumnPinning={defaultColumnPinning}
+            enableColumnPinning
+          />,
+        );
+
+        // React reports intentionally thrown render errors to the console as well.
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        try {
+          expect(() =>
+            rerender(<AdvancedTable columns={testColumns} data={testData} enableColumnPinning tableLayout="auto" />),
+          ).toThrow(
+            'AdvancedTable: pinned columns require tableLayout="fixed", including row selection and row pinning.',
+          );
+        } finally {
+          consoleError.mockRestore();
+        }
+      },
+    );
   });
 
   describe('row header column', () => {
@@ -2468,6 +4752,123 @@ describe('AdvancedTable', () => {
       expect(screen.getByRole('button', { name: 'Collapse Age: 30' })).toBeInTheDocument();
     });
 
+    type HeaderIdentityData = { label: string; 'full name': string; alternate: string };
+
+    it.each<{
+      description: string;
+      columns: AdvancedTableColumn<HeaderIdentityData>[];
+      columnId: string;
+      match: string;
+      initialPinned?: string[];
+    }>([
+      {
+        description: 'a whitespace-bearing accessor key',
+        columns: [
+          { key: 'full name', title: 'Value', enableSorting: true, enableColumnFilter: true, enablePinning: true },
+        ],
+        columnId: 'full name',
+        match: 'Alpha',
+      },
+      {
+        description: 'a whitespace-bearing explicit column ID',
+        columns: [
+          {
+            id: 'display name\tvalue',
+            key: 'label',
+            title: 'Value',
+            enableSorting: true,
+            enableColumnFilter: true,
+            enablePinning: true,
+          },
+        ],
+        columnId: 'display name\tvalue',
+        match: 'Alpha',
+      },
+      ...(['center', 'left'] as const).map(region => ({
+        description: `a ${region} group header colliding with a unique public column ID`,
+        columns: [
+          { key: 'g', title: 'Group', columns: [{ key: 'label', title: 'Label', enablePinning: true }] },
+          {
+            id: `${region}_1_g_label`,
+            key: 'alternate',
+            title: 'Value',
+            enableSorting: true,
+            enableColumnFilter: true,
+            enablePinning: true,
+          },
+        ] satisfies AdvancedTableColumn<HeaderIdentityData>[],
+        columnId: `${region}_1_g_label`,
+        match: 'Bravo',
+        initialPinned: region === 'left' ? ['label'] : [],
+      })),
+    ])(
+      'keeps header and menu names associated with their own table for $description',
+      async ({ columns, columnId, match, initialPinned = [] }) => {
+        const user = userEvent.setup();
+        const data: HeaderIdentityData[] = [
+          { label: 'Zulu', 'full name': 'Zulu', alternate: 'Bravo' },
+          { label: 'Alpha', 'full name': 'Alpha', alternate: 'Zulu' },
+        ];
+        const onSortingChange = vi.fn();
+        const onColumnFiltersChange = vi.fn();
+        const onColumnPinningChange = vi.fn();
+        const props = {
+          columns,
+          data,
+          defaultColumnPinning: { left: initialPinned },
+          enableColumnFilter: true,
+          enableColumnPinning: true,
+          enablePagination: false,
+          enableSorting: true,
+          onColumnFiltersChange,
+          onColumnPinningChange,
+          onSortingChange,
+        };
+        render(
+          <>
+            <AdvancedTable {...props} caption="First table" />
+            <AdvancedTable {...props} caption="Second table" />
+          </>,
+        );
+
+        for (const table of screen.getAllByRole('table')) {
+          const scope = within(table);
+          const sort = scope.getByRole('button', { name: 'Value sort' });
+          await user.click(sort);
+          expect(sort.closest('th')).toHaveAttribute('aria-sort', 'ascending');
+          expect(onSortingChange).toHaveBeenLastCalledWith([{ id: columnId, desc: false }]);
+
+          const trigger = scope.getByRole('button', { name: 'Value column menu' });
+          await user.tab();
+          expect(trigger).toHaveFocus();
+          await user.keyboard('{Enter}');
+          const menu = await screen.findByRole('menu', { name: 'Value column menu' });
+          expect(trigger).toHaveAttribute('aria-controls', menu.id);
+          expect(screen.getByRole('textbox', { name: 'Filter' })).toHaveFocus();
+          await user.keyboard(match);
+          await user.keyboard('{Escape}');
+          expect(onColumnFiltersChange).toHaveBeenLastCalledWith([{ id: columnId, value: match }]);
+          await waitFor(() => expect(trigger).toHaveFocus());
+
+          await user.keyboard('{Enter}');
+          await user.click(await screen.findByRole('menuitem', { name: 'Pin left' }));
+          expect(onColumnPinningChange).toHaveBeenLastCalledWith({ left: [...initialPinned, columnId], right: [] });
+          expect(scope.getByRole('button', { name: 'Value sort' })).toBeInTheDocument();
+          expect(scope.getByRole('button', { name: 'Value column menu' })).toBeInTheDocument();
+        }
+
+        const ids = Array.from(document.querySelectorAll('[id]'), element => element.id);
+        expect(new Set(ids).size).toBe(ids.length);
+        for (const table of screen.getAllByRole('table')) {
+          for (const control of table.querySelectorAll('[aria-labelledby]')) {
+            for (const id of (control.getAttribute('aria-labelledby') ?? '').split(/\s+/)) {
+              expect(table.contains(document.getElementById(id))).toBe(true);
+            }
+          }
+        }
+      },
+    );
+
     describe('column menu', () => {
       it('column menu is keyboard operable (open and close)', async () => {
         const user = userEvent.setup();
@@ -2483,6 +4884,84 @@ describe('AdvancedTable', () => {
 
         await user.keyboard('{Escape}');
         expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+        await waitFor(() => expect(trigger).toHaveFocus());
+      });
+
+      it.each([
+        { description: 'literal spaces', keys: 'alpha beta', expected: 'alpha beta' },
+        { description: 'Backspace followed by a space', keys: 'alpha{Backspace} beta', expected: 'alph beta' },
+      ])('preserves $description while filtering from the keyboard', async ({ keys, expected }) => {
+        const user = userEvent.setup();
+        const onColumnFiltersChange = vi.fn();
+        const data = [
+          { name: expected, age: 25 },
+          { name: 'alphabeta', age: 30 },
+        ];
+        render(
+          <AdvancedTable
+            columns={testColumns}
+            data={data}
+            enableColumnFilter
+            onColumnFiltersChange={onColumnFiltersChange}
+          />,
+        );
+
+        const trigger = screen.getByRole('button', { name: 'Name column menu' });
+        trigger.focus();
+        await user.keyboard('{Enter}');
+        const input = screen.getByRole('textbox', { name: 'Filter' });
+        await user.keyboard(keys);
+        expect(input).toHaveValue(expected);
+        expect(input).toHaveFocus();
+
+        await user.keyboard('{Escape}');
+        expect(onColumnFiltersChange).toHaveBeenLastCalledWith([{ id: 'name', value: expected }]);
+        expect(screen.getByRole('cell', { name: expected })).toBeInTheDocument();
+        expect(screen.queryByRole('cell', { name: 'alphabeta' })).not.toBeInTheDocument();
+        await waitFor(() => expect(trigger).toHaveFocus());
+      });
+
+      it('separates filter typing and caret editing from pin-action keyboard navigation', async () => {
+        const user = userEvent.setup();
+        render(
+          <AdvancedTable
+            columns={testColumns}
+            data={[{ name: 'Peter', age: 25 }]}
+            enableColumnFilter
+            enableColumnPinning
+          />,
+        );
+
+        const trigger = screen.getByRole('button', { name: 'Name column menu' });
+        trigger.focus();
+        await user.keyboard('{Enter}');
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Filter' });
+        await user.keyboard('Peter');
+        expect(input).toHaveValue('Peter');
+        expect(input).toHaveFocus();
+
+        await user.keyboard('{Home}');
+        expect(input.selectionStart).toBe(0);
+        await user.keyboard('{ArrowRight}');
+        expect(input.selectionStart).toBe(1);
+        await user.keyboard('{ArrowLeft}');
+        expect(input.selectionStart).toBe(0);
+        await user.keyboard('{End}');
+        expect(input.selectionStart).toBe(5);
+        expect(input).toHaveFocus();
+
+        await user.keyboard('{ArrowDown}');
+        expect(screen.getByRole('menuitem', { name: 'Pin left' })).toHaveFocus();
+        await user.keyboard('{End}');
+        expect(screen.getByRole('menuitem', { name: 'Pin right' })).toHaveFocus();
+        await user.keyboard('pin l');
+        expect(screen.getByRole('menuitem', { name: 'Pin left' })).toHaveFocus();
+        await user.keyboard('{ArrowUp}');
+        expect(input).toHaveFocus();
+        expect(input).toHaveValue('Peter');
+
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
         await waitFor(() => expect(trigger).toHaveFocus());
       });
 
@@ -2620,6 +5099,46 @@ describe('AdvancedTable', () => {
   });
 
   describe('types and public API', () => {
+    it('requires defined columns while preserving optional row fields', () => {
+      type OptionalRow = { name: string; note?: string };
+      expectTypeOf<Extract<AdvancedTableColumn<OptionalRow>, undefined>>().toBeNever();
+
+      const columns: AdvancedTableColumn<OptionalRow>[] = [
+        { key: 'name', title: 'Name' },
+        {
+          key: 'note',
+          title: 'Note',
+          render: (value, row) => {
+            expectTypeOf(value).toEqualTypeOf<string | undefined>();
+            expectTypeOf(row).toEqualTypeOf<OptionalRow>();
+            return value?.toUpperCase() ?? 'Not provided';
+          },
+        },
+      ];
+      render(
+        <AdvancedTable<OptionalRow>
+          columns={columns}
+          data={[{ name: 'Item A', note: 'Present' }, { name: 'Item B' }, { name: 'Item C', note: undefined }]}
+          enablePagination={false}
+        />,
+      );
+
+      expect(
+        screen
+          .getAllByRole('row')
+          .slice(1)
+          .map(row =>
+            within(row)
+              .getAllByRole('cell')
+              .map(cell => cell.textContent),
+          ),
+      ).toEqual([
+        ['Item A', 'PRESENT'],
+        ['Item B', 'Not provided'],
+        ['Item C', 'Not provided'],
+      ]);
+    });
+
     it('rejects a column key that is not part of the row type', () => {
       // @ts-expect-error 'nope' is not a key of TestData
       const badColumn: AdvancedTableColumn<TestData> = { key: 'nope', title: 'Nope' };

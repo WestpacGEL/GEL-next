@@ -31,13 +31,16 @@ export function AdvancedTableResizeHandle<T>({ header }: AdvancedTableResizeHand
 
   // Announces a mouse/touch drag's end, keyboard announcement is in separate `handleKeyDown()`
   const wasResizingRef = useRef(false);
+  const interruptedRef = useRef(false);
   const isResizingColumn = table.getState().columnSizingInfo.isResizingColumn === column.id;
   useEffect(() => {
+    if (loading && isResizingColumn) interruptedRef.current = true;
     if (wasResizingRef.current && !isResizingColumn) {
-      onResizeAnnouncement?.(`${columnName} resized to ${column.getSize()}px.`);
+      if (!interruptedRef.current) onResizeAnnouncement?.(`${columnName} resized to ${column.getSize()}px.`);
+      interruptedRef.current = false;
     }
     wasResizingRef.current = isResizingColumn;
-  }, [isResizingColumn, columnName, column, onResizeAnnouncement]);
+  }, [isResizingColumn, loading, columnName, column, onResizeAnnouncement]);
 
   const resetSize = () => {
     column.resetSize();

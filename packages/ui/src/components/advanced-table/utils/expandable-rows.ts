@@ -1,10 +1,20 @@
+import { Row } from '@tanstack/react-table';
+
 type RowWithSubRows<T> = T & { subRows?: RowWithSubRows<T>[] };
 
-/** Returns whether any row in `data` could ever expand using the table data. */
+/** Retained pinned core rows need the same group-adjusted depth as displayed rows. */
+export function getEffectiveRowDepth<T>(row: Row<T>, groupingDepth: number): number {
+  return row.getIsPinned()
+    ? row.getParentRows().filter(parent => !parent.getIsGrouped()).length + groupingDepth
+    : row.depth;
+}
+
+/** Returns whether any data row can expand, starting beneath the active group levels. */
 export function hasExpandableRows<T>(
   data: T[],
   getRowCanExpand: ((row: T, info: { depth: number }) => boolean) | undefined,
   hasDetailPanel: boolean,
+  groupingDepth: number,
 ): boolean {
   if (!getRowCanExpand && hasDetailPanel) return data.length > 0;
 
@@ -14,5 +24,5 @@ export function hasExpandableRows<T>(
       return row.subRows ? check(row.subRows, depth + 1) : false;
     });
 
-  return check(data as RowWithSubRows<T>[], 0);
+  return check(data as RowWithSubRows<T>[], groupingDepth);
 }

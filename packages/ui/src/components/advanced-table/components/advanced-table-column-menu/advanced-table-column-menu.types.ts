@@ -4,4 +4,6 @@ import { Header } from '@tanstack/react-table';
 export type AdvancedTableColumnMenuProps<T> = {
   /** The internal TanStack header for this column. */
   header: Header<T, unknown>;
+  /** The owning header's unique DOM label, used to name the menu trigger. */
+  labelId: string;
 };

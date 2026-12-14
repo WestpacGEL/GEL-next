@@ -1,8 +1,10 @@
 import { type Meta, StoryFn, type StoryObj } from '@storybook/react-vite';
 import { useMemo, useState } from 'react';
 
+import { Button } from '../button/index.js';
+
 import { AdvancedTable } from './advanced-table.component.js';
-import { type AdvancedTableColumnFiltersState } from './advanced-table.types.js';
+import { type AdvancedTableColumn, type AdvancedTableColumnFiltersState } from './advanced-table.types.js';
 import { type AdvancedPerson, makePersonData, personColumns } from './story-utils/index.js';
 
 const data = makePersonData(25);
@@ -73,4 +75,67 @@ export const Controlled: Story = {
       </>
     );
   },
+};
+
+const scalarFilteringData = [
+  { name: 'Item A', score: 2, enabled: true },
+  { name: 'Item B', score: 25, enabled: false },
+  { name: 'Item C', score: 30, enabled: true },
+  { name: 'Item D', score: 40, enabled: false },
+];
+
+const scalarFilteringColumns: AdvancedTableColumn<(typeof scalarFilteringData)[number]>[] = [
+  { key: 'name', title: 'Name', enableColumnFilter: true },
+  { key: 'score', title: 'Score', enableColumnFilter: true },
+  { key: 'enabled', title: 'Enabled', enableColumnFilter: true, render: value => String(value) },
+];
+
+function NumericBooleanFilteringExample() {
+  const [columnFilters, setColumnFilters] = useState<AdvancedTableColumnFiltersState>([]);
+
+  return (
+    <div className="max-w-[800px] space-y-4">
+      <ul className="list-disc space-y-2 pl-4 typography-body-9">
+        <li>Score “30” should match Item C (30), but currently matches Item A (2).</li>
+        <li>
+          Enabled “true” should match Items A and C; “false” should match Items B and D. Neither currently matches.
+        </li>
+      </ul>
+      <p className="typography-body-9">
+        Each button replaces the active filter. You can also type these values in the column menus; Name filtering works
+        as a comparison. Boolean values are rendered as text without changing the underlying data type.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => setColumnFilters([{ id: 'score', value: '30' }])}>Score: 30</Button>
+        <Button onClick={() => setColumnFilters([{ id: 'enabled', value: 'true' }])}>Enabled: true</Button>
+        <Button onClick={() => setColumnFilters([{ id: 'enabled', value: 'false' }])}>Enabled: false</Button>
+        <Button look="faint" onClick={() => setColumnFilters([])}>
+          Clear filters
+        </Button>
+      </div>
+      <p className="typography-body-9">
+        Active filters: {columnFilters.map(filter => `${filter.id}="${filter.value}"`).join(', ') || 'none'}
+      </p>
+      <AdvancedTable
+        caption="Column filtering"
+        columnFilters={columnFilters}
+        columns={scalarFilteringColumns}
+        data={scalarFilteringData}
+        enableColumnFilter
+        enablePagination={false}
+        onColumnFiltersChange={setColumnFilters}
+        showCaption
+      />
+    </div>
+  );
+}
+
+/**
+ * > Temporary reproduction: text filter values do not match TanStack's automatic numeric/boolean filter contracts.
+ * > Score “30” is treated as range 0–3, while “true” and “false” are compared strictly against booleans.
+ * > Use the preset buttons or column menus. Clear filters to inspect all four source rows.
+ */
+export const TemporaryNumericBooleanFiltering: Story = {
+  name: 'Temporary: Numeric/Boolean Column Filtering',
+  render: () => <NumericBooleanFilteringExample />,
 };

@@ -25,6 +25,8 @@ export type AdvancedTableContextValue<T> = {
   background?: 'transparent' | 'striped' | 'filled';
   /** Draws additional borders around the table and between columns. */
   bordered?: boolean;
+  /** Suppresses an in-flight drag invalidated by loading, until a fresh drag starts. */
+  columnDragInterrupted?: boolean;
   /** Empty-state configuration rendered when there are no rows. */
   emptyState?: AdvancedTableEmptyStateProps;
   /**
@@ -61,6 +63,8 @@ export type AdvancedTableContextValue<T> = {
   table: Table<T>;
   /** Resolved table id; also prefixes generated element ids. */
   tableId: string;
+  /** Layout mode; auto-layout truncated content needs an explicit width constraint. */
+  tableLayout: 'fixed' | 'auto';
 };
 
 // The provider is typed to `unknown`; `useAdvancedTableContext<T>()` casts back to

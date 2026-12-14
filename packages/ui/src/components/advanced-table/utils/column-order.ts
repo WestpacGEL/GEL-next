@@ -101,7 +101,11 @@ export function getColumnDisplayName<T>(table: Table<T>, columnId: string): stri
  * both dnd-kit's own live region and the table's own (so tests, and assistive
  * tech relying on either, both see the same text).
  */
-export function buildReorderAnnouncements<T>(table: Table<T>, announce: (text: string) => void): Announcements {
+export function buildReorderAnnouncements<T>(
+  table: Table<T>,
+  announce: (text: string) => void,
+  interrupted = false,
+): Announcements {
   return {
     onDragStart({ active }) {
       const message = `Picked up ${getColumnDisplayName(table, String(active.id))}. Use the arrow keys to move, space bar to place column.`;
@@ -111,13 +115,14 @@ export function buildReorderAnnouncements<T>(table: Table<T>, announce: (text: s
     onDragOver({ active, over }) {
       // dnd-kit fires an onDragOver for the item's own starting position at drag
       // start, skip it so the pick-up announcement isn't immediately overwritten.
-      if (!over || over.id === active.id) return undefined;
+      if (interrupted || !over || over.id === active.id) return undefined;
       const name = getColumnDisplayName(table, String(active.id));
       const message = `${name} was moved. It is now placed next to ${getColumnDisplayName(table, String(over.id))}.`;
       announce(message);
       return message;
     },
     onDragEnd({ active, over }) {
+      if (interrupted) return undefined;
       const name = getColumnDisplayName(table, String(active.id));
       const message = over ? `${name} dropped.` : `${name} dropped. No changes were made.`;
       announce(message);

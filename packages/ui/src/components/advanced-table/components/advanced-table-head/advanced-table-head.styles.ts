@@ -5,6 +5,7 @@ export const styles = tv({
     dragHandle: 'inline-flex min-h-4 cursor-move items-center rounded-sm focus-visible:focus-outline',
     headerContent: 'flex flex-row items-center gap-1',
     headerRow: '',
+    tableHead: 'relative z-2',
     sortButton:
       'inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm focus-visible:focus-outline',
     // `relative` anchors the resize handle's `absolute right-0` to the cell's own border, not the padded content box.
@@ -20,7 +21,7 @@ export const styles = tv({
       true: { th: 'border-r border-border-muted-soft last:border-r-0' },
     },
     isDragging: {
-      true: { th: 'opacity-80' },
+      true: { th: 'z-3 opacity-80' },
     },
     // A sticky cell needs an opaque background so non-pinned columns scrolling underneath don't show through.
     isPinned: {

@@ -15,6 +15,14 @@ type AdvancedTableLeafColumnCommon<T, K extends keyof T> = {
    */
   align?: 'left' | 'center' | 'right';
   /**
+   * Stable column identity, separate from the row accessor `key`. Required when
+   * multiple columns read the same field. Must be non-empty and unique across
+   * all leaf IDs and group keys; `select-column` and `pin-column` are reserved.
+   * Column state and callbacks use this ID, not the accessor key.
+   * @default String(key)
+   */
+  id?: string;
+  /**
    * Opts this column into filtering. Only takes effect when the table also has
    * `enableColumnFilter`: set to `true` to add this column's filter menu.
    */
@@ -54,7 +62,9 @@ type AdvancedTableLeafColumnCommon<T, K extends keyof T> = {
    * unbreakable token (e.g. a long URL) rather than overflowing the column.
    *
    * `'truncate'` clips the default (non-`render`) cell content to a single
-   * ellipsised line instead.
+   * ellipsised line instead. In auto layout, its content-width limit follows
+   * the current column size, excluding cell padding and borders; headings or
+   * other content can still make the column itself wider.
    *
    * `'none'` removes any overflow stylings. Useful for custom render content.
    * @default 'wrap'
@@ -67,7 +77,8 @@ type AdvancedTableLeafColumnCommon<T, K extends keyof T> = {
 };
 
 export type AdvancedTableLeafColumn<T> = {
-  [K in keyof T]: AdvancedTableLeafColumnCommon<T, K> & {
+  // Row fields may be optional, but column definitions must not be undefined.
+  [K in keyof T]-?: AdvancedTableLeafColumnCommon<T, K> & {
     /** Minimum width in pixels, including for percentage widths. @default 40 */
     minWidth?: number;
     /**
@@ -90,7 +101,7 @@ export type AdvancedTableLeafColumn<T> = {
 export type AdvancedTableGroupColumn<T> = {
   /** Child columns rendered beneath this group heading. */
   columns: AdvancedTableColumn<T>[];
-  /** Identifier for the group header (not a row accessor). */
+  /** Non-empty group ID (not an accessor), unique across all groups and leaf IDs. Utility IDs are reserved. */
   key: string;
   /** Visible group heading. */
   title: string;
@@ -107,14 +118,18 @@ export type AdvancedTableColumn<T> = AdvancedTableLeafColumn<T> | AdvancedTableG
  * row selection is enabled.
  *
  * The resolved id must be unique per row — the table does not validate this (user responsibility).
+ * Selection and expansion IDs escape `%`, `.` and `:` in each key as `%25`,
+ * `%2E` and `%3A`, then join ancestor keys with dots. For example, root key
+ * `p.c` becomes `p%2Ec`, distinct from child `c` under parent `p` (`p.c`).
+ * Pinned-row IDs remain raw top-level keys rather than escaped paths.
  */
 export type AdvancedTableRowKey<T> = keyof T | ((row: T) => string);
 
-/** A single column sort: the sorted column's `key` and its direction. */
+/** A single column sort: the resolved column ID and its direction. */
 export type AdvancedTableColumnSort = {
   /** `true` for descending, `false` for ascending. */
   desc: boolean;
-  /** The sorted column's `key`. */
+  /** The sorted column's `id`, falling back to `String(key)`. */
   id: string;
 };
 
@@ -133,7 +148,7 @@ export type AdvancedTablePaginationState = {
 
 /** A single column's filter value, set via its column menu's filter input. */
 export type AdvancedTableColumnFilter = {
-  /** The filtered column's `key`. */
+  /** The filtered column's `id`, falling back to `String(key)`. */
   id: string;
   /** The filter text. */
   value: string;
@@ -142,7 +157,7 @@ export type AdvancedTableColumnFilter = {
 /**The table's column-filter state: an ordered list of per-column filters. */
 export type AdvancedTableColumnFiltersState = AdvancedTableColumnFilter[];
 
-/**The table's column-pinning state: the ids of columns pinned to each edge. */
+/** The table's column-pinning state: resolved column IDs (`id ?? String(key)`) pinned to each edge. */
 export type AdvancedTableColumnPinningState = {
   /** Ids of columns pinned to the left edge, in display order. */
   left?: string[];
@@ -151,20 +166,20 @@ export type AdvancedTableColumnPinningState = {
 };
 
 /**
- * The table's grouping state: an ordered list of grouped column ids. Only ever
+ * The table's grouping state: an ordered list of resolved column IDs (`id ?? String(key)`). Only ever
  * holds 0 or 1 entries, currently supporting single grouping.
  */
 export type AdvancedTableGroupingState = string[];
 
 /**
  * The table's column-sizing state: current widths in pixels, keyed by leaf
- * column id. Only columns a user has actually resized need an entry — any
+ * column ID (`id ?? String(key)`). Only columns a user has actually resized need an entry — any
  * column missing from the map renders at its configured `width` or by TanStack table.
  */
 export type AdvancedTableColumnSizingState = Record<string, number>;
 
 /**
- * The table's column-order state: every non-reserved leaf column's `key`, in
+ * The table's column-order state: every non-reserved leaf column's resolved ID (`id ?? String(key)`), in
  * display order. Excludes selection/pin columns.
  */
 export type AdvancedTableColumnOrderState = string[];
@@ -172,11 +187,13 @@ export type AdvancedTableColumnOrderState = string[];
 /**
  * The table's expansion state: ids of currently-expanded rows, or the literal
  * `true` sentinel meaning every row starts expanded.
+ * Data rows use the escaped paths described by {@link AdvancedTableRowKey};
+ * generated group IDs retain TanStack's `columnId:value` format.
  */
 export type AdvancedTableExpandedState = string[] | true;
 
 /**
- * The table's row-pinning state: ids (derived from `rowKey`) of top-level rows
+ * The table's row-pinning state: raw keys (derived from `rowKey`) of top-level rows
  * currently pinned to the top of the table. Only ever holds top-level ids —
  * pinning a row pins (design choice) its sub-rows are pinned too but not stored
  * Top pinning only: there is no bottom-pinning concept in this table.
@@ -273,7 +290,8 @@ type AdvancedTableBaseProps<T> = {
   /**
    * Enables pin left / pin right / unpin actions in non-reserved column menus.
    * A column must opt in with its own `enablePinning: true` — this flag alone
-   * does not make any column pinnable.
+   * does not make any column pinnable. Pin actions are unavailable with
+   * `tableLayout="auto"`.
    * @default false
    */
   enableColumnPinning?: boolean;
@@ -330,8 +348,9 @@ type AdvancedTableBaseProps<T> = {
   id?: string;
   /**
    * Shows a loading treatment: a centered indicator replacing the rows when
-   * there's no data yet, or a dimmed overlay across the whole table when rows
-   * are already present. Table-level controls are disabled while `true`.
+   * there's no data yet, or a dimmed overlay across the body when rows are
+   * already present. Headings remain visible; table-level controls are disabled
+   * while `true`.
    * @default false
    */
   loading?: boolean;
@@ -404,12 +423,24 @@ type AdvancedTableBaseProps<T> = {
   sorting?: AdvancedTableSortingState;
   /**
    * `'fixed'` (the default) gives every column an enforced, exact width via `table-layout: fixed` and
-   *  a `<colgroup>` — required for column pinning. `'auto'` letting the browser expand a column past its
-   * configured width for content that can't shrink.
+   * a `<colgroup>`. `'auto'` lets the browser expand a column past its configured width for content
+   * that can't shrink. Pinned columns require fixed layout, including the sticky utility columns
+   * created by `enableRowSelection` and `enableRowPinning`.
    * @default 'fixed'
    */
   tableLayout?: 'fixed' | 'auto';
 };
+
+/** Auto layout cannot provide the exact column widths required for sticky offsets. */
+type AdvancedTableLayoutProps =
+  | { tableLayout?: 'fixed' }
+  | {
+      columnPinning?: { left?: never[]; right?: never[] };
+      defaultColumnPinning?: { left?: never[]; right?: never[] };
+      enableRowPinning?: false;
+      enableRowSelection?: false;
+      tableLayout?: 'auto';
+    };
 
 /**
  * No reserved-column feature is enabled: `rowKey` stays optional since there is
@@ -448,7 +479,7 @@ type AdvancedTableRowIdentityProps<T> = AdvancedTableBaseProps<T> & {
   defaultExpanded?: AdvancedTableExpandedState;
   /** Initial pinned row ids when the table manages its own pinning (uncontrolled). */
   defaultPinnedRows?: AdvancedTablePinnedRowsState;
-  /** Initial selected row ids when the table manages its own selection (uncontrolled). */
+  /** Initial selected row paths (see {@link AdvancedTableRowKey}) for uncontrolled selection. */
   defaultSelectedRows?: string[];
   /**
    * Renders a pin toggle in the reserved leading column, letting a user lift a
@@ -500,9 +531,13 @@ type AdvancedTableRowIdentityProps<T> = AdvancedTableBaseProps<T> & {
   /** Row-identity accessor, required once `enableRowSelection` is set. */
   rowKey: AdvancedTableRowKey<T>;
   /**
-   * Currently selected rows, as stable ids derived from `rowKey` (controlled).
+   * Currently selected rows, as escaped paths derived from `rowKey` (controlled).
+   * See {@link AdvancedTableRowKey} for the path format, including top-level keys.
    * Pair with `onSelectionChange` to own selection. Use `defaultSelectedRows`
    * instead for uncontrolled usage.
+   * With `manualPagination` or `manualFiltering`, IDs absent from the current
+   * response are retained. Use controlled selection to clear them when records
+   * are deleted on the server or the dataset changes.
    */
   selectedRows?: string[];
 };
@@ -532,4 +567,5 @@ type AdvancedTableCaptionProps =
     };
 
 export type AdvancedTableProps<T> = (AdvancedTableNoRowIdentityProps<T> | AdvancedTableRowIdentityProps<T>) &
-  AdvancedTableCaptionProps;
+  AdvancedTableCaptionProps &
+  AdvancedTableLayoutProps;

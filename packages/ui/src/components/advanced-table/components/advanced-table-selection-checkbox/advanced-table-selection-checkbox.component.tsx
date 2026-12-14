@@ -1,10 +1,12 @@
-import { Row, RowSelectionState } from '@tanstack/react-table';
-import { useMemo, useRef } from 'react';
+import { Row, RowSelectionState, Table } from '@tanstack/react-table';
+import { useRef } from 'react';
 import { mergeProps, useCheckbox, useFocusRing } from 'react-aria';
 import { useToggleState } from 'react-stately';
 
 import { RemoveIcon, TickIcon } from '../../../icon/index.js';
 import { VisuallyHidden } from '../../../visually-hidden/index.js';
+import { useAdvancedTableContext } from '../../advanced-table.context.js';
+import { getVisiblePinnedRows } from '../../utils/index.js';
 
 import { styles as checkboxStyles } from './advanced-table-selection-checkbox.styles.js';
 import {
@@ -14,16 +16,23 @@ import {
 
 type BaseCheckboxProps = {
   'aria-label': string;
+  isDisabled?: boolean;
   isIndeterminate?: boolean;
   isSelected: boolean;
   onChange: (isSelected: boolean) => void;
 };
 
 /** TODO: determine if we should extract the Checkbox component from the existing GEL component */
-function BaseCheckbox({ 'aria-label': ariaLabel, isIndeterminate, isSelected, onChange }: BaseCheckboxProps) {
-  const state = useToggleState({ isSelected, onChange });
+function BaseCheckbox({
+  'aria-label': ariaLabel,
+  isDisabled,
+  isIndeterminate,
+  isSelected,
+  onChange,
+}: BaseCheckboxProps) {
+  const state = useToggleState({ isDisabled, isSelected, onChange });
   const ref = useRef(null);
-  const { inputProps } = useCheckbox({ 'aria-label': ariaLabel, isIndeterminate }, state, ref);
+  const { inputProps } = useCheckbox({ 'aria-label': ariaLabel, isDisabled, isIndeterminate }, state, ref);
   const { isFocusVisible, focusProps } = useFocusRing();
   const styles = checkboxStyles({ isFocusVisible });
 
@@ -40,6 +49,11 @@ function BaseCheckbox({ 'aria-label': ariaLabel, isIndeterminate, isSelected, on
       </span>
     </label>
   );
+}
+
+/** Pinned data rows retain their complete subtree, not the filtered parent's pruned children. */
+function getSelectionRow<T>(row: Row<T>, table: Table<T>): Row<T> {
+  return row.getIsPinned() && !row.getIsGrouped() ? table.getCoreRowModel().rowsById[row.id] : row;
 }
 
 /**
@@ -62,9 +76,14 @@ export function AdvancedTableRowCheckbox<T>({ row, table }: AdvancedTableRowChec
   // filtered out of the row model entirely.
   const visibleIndex = table.getPrePaginationRowModel().flatRows.indexOf(row);
   const displayIndex = visibleIndex === -1 ? row.index : visibleIndex;
-  const hasCollapsedChildren = row.subRows.length > 0 && !row.getIsExpanded();
+  const selectionRow = getSelectionRow(row, table);
+  const hasCollapsedChildren = selectionRow.subRows.length > 0 && !row.getIsExpanded();
 
-  const isIndeterminate = row.getIsSomeSelected();
+  const allChildrenSelected = selectionRow.getIsAllSubRowsSelected();
+  // A parent selected while filtering may gain unselected children when the filter is cleared.
+  const isIndeterminate =
+    selectionRow.getIsSomeSelected() ||
+    (selectionRow.subRows.length > 0 && selectionRow.getIsSelected() && !allChildrenSelected);
 
   return (
     <BaseCheckbox
@@ -73,11 +92,11 @@ export function AdvancedTableRowCheckbox<T>({ row, table }: AdvancedTableRowChec
       // A parent whose children are all individually selected shows as checked too — but never alongside indeterminate
       // A stale own-id selection bit must not leak through, or clicking a row that's showing as
       // indeterminate would toggle to deselecting everything instead of selecting the rest.
-      isSelected={!isIndeterminate && (row.getIsSelected() || row.getIsAllSubRowsSelected())}
+      isSelected={!isIndeterminate && (selectionRow.getIsSelected() || allChildrenSelected)}
       onChange={value =>
         table.setRowSelection(old => {
           const next = { ...old };
-          applySelectionRecursively(row, value, next);
+          applySelectionRecursively(selectionRow, value, next);
           return next;
         })
       }
@@ -91,37 +110,28 @@ export function AdvancedTableRowCheckbox<T>({ row, table }: AdvancedTableRowChec
 
 /** Header "select-all in current page" checkbox rendered in the reserved select column. */
 export function AdvancedTableSelectAllCheckbox<T>({ table }: AdvancedTableSelectAllCheckboxProps<T>) {
-  const { columnFilters, expanded, pagination, rowSelection } = table.getState();
-
-  const { isIndeterminate, isSelected, visibleRowIds } = useMemo(() => {
-    const visibleRows = table.getRowModel().flatRows.filter(row => row.getCanSelect());
-    // Match the per-row checkbox's definition of "selected" (below) so a parent whose children are
-    // all individually selected doesn't make this read as indeterminate/unchecked while every row
-    // on the page shows as checked.
-    const isPageAllSelected =
-      visibleRows.length > 0 && visibleRows.every(row => row.getIsSelected() || row.getIsAllSubRowsSelected());
-    // Whether rows are selected outside this page/filter — used to show indeterminate state.
-    const hasSelectionElsewhere = table.getIsSomeRowsSelected() || table.getIsAllRowsSelected();
-
-    return {
-      isIndeterminate: !isPageAllSelected && hasSelectionElsewhere,
-      isSelected: isPageAllSelected,
-      visibleRowIds: visibleRows.map(row => row.id),
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- table's own reference is stable.
-  }, [table, columnFilters, expanded, pagination, rowSelection]);
+  const { loading } = useAdvancedTableContext<T>();
+  // Pinned rows are rendered independently of pagination and may belong to another page.
+  const visibleRows = [...table.getRowModel().flatRows, ...getVisiblePinnedRows(table)]
+    .map(row => getSelectionRow(row, table))
+    .filter(row => row.getCanSelect());
+  // Match the per-row checkbox so parents with all children selected also count as selected.
+  const isSelected =
+    visibleRows.length > 0 &&
+    visibleRows.every(row => (row.subRows.length ? row.getIsAllSubRowsSelected() : row.getIsSelected()));
+  // Selection can span server pages, so its size need not be smaller than the loaded row count.
+  const hasSelectionElsewhere = Object.values(table.getState().rowSelection).some(Boolean);
 
   return (
     <BaseCheckbox
       aria-label="Select all rows in current page"
-      isIndeterminate={isIndeterminate}
+      isDisabled={loading}
+      isIndeterminate={!isSelected && hasSelectionElsewhere}
       isSelected={isSelected}
       onChange={value =>
         table.setRowSelection(old => {
           const next = { ...old };
-          visibleRowIds.forEach(id => {
-            next[id] = value;
-          });
+          visibleRows.forEach(row => applySelectionRecursively(row, value, next));
           return next;
         })
       }

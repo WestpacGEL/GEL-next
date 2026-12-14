@@ -19,7 +19,7 @@ export function getExpandButtonA11yProps<T>(tableId: string, row: Row<T>, value:
   let controls: string | undefined;
   if (isExpanded) {
     if (hasDetailPanel) {
-      controls = `${tableId}-detail-panel-${row.id}`;
+      controls = `${tableId}-detail-panel-${encodeURIComponent(row.id)}`;
     } else {
       controls = row.subRows.map(sub => rowElementId(tableId, sub.id)).join(' ') || undefined;
     }

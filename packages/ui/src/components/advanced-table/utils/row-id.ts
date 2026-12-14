@@ -1,4 +1,4 @@
-import { ExpandedState, RowSelectionState } from '@tanstack/react-table';
+import { ExpandedState, Row, RowSelectionState, Table } from '@tanstack/react-table';
 
 import { AdvancedTableExpandedState, AdvancedTableRowKey } from '../advanced-table.types.js';
 
@@ -10,10 +10,15 @@ export function resolveRowId<T>(rowKey: AdvancedTableRowKey<T>, row: T): string 
 
 type RowWithSubRows<T> = T & { subRows?: RowWithSubRows<T>[] };
 
-/** Create rowId using the parentId prefixed to the ID. This is required or IDs will clashed with collapsed rows. */
-export function compositeRowId<T>(rowKey: AdvancedTableRowKey<T>, row: T, parentId: string | undefined): string {
-  const ownId = resolveRowId(rowKey, row);
-  return parentId ? `${parentId}.${ownId}` : ownId;
+/**
+ * Escape separators within each key before joining tree paths. Literal dots must
+ * not become ancestry, colons must not become TanStack group IDs, and literal
+ * percent escapes must remain distinct from encoded keys. Ordinary keys retain
+ * their existing IDs; selection and expansion use this same path format.
+ */
+export function compositeRowId(key: string, parentId: string | undefined): string {
+  const ownId = key.replace(/%/g, '%25').replace(/\./g, '%2E').replace(/:/g, '%3A');
+  return parentId === undefined ? ownId : `${parentId}.${ownId}`;
 }
 
 /** Returns every row ID in the data set including nested rows. */
@@ -22,7 +27,7 @@ export function collectRowIds<T>(data: T[], rowKey: AdvancedTableRowKey<T>): Set
 
   const walk = (rows: RowWithSubRows<T>[], parentId: string | undefined) => {
     for (const row of rows) {
-      const id = compositeRowId(rowKey, row, parentId);
+      const id = compositeRowId(resolveRowId(rowKey, row), parentId);
       ids.add(id);
       if (row.subRows) walk(row.subRows, id);
     }
@@ -33,40 +38,41 @@ export function collectRowIds<T>(data: T[], rowKey: AdvancedTableRowKey<T>): Set
 }
 
 /**
- * Clears a parent row's own selection id once it no longer matches every one
- * of its children being selected. TanStack's `row.toggleSelected` cascades a
- * selection change down to descendants but never back up to ancestors, so
- * clearing one child leaves a parent's own id stale.
- * TODO: Verify if this is intended behaviour.
+ * Clear stale parent selection using the checkbox's subtree: filtered children
+ * for ordinary rows, complete core children for retained pinned rows. Use roots
+ * before grouping/pagination, leaving IDs outside that scope untouched.
  */
-export function normalizeRowSelection<T>(ids: string[], data: T[], rowKey: AdvancedTableRowKey<T>): string[] {
+export function normalizeRowSelection<T>(ids: string[], table: Table<T>): string[] {
   const selected = new Set(ids);
+  const coreRowModel = table.getCoreRowModel();
 
-  const walk = (rows: RowWithSubRows<T>[], parentId: string | undefined): boolean =>
+  const walk = (rows: Row<T>[]): boolean =>
     rows.reduce((allSelected, row) => {
-      const id = compositeRowId(rowKey, row, parentId);
-      const allChildrenSelected = row.subRows?.length ? walk(row.subRows, id) : selected.has(id);
-      if (!allChildrenSelected) selected.delete(id);
+      const selectionRow = row.getIsPinned() ? coreRowModel.rowsById[row.id] : row;
+      const allChildrenSelected = selectionRow.subRows.length
+        ? walk(selectionRow.subRows)
+        : selected.has(selectionRow.id);
+      if (!allChildrenSelected) selected.delete(selectionRow.id);
       return allSelected && allChildrenSelected;
     }, true);
 
-  walk(data as RowWithSubRows<T>[], undefined);
+  walk([...table.getFilteredRowModel().rows, ...coreRowModel.rows.filter(row => row.getIsPinned())]);
   return [...selected];
 }
 
-/** Builds rowID referenced to table to avoid duplicate IDs with multiple instances */
+/** Namespace and encode the DOM id without changing the public row identity or creating ARIA IDREF separators. */
 export function rowElementId(tableId: string, rowId: string): string {
-  return `${tableId}-row-${rowId}`;
+  return `${tableId}-row-${encodeURIComponent(rowId)}`;
 }
 
 /** Converts the public `string[]` of selected row ids into the `RowSelectionState`
- * record (`Record<id, true>`) TanStack's row-selection engine expects. Ids not in
- * `validIds` (ids no longer in `data`) are dropped, so a stale id can't make the
- * select-all checkbox read as indeterminate/checked when no current row is actually selected. */
-export function idsToSelectionState(ids: string[], validIds: Set<string>): RowSelectionState {
+ * record (`Record<id, true>`) TanStack's row-selection engine expects. When the
+ * complete dataset is available, pass `validIds` to drop stale IDs. Omit it for
+ * server-provided subsets so selections outside the current response survive. */
+export function idsToSelectionState(ids: string[], validIds?: Set<string>): RowSelectionState {
   const selection: RowSelectionState = {};
   for (const id of ids) {
-    if (validIds.has(id)) selection[id] = true;
+    if (!validIds || validIds.has(id)) selection[id] = true;
   }
   return selection;
 }

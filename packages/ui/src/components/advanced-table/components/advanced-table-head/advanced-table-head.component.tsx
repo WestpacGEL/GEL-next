@@ -1,7 +1,7 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { flexRender, Header, type SortDirection } from '@tanstack/react-table';
-import { CSSProperties } from 'react';
+import { CSSProperties, useId } from 'react';
 
 import { ArrowDownIcon, ArrowUpIcon, SortIcon } from '../../../icon/index.js';
 import { VisuallyHidden } from '../../../visually-hidden/index.js';
@@ -43,30 +43,44 @@ function getColumnCapabilities<T>(
   const canGroup = canGroupColumn(column);
   const canResize = canResizeColumn(column);
   const canReorder = canReorderColumn(header, reorderInfo, enableColumnReordering);
+  const showColumnMenu = (column.getCanFilter() || canPin || canGroup || canReorder) && !isReserved;
 
-  return { isReserved, canPin, canGroup, canResize, canReorder };
+  return { isReserved, canResize, canReorder, showColumnMenu };
 }
 
 /** Renders a single header cell: the label plus (when sortable) the sort toggle. */
 function AdvancedTableHeaderCell<T>({ header }: AdvancedTableHeaderCellProps<T>) {
-  const { bordered, enableColumnPinning, enableColumnReordering, loading, padding, reorderInfo, tableId } =
-    useAdvancedTableContext<T>();
+  const {
+    bordered,
+    columnDragInterrupted,
+    enableColumnPinning,
+    enableColumnReordering,
+    loading,
+    padding,
+    reorderInfo,
+  } = useAdvancedTableContext<T>();
+  const headerId = useId();
 
   const { column } = header;
   const canSort = column.getCanSort();
   const sortDirection = column.getIsSorted();
   const ariaSort = getAriaSort(canSort, sortDirection);
 
-  const labelId = `${tableId}-${header.id}-label`;
-  const sortActionId = `${tableId}-${header.id}-sort-action`;
+  const labelId = `${headerId}-label`;
+  const sortActionId = `${headerId}-sort-action`;
 
-  const { canGroup, canPin, canReorder, canResize, isReserved } = getColumnCapabilities(
+  const { canReorder, canResize, isReserved, showColumnMenu } = getColumnCapabilities(
     header,
     reorderInfo,
     enableColumnReordering,
   );
+  // A column group can have separate headers in each pinning region. Only use
+  // this header's actual leaves, not every leaf of its parent column definition.
+  const leafHeaders = header.getLeafHeaders().filter(leaf => leaf.subHeaders.length === 0);
+  const firstColumn = leafHeaders[0].column;
+  const lastColumn = leafHeaders[leafHeaders.length - 1].column;
   // Resize handles use layer 1; pinned headers must cover handles scrolling underneath.
-  const { isPinned, pinnedEdge, style: pinningStyle } = getColumnPinningStyleInfo(column, 2);
+  const { isPinned, pinnedEdge, style: pinningStyle } = getColumnPinningStyleInfo(firstColumn, 2, lastColumn);
 
   // The reserved selection column is always structurally sticky but only gets the pinned-look styling when the pinning feature is actually enabled
   const showPinnedStyling = isPinned && (!isReserved || Boolean(enableColumnPinning));
@@ -81,24 +95,22 @@ function AdvancedTableHeaderCell<T>({ header }: AdvancedTableHeaderCellProps<T>)
 
   const { attributes, isDragging, listeners, setNodeRef, transform, transition } = useSortable({
     id: column.id,
-    disabled: !canReorder,
+    disabled: !canReorder || loading,
   });
 
   // dnd-kit computes `transition` itself, we don't use Tailwind animation classes or they will clash.
-  const dragStyle: CSSProperties = canReorder
+  const showDrag = canReorder && !loading && !columnDragInterrupted;
+  const dragStyle: CSSProperties = showDrag
     ? {
         transform: CSS.Translate.toString(transform),
         transition: getPrefersReducedMotion() ? undefined : transition,
-        zIndex: isDragging ? 3 : pinningStyle.zIndex,
       }
     : {};
-
-  const showColumnMenu = (column.getCanFilter() || canPin || canGroup || canReorder) && !isReserved;
 
   return (
     <th
       aria-sort={header.isPlaceholder ? undefined : ariaSort}
-      className={styles.th({ isDragging: canReorder && isDragging })}
+      className={styles.th({ isDragging: showDrag && isDragging })}
       colSpan={header.colSpan}
       ref={canReorder ? setNodeRef : undefined}
       scope="col"
@@ -133,7 +145,7 @@ function AdvancedTableHeaderCell<T>({ header }: AdvancedTableHeaderCellProps<T>)
               </VisuallyHidden>
             </button>
           )}
-          {showColumnMenu && <AdvancedTableColumnMenu header={header} />}
+          {showColumnMenu && <AdvancedTableColumnMenu header={header} labelId={labelId} />}
           {canResize && !header.isPlaceholder && <AdvancedTableResizeHandle header={header} />}
         </div>
       )}
@@ -144,14 +156,17 @@ function AdvancedTableHeaderCell<T>({ header }: AdvancedTableHeaderCellProps<T>)
 export function AdvancedTableHead<T>() {
   const { table } = useAdvancedTableContext<T>();
   const styles = advancedTableHeadStyles();
+  const regions = [table.getLeftHeaderGroups(), table.getCenterHeaderGroups(), table.getRightHeaderGroups()];
 
   return (
-    <thead>
-      {table.getHeaderGroups().map(headerGroup => (
+    <thead className={styles.tableHead()}>
+      {table.getHeaderGroups().map((headerGroup, depth) => (
         <tr className={styles.headerRow()} key={headerGroup.id}>
-          {headerGroup.headers.map(header => (
-            <AdvancedTableHeaderCell header={header} key={header.id} />
-          ))}
+          {regions
+            .flatMap(groups => groups[depth].headers)
+            .map(header => (
+              <AdvancedTableHeaderCell header={header} key={header.id} />
+            ))}
         </tr>
       ))}
     </thead>

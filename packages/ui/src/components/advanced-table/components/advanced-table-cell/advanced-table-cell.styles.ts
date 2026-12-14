@@ -3,7 +3,7 @@ import { tv } from 'tailwind-variants';
 export const styles = tv({
   slots: {
     cellContent: 'flex flex-row items-center gap-1',
-    cellText: '',
+    cellText: 'min-w-0',
     td: 'border-b border-border-muted-soft typography-body-9 font-normal outline-offset-[-1px] focus:outline-border-focus',
   },
   variants: {
@@ -22,12 +22,13 @@ export const styles = tv({
     },
     overflow: {
       none: {},
-      truncate: { cellText: 'min-w-0 truncate' },
-      wrap: { cellText: 'min-w-0 break-words' },
+      truncate: { cellText: 'truncate' },
+      wrap: { cellText: 'break-words' },
     },
     padding: {
-      default: { td: 'p-2' },
-      large: { td: 'p-3' },
+      // Total inline padding, deducted from the auto-layout content-width limit.
+      default: { td: 'p-2', cellText: '[--advanced-table-cell-padding:--spacing(4)]' },
+      large: { td: 'p-3', cellText: '[--advanced-table-cell-padding:--spacing(6)]' },
     },
     pinnedEdge: {
       left: { td: 'shadow-md' },

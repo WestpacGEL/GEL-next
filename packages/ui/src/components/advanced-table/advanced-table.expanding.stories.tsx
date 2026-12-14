@@ -2,11 +2,37 @@ import { type Meta, StoryFn, type StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 
 import { AdvancedTable } from './advanced-table.component.js';
-import { type AdvancedTableExpandedState } from './advanced-table.types.js';
+import { type AdvancedTableColumn, type AdvancedTableExpandedState } from './advanced-table.types.js';
 import { type AdvancedPerson, makePersonData, personColumns } from './story-utils/index.js';
 
 const treeData = makePersonData(20, 2);
 const controlledTreeData = makePersonData(20, 4, 2);
+
+type ExpansionConflictRow = {
+  id: string;
+  label: string;
+  notes: string;
+  subRows?: ExpansionConflictRow[];
+};
+
+const expansionConflictColumns: AdvancedTableColumn<ExpansionConflictRow>[] = [
+  { key: 'label', title: 'Row', width: 320 },
+  { key: 'notes', title: 'Configuration', width: 440 },
+];
+
+const expansionConflictData: ExpansionConflictRow[] = [
+  {
+    id: 'parent',
+    label: 'Parent with children',
+    notes: 'Non-empty subRows and the same detail-panel renderer as every other row.',
+    subRows: [{ id: 'child', label: 'Child row', notes: 'A nested leaf; expand it to see its own detail panel.' }],
+  },
+  {
+    id: 'standalone',
+    label: 'Standalone leaf',
+    notes: 'No subRows; its detail panel renders normally as a comparison.',
+  },
+];
 
 const meta: Meta<typeof AdvancedTable> = {
   title: 'Components/Advanced Table/Expanding',
@@ -48,6 +74,38 @@ export const WithDetailPanel: Story = {
       />
     );
   },
+};
+
+/**
+ * > Temporary review fixture: `renderDetailPanel` and non-empty `subRows` on the same parent row.
+ * > Both top-level rows start expanded. The parent shows its child instead of its detail panel;
+ * > the standalone leaf shows its detail panel using the exact same renderer.
+ * > Collapse/re-expand either row, or expand the child to inspect a detail panel inside the tree.
+ */
+export const TemporaryDetailPanelWithSubRows: Story = {
+  name: 'Temporary: Detail Panel With SubRows',
+  render: () => (
+    <div className="max-w-[1000px]">
+      <p className="pb-2 typography-body-9">
+        The same detail-panel renderer is provided for every row. Both top-level rows start expanded: the parent
+        displays its child row, but its own detail panel is missing. The standalone leaf displays its panel normally.
+        Collapse and re-expand the rows to compare; the child can also expand to show its own panel.
+      </p>
+      <AdvancedTable
+        caption="Temporary: detail panels with nested rows"
+        columns={expansionConflictColumns}
+        data={expansionConflictData}
+        defaultExpanded={['parent', 'standalone']}
+        renderDetailPanel={(row: ExpansionConflictRow) => (
+          <div className="border border-border-primary bg-surface-muted-pale p-3">
+            <p className="typography-body-8">Detail panel for: {row.label}</p>
+          </div>
+        )}
+        rowKey="id"
+        showCaption
+      />
+    </div>
+  ),
 };
 
 /**

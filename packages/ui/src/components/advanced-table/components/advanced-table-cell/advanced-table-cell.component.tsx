@@ -7,7 +7,7 @@ import { styles as advancedTableCellStyles } from './advanced-table-cell.styles.
 import { AdvancedTableCellProps } from './advanced-table-cell.types.js';
 
 export function AdvancedTableCell<T>({ cell }: AdvancedTableCellProps<T>) {
-  const { bordered, enableColumnPinning, padding } = useAdvancedTableContext<T>();
+  const { bordered, enableColumnPinning, padding, tableLayout } = useAdvancedTableContext<T>();
   const { column } = cell;
   const { isPinned, pinnedEdge, style: pinningStyle } = getColumnPinningStyleInfo(column);
 
@@ -25,9 +25,21 @@ export function AdvancedTableCell<T>({ cell }: AdvancedTableCellProps<T>) {
     pinnedEdge: showPinnedShadow ? pinnedEdge : undefined,
   });
 
+  // Auto layout can grow the cell to fit its text. Bound only truncated content,
+  // using the live size so resizing still works without changing fixed layout.
+  const columnBorderWidth = bordered && !column.getIsLastColumn() ? 1 : 0;
+  const contentStyle =
+    tableLayout === 'auto' && overflow === 'truncate'
+      ? {
+          maxWidth: `max(0px, calc(${column.getSize() - columnBorderWidth}px - var(--advanced-table-cell-padding)))`,
+        }
+      : undefined;
+
   const content = (
     <div className={styles.cellContent()}>
-      <span className={styles.cellText()}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</span>
+      <span className={styles.cellText()} style={contentStyle}>
+        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+      </span>
     </div>
   );
 

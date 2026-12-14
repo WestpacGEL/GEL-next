@@ -21,7 +21,9 @@ export function Label({
   const breakpoint = useBreakpoint();
 
   return srOnly ? (
-    <VisuallyHidden>{children}</VisuallyHidden>
+    <VisuallyHidden className={className} tag={Tag} {...props}>
+      {children}
+    </VisuallyHidden>
   ) : (
     <Tag
       className={styles({

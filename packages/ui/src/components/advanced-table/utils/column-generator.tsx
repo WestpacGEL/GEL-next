@@ -5,6 +5,8 @@ import { AdvancedTableColumn, AdvancedTableGroupColumn } from '../advanced-table
 import { AdvancedTableExpandCellContent } from '../components/advanced-table-expand-cell-content/index.js';
 
 import { getExpandButtonA11yProps } from './expand-button-a11y.js';
+import { getEffectiveRowDepth } from './expandable-rows.js';
+import { RESERVED_COLUMN_IDS } from './reserved-columns.js';
 
 declare module '@tanstack/react-table' {
   // using interface for below as required by Tanstack table
@@ -76,9 +78,6 @@ type ColumnGeneratorOptions<T> = {
   /** Resolved table id; threaded down to the expand button's `aria-controls`
    * so generated element ids stay unique across multiple table instances. */
   tableId?: string;
-  /** The column hosting the expand control, resolved once at the top level and
-   * threaded through recursive calls by reference — never set by callers. */
-  firstLeafColumn?: AdvancedTableColumn<T>;
 };
 
 /**
@@ -90,67 +89,93 @@ export function columnGenerator<T>(
   columns: AdvancedTableColumn<T>[],
   options: ColumnGeneratorOptions<T> = {},
 ): ColumnDef<T>[] {
-  const firstLeafColumn = options.firstLeafColumn ?? findFirstLeafColumn(columns);
+  const firstLeafColumn = findFirstLeafColumn(columns);
+  const columnIds = new Set<string>();
 
-  return columns.map((column): ColumnDef<T> => {
-    // If the column is nested, run the column generation on the child columns
-    if (isGroupColumn(column)) {
-      return {
-        id: column.key,
-        header: column.title,
-        columns: columnGenerator(column.columns, { ...options, firstLeafColumn }),
-        enableGrouping: false,
-        enablePinning: false,
-        enableResizing: false,
-      };
-    }
-
-    // The leaf column is a distributive union over `keyof T`; widen `render` for the
-    // internal call site (the public type still infers the value from `key`).
-    const render = column.render as ((value: unknown, row: T) => ReactNode) | undefined;
-
-    // First column has an expand button (if expand is enabled)
-    const isExpandColumn = column === firstLeafColumn && Boolean(options.hasExpandableRows);
-
-    return {
-      id: String(column.key),
-      accessorKey: column.key as string,
-      header: column.title,
-      meta: {
-        align: column.align,
-        overflow: column.overflow,
-        isRowHeader: Boolean(column.isRowHeader),
-        // Retain the percentage so defaults can follow container resizes.
-        ...(typeof column.width === 'string' ? { width: column.width } : {}),
-      },
-      // eslint-disable-next-line sonarjs/function-return-type -- both branches are ReactNode (the explicit annotation).
-      cell: (info): ReactNode => {
-        const value = render ? render(info.getValue(), info.row.original) : (info.getValue() as ReactNode);
-        if (!isExpandColumn) return value;
-
-        const { row } = info;
-        return (
-          <AdvancedTableExpandCellContent
-            depth={row.depth}
-            // Group rows never reach this cell — they're routed to AdvancedTableGroupRow instead
-            showExpandControl={row.getCanExpand()}
-            isExpanded={row.getIsExpanded()}
-            onToggleExpanded={row.getToggleExpandedHandler()}
-            {...getExpandButtonA11yProps(options.tableId ?? '', row, info.getValue(), Boolean(options.hasDetailPanel))}
-          >
-            {value}
-          </AdvancedTableExpandCellContent>
+  const generateColumns = (columns: AdvancedTableColumn<T>[]): ColumnDef<T>[] =>
+    columns.map((column): ColumnDef<T> => {
+      const id = isGroupColumn(column) ? column.key : (column.id ?? String(column.key));
+      if (!id.trim()) {
+        throw new Error('AdvancedTable: column IDs must not be empty. Set a non-empty leaf id or group key.');
+      }
+      if (RESERVED_COLUMN_IDS.includes(id)) {
+        throw new Error(`AdvancedTable: column ID "${id}" is reserved. Choose a different leaf id or group key.`);
+      }
+      if (columnIds.has(id)) {
+        throw new Error(
+          `AdvancedTable: duplicate column ID "${id}". Set unique leaf ids and group keys across the table.`,
         );
-      },
-      // Sorting, filtering, pinning and grouping are Table enabled but require column opt-in
-      enableSorting: Boolean(options.enableSorting && column.enableSorting),
-      enableColumnFilter: Boolean(options.enableColumnFilter && column.enableColumnFilter),
-      enablePinning: Boolean(options.enableColumnPinning && column.enablePinning),
-      enableGrouping: Boolean(options.enableGrouping && column.enableGrouping),
-      // Resizing is enabled only at the table level; a column may opt out with `false`
-      enableResizing: options.enableColumnResizing ? (column.enableResizing ?? true) : false,
-      minSize: column.minWidth ?? MIN_COLUMN_SIZE,
-      ...(typeof column.width === 'number' ? { size: column.width } : {}),
-    };
-  });
+      }
+      columnIds.add(id);
+
+      // If the column is nested, run the column generation on the child columns
+      if (isGroupColumn(column)) {
+        return {
+          id,
+          header: column.title,
+          columns: generateColumns(column.columns),
+          enableGrouping: false,
+          enablePinning: false,
+          enableResizing: false,
+        };
+      }
+
+      // The leaf column is a distributive union over `keyof T`; widen `render` for the
+      // internal call site (the public type still infers the value from `key`).
+      const render = column.render as ((value: unknown, row: T) => ReactNode) | undefined;
+
+      // First column has an expand button (if expand is enabled)
+      const isExpandColumn = column === firstLeafColumn && Boolean(options.hasExpandableRows);
+
+      return {
+        id,
+        accessorFn: row => row[column.key],
+        header: column.title,
+        meta: {
+          align: column.align,
+          overflow: column.overflow,
+          isRowHeader: Boolean(column.isRowHeader),
+          // Retain the percentage so defaults can follow container resizes.
+          ...(typeof column.width === 'string' ? { width: column.width } : {}),
+        },
+        // eslint-disable-next-line sonarjs/function-return-type -- both branches are ReactNode (the explicit annotation).
+        cell: (info): ReactNode => {
+          const value = render ? render(info.getValue(), info.row.original) : (info.getValue() as ReactNode);
+          if (!isExpandColumn) return value;
+
+          const { row } = info;
+          // Pinned data rows retain children pruned from the filtered row model.
+          // Use that complete row for eligibility, the guarded toggle handler and ARIA references.
+          const expansionRow = row.getIsPinned() ? info.table.getCoreRowModel().rowsById[row.id] : row;
+          return (
+            <AdvancedTableExpandCellContent
+              depth={getEffectiveRowDepth(row, info.table.getState().grouping.length)}
+              // Group rows never reach this cell — they're routed to AdvancedTableGroupRow instead
+              showExpandControl={expansionRow.getCanExpand()}
+              isExpanded={expansionRow.getIsExpanded()}
+              onToggleExpanded={expansionRow.getToggleExpandedHandler()}
+              {...getExpandButtonA11yProps(
+                options.tableId ?? '',
+                expansionRow,
+                info.getValue(),
+                Boolean(options.hasDetailPanel),
+              )}
+            >
+              {value}
+            </AdvancedTableExpandCellContent>
+          );
+        },
+        // Sorting, filtering, pinning and grouping are Table enabled but require column opt-in
+        enableSorting: Boolean(options.enableSorting && column.enableSorting),
+        enableColumnFilter: Boolean(options.enableColumnFilter && column.enableColumnFilter),
+        enablePinning: Boolean(options.enableColumnPinning && column.enablePinning),
+        enableGrouping: Boolean(options.enableGrouping && column.enableGrouping),
+        // Resizing is enabled only at the table level; a column may opt out with `false`
+        enableResizing: options.enableColumnResizing ? (column.enableResizing ?? true) : false,
+        minSize: column.minWidth ?? MIN_COLUMN_SIZE,
+        ...(typeof column.width === 'number' ? { size: column.width } : {}),
+      };
+    });
+
+  return generateColumns(columns);
 }

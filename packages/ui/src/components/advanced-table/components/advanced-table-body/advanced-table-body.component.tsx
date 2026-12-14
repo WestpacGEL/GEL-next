@@ -1,6 +1,7 @@
 import { Row } from '@tanstack/react-table';
 
 import { useAdvancedTableContext } from '../../advanced-table.context.js';
+import { getVisiblePinnedRows } from '../../utils/index.js';
 import { AdvancedTableEmptyState } from '../advanced-table-empty-state/index.js';
 import { AdvancedTableGroupRow } from '../advanced-table-group-row/index.js';
 import { AdvancedTableLoadingState } from '../advanced-table-loading-state/index.js';
@@ -25,7 +26,7 @@ export function AdvancedTableBody<T>() {
   const isLoadingEmpty = loading && isEmptyDataset;
 
   // We don't pin to bottom rows: Top is pinned, center are unpinned/paginated rows
-  const pinnedRows = table.getTopRows();
+  const pinnedRows = getVisiblePinnedRows(table);
   const centerRows = table.getCenterRows();
 
   const renderRow = (row: Row<T>, isPinned = false) =>

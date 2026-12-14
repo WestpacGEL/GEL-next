@@ -21,7 +21,21 @@ export const MenuList = forwardRef(function MenuList<T extends object>(
   const styles = menuListStyles();
 
   return (
-    <div {...ariaMenuProps} className={styles.list()} ref={ref}>
+    <div
+      {...ariaMenuProps}
+      className={styles.list()}
+      onKeyDown={event => {
+        // Keep navigation into menu actions and dismissal; let the textbox own text editing.
+        if (event.target instanceof HTMLInputElement && !['ArrowDown', 'ArrowUp', 'Escape', 'Tab'].includes(event.key))
+          return;
+        ariaMenuProps.onKeyDown?.(event);
+      }}
+      onKeyDownCapture={event => {
+        // Typeahead runs before the textbox, so stopping bubbling there is too late.
+        if (!(event.target instanceof HTMLInputElement)) ariaMenuProps.onKeyDownCapture?.(event);
+      }}
+      ref={ref}
+    >
       {[...state.collection].map(item =>
         item.type === 'section' ? (
           <MenuSection key={item.key} section={item} state={state} />

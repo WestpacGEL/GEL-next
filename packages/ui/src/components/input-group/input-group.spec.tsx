@@ -25,13 +25,14 @@ describe('InputGroup', () => {
   });
 
   describe('when the label prop is defined', () => {
-    test('then the label text should be displayed', () => {
+    test.each([false, true])('then the input should be named with hideLabel=%s', hideLabel => {
       render(
-        <InputGroup label="test-label">
+        <InputGroup hideLabel={hideLabel} label="test-label">
           <Input />
         </InputGroup>,
       );
       expect(screen.getByText('test-label')).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'test-label' })).toBeInTheDocument();
     });
   });
 
@@ -345,14 +346,14 @@ describe('InputGroup', () => {
   });
 
   describe('when the isFieldset prop is defined', () => {
-    test('then a fieldset should be rendered', () => {
+    test.each([false, true])('then the fieldset should be named with hideLabel=%s', hideLabel => {
       render(
-        <InputGroup label="Mock input" tag="fieldset">
+        <InputGroup hideLabel={hideLabel} label="Mock input" tag="fieldset">
           <Input />
         </InputGroup>,
       );
 
-      expect(screen.getByRole('group')).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: MOCK_INPUT })).toBeInTheDocument();
     });
   });
 });
