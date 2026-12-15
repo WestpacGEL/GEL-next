@@ -42,6 +42,7 @@ export function BaseMultiSelect<T extends MultiSelectValue = MultiSelectValue>(
     showSingleSectionTitle = false,
     placement = 'bottom left',
     portalContainer,
+    renderTriggerContent,
     id,
     hideFilter = false,
     hideSelectAll = false,
@@ -116,6 +117,7 @@ export function BaseMultiSelect<T extends MultiSelectValue = MultiSelectValue>(
           placeholder={placeholder}
           selectedKeys={selectedKeys}
           showSingleSectionTitle={showSingleSectionTitle}
+          renderTriggerContent={renderTriggerContent}
           triggerProps={triggerProps}
           id={id}
           width={width}
