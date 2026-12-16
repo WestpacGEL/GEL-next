@@ -4081,35 +4081,46 @@ The default indicator uses the `medium` size and `hero` colour. Use `color` to c
 
 #### Sizes
 
-These examples show `small`, `medium` and `large` indicators.
-
-```tsx
-() => {
-  const SIZES = ['small', 'medium', 'large'] as const;
-
-  return (
-    <div className="flex flex-wrap items-end gap-4">
-      {SIZES.map(size => (
-        <div key={size} className="flex flex-col items-center gap-2">
-          <ProgressIndicator size={size} />
-          <span>{size}</span>
-        </div>
-      ))}
-    </div>
-  );
-};
-```
-
-#### Labels and icons
-
-Use `label` to show text below the indicator and `icon` to display an icon inside it. Use them separately or together, as shown below. Labels and embedded icons are only displayed when `size="large"`.
+Use the `large` size for page loads. This size can also include a label and an icon, which are only displayed when `size="large"`. See the [Loading guide](/guides/loading) for page load patterns.
 
 ```tsx
 <div className="flex flex-wrap items-start gap-4">
+  <ProgressIndicator size="large" />
   <ProgressIndicator size="large" label="Loading accounts" aria-label="Loading accounts" />
   <ProgressIndicator size="large" icon={PadlockTickIcon} />
   <ProgressIndicator size="large" label="Signing in" icon={FingerprintIcon} aria-label="Signing in" />
 </div>
+```
+
+#### Within components
+
+The smaller sizes are suitable for use in components such as buttons and fields. See the [Loading guide](/guides/loading#loading-within-components) for component patterns.
+
+Pass `ProgressIndicator` to a button's `iconAfter` prop and the button sets the indicator's size and colour. Disable the button while its action is loading to prevent repeated requests.
+
+```tsx
+<div className="flex flex-wrap items-center gap-2">
+  <Button size="xlarge" iconAfter={ProgressIndicator} disabled aria-busy="true">
+    Xlarge
+  </Button>
+  <Button size="large" iconAfter={ProgressIndicator} disabled aria-busy="true">
+    Large
+  </Button>
+  <Button size="medium" iconAfter={ProgressIndicator} disabled aria-busy="true">
+    Medium
+  </Button>
+  <Button size="small" iconAfter={ProgressIndicator} disabled aria-busy="true">
+    Small
+  </Button>
+</div>
+```
+
+To show a field is loading, pass `ProgressIndicator` as the `icon` of an input group add-on.
+
+```tsx
+<InputGroup label="Routing number" after={{ icon: ProgressIndicator }}>
+  <Input defaultValue="647453" />
+</InputGroup>
 ```
 
 #### Dark background
@@ -4118,19 +4129,20 @@ Use `color="mono"` for a white indicator on a dark background. The same colour a
 
 ```tsx
 <div className="flex flex-wrap items-start gap-4 rounded-md bg-surface-hero p-4">
-  <ProgressIndicator color="mono" size="small" />
-  <ProgressIndicator color="mono" size="medium" />
-  <ProgressIndicator color="mono" size="large" />
+  <ProgressIndicator size="large" color="mono" />
+  <ProgressIndicator size="large" color="mono" label="Loading accounts" aria-label="Loading accounts" />
+  <ProgressIndicator size="large" color="mono" icon={PadlockTickIcon} />
+  <ProgressIndicator size="large" color="mono" label="Signing in" icon={FingerprintIcon} aria-label="Signing in" />
 </div>
 ```
 
 #### Responsive sizing and colour
 
-Use breakpoint values to change the size and colour. This indicator is small and primary-coloured on narrow screens, then large and hero-coloured from the `md` breakpoint. The label and icon appear when the size becomes `large`.
+Use breakpoint values to change the size and colour. This indicator is medium and primary-coloured on narrow screens, then large and hero-coloured from the `md` breakpoint. The label and icon appear when the size becomes `large`.
 
 ```tsx
 <ProgressIndicator
-  size={{ initial: 'small', md: 'large' }}
+  size={{ initial: 'medium', md: 'large' }}
   color={{ initial: 'primary', md: 'hero' }}
   label="Signing in"
   icon={FingerprintIcon}
@@ -4144,27 +4156,6 @@ The default accessible label is "Loading". Use `aria-label` to describe the task
 
 ```tsx
 <ProgressIndicator aria-label="Loading account balances" />
-```
-
-#### Within buttons
-
-Pass `ProgressIndicator` to a button's `iconAfter` prop. The button sets the indicator's size and colour. Disable the button while its action is loading to prevent repeated requests.
-
-```tsx
-<div className="flex flex-wrap items-center gap-2">
-  <Button size="small" iconAfter={ProgressIndicator} disabled aria-busy="true">
-    Loading
-  </Button>
-  <Button size="medium" iconAfter={ProgressIndicator} disabled aria-busy="true">
-    Loading
-  </Button>
-  <Button size="large" iconAfter={ProgressIndicator} disabled aria-busy="true">
-    Loading
-  </Button>
-  <Button size="xlarge" iconAfter={ProgressIndicator} disabled aria-busy="true">
-    Loading
-  </Button>
-</div>
 ```
 
 #### With a loading overlay
