@@ -1,73 +1,116 @@
-### Default
+### Default progress indicator
+
+The default indicator uses the `medium` size and `hero` colour. Use `color` to change the indicator colour.
 
 ```tsx
-() => {
-  return <ProgressIndicator />;
-};
+<ProgressIndicator />
 ```
 
 ### Sizes
 
-```tsx
-() => {
-  return <div className="flex items-top justify-center gap-3">
-     <ProgressIndicator size="small" />
-     <ProgressIndicator size="medium" />
-     <ProgressIndicator size="large" />
-    </div>;
-}
-```
-
-### Dark background
+These examples show `small`, `medium` and `large` indicators.
 
 ```tsx
 () => {
-  return <div className="p-5 bg-surface-hero rounded-md flex items-top justify-center gap-3">
-     <ProgressIndicator color="mono" size="small" />
-     <ProgressIndicator color="mono" size="medium" />
-     <ProgressIndicator color="mono" size="large" />
-    </div>;
-}
+  const SIZES = ['small', 'medium', 'large'] as const;
+
+  return (
+    <div className="flex flex-wrap items-end gap-4">
+      {SIZES.map(size => (
+        <div key={size} className="flex flex-col items-center gap-2">
+          <ProgressIndicator size={size} />
+          <span>{size}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
 ```
 
 ### Labels and icons
 
-```tsx
-() => {
-  return <div className="flex items-top justify-center gap-3">
-      <ProgressIndicator size="large" label="Loading..." />
-      <ProgressIndicator size="large" icon={PadlockTickIcon} />
-      <ProgressIndicator size="large" label="Signing in" icon={FingerprintIcon} />
-    </div>;
-}
-```
-
-### Components
+Use `label` to show text below the indicator and `icon` to display an icon inside it. Use them separately or together, as shown below. Labels and embedded icons are only displayed when `size="large"`.
 
 ```tsx
-() => {
-  return <div className="flex items-top justify-left gap-1">
-
-  <Button size="xlarge" iconAfter={ProgressIndicator} >Xlarge</Button> 
-  <Button size="large" iconAfter={ProgressIndicator} >Large</Button>  
-  <Button size="medium" iconAfter={ProgressIndicator} >Medium</Button>
-  <Button size="small" iconAfter={ProgressIndicator} >Small</Button>
-    </div>;
-}
+<div className="flex flex-wrap items-start gap-4">
+  <ProgressIndicator size="large" label="Loading accounts" aria-label="Loading accounts" />
+  <ProgressIndicator size="large" icon={PadlockTickIcon} />
+  <ProgressIndicator size="large" label="Signing in" icon={FingerprintIcon} aria-label="Signing in" />
+</div>
 ```
 
-### With modal overlay
+### Dark background
 
-```jsx
+Use `color="mono"` for a white indicator on a dark background. The same colour also applies to the label and embedded icon.
+
+```tsx
+<div className="flex flex-wrap items-start gap-4 rounded-md bg-surface-hero p-4">
+  <ProgressIndicator color="mono" size="small" />
+  <ProgressIndicator color="mono" size="medium" />
+  <ProgressIndicator color="mono" size="large" />
+</div>
+```
+
+### Responsive sizing and colour
+
+Use breakpoint values to change the size and colour. This indicator is small and primary-coloured on narrow screens, then large and hero-coloured from the `md` breakpoint. The label and icon appear when the size becomes `large`.
+
+```tsx
+<ProgressIndicator
+  size={{ initial: 'small', md: 'large' }}
+  color={{ initial: 'primary', md: 'hero' }}
+  label="Signing in"
+  icon={FingerprintIcon}
+  aria-label="Signing in"
+/>
+```
+
+### Accessible loading text
+
+The default accessible label is "Loading". Use `aria-label` to describe the task when there is no visible label.
+
+```tsx
+<ProgressIndicator aria-label="Loading account balances" />
+```
+
+### Within buttons
+
+Pass `ProgressIndicator` to a button's `iconAfter` prop. The button sets the indicator's size and colour. Disable the button while its action is loading to prevent repeated requests.
+
+```tsx
+<div className="flex flex-wrap items-center gap-2">
+  <Button size="small" iconAfter={ProgressIndicator} disabled aria-busy="true">
+    Loading
+  </Button>
+  <Button size="medium" iconAfter={ProgressIndicator} disabled aria-busy="true">
+    Loading
+  </Button>
+  <Button size="large" iconAfter={ProgressIndicator} disabled aria-busy="true">
+    Loading
+  </Button>
+  <Button size="xlarge" iconAfter={ProgressIndicator} disabled aria-busy="true">
+    Loading
+  </Button>
+</div>
+```
+
+### With a loading overlay
+
+Use a modal to show progress over the page. This demo can be dismissed using the close button or Escape; in an application, close the overlay when loading finishes.
+
+```tsx
 () => {
   const state = useOverlayTriggerState({});
-  return <>
-      <Modal size="full" state={state} aria-label="Loading overlay" className="bg-transparent">
-        <ModalBody onClick={state.close} className="align-center min-h-100vh min-w-100vw flex flex-col justify-center">
-          <ProgressIndicator size="large" label="Loading..." color="reversed" icon={PadlockTickIcon} />
+
+  return (
+    <>
+      <Button onClick={state.open}>Open loading overlay</Button>
+      <Modal zIndex={1020} state={state} size="md" title="Loading accounts" isDismissable>
+        <ModalBody>
+          <ProgressIndicator size="large" label="Loading accounts" aria-label="Loading accounts" />
         </ModalBody>
       </Modal>
-      <Button onClick={state.open}>Open loader</Button>
-    </>;
-}
+    </>
+  );
+};
 ```

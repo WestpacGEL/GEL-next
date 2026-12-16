@@ -3918,6 +3918,68 @@ GEL recommends using the [Progress rope](/components/progress-rope) component to
 
 For speed, flexibility and consistency the progress bar is designed to work on any background (light or dark) without requiring overrides to the styles. This is achieved by giving the track a border.
 
+### Development Examples
+
+#### Default progress bar
+
+Set `value` to a percentage between 0 and 100. Decimal values are rounded to the nearest whole number.
+
+```tsx
+<ProgressBar value={50} />
+```
+
+#### Skinny progress bar
+
+Use `look="skinny"` for a thinner bar. This style hides the visible percentage.
+
+```tsx
+<ProgressBar look="skinny" value={50} />
+```
+
+#### Without a visible percentage
+
+Use `noLabel` to hide the percentage on the default bar. The progress value is still available to screen readers.
+
+```tsx
+<ProgressBar noLabel value={50} />
+```
+
+#### Updating progress
+
+Update `value` as a task progresses. This example uses buttons to change the percentage and keeps it between 0 and 100.
+
+```tsx
+() => {
+  const [progress, setProgress] = useState(0);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <ProgressBar aria-label="Document upload" value={progress} />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="small"
+          look="faint"
+          soft
+          disabled={progress === 0}
+          onClick={() => setProgress(current => Math.max(0, current - 10))}
+        >
+          Decrease by 10%
+        </Button>
+        <Button
+          size="small"
+          look="faint"
+          soft
+          disabled={progress === 100}
+          onClick={() => setProgress(current => Math.min(100, current + 10))}
+        >
+          Increase by 10%
+        </Button>
+      </div>
+    </div>
+  );
+};
+```
+
 ### Accessibility
 
 #### Accessibility Features
@@ -4006,6 +4068,125 @@ Use this component within loading patterns. Predominantly the user experience di
 #### Visual Design
 
 Simplicity is the key design requirement for this component. It has an intentional minimal form and simple animation, just enough to capture the essence of its meaning. This ensures readability and clarity even at small sizes. It also optimises the file size.
+
+### Development Examples
+
+#### Default progress indicator
+
+The default indicator uses the `medium` size and `hero` colour. Use `color` to change the indicator colour.
+
+```tsx
+<ProgressIndicator />
+```
+
+#### Sizes
+
+These examples show `small`, `medium` and `large` indicators.
+
+```tsx
+() => {
+  const SIZES = ['small', 'medium', 'large'] as const;
+
+  return (
+    <div className="flex flex-wrap items-end gap-4">
+      {SIZES.map(size => (
+        <div key={size} className="flex flex-col items-center gap-2">
+          <ProgressIndicator size={size} />
+          <span>{size}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
+```
+
+#### Labels and icons
+
+Use `label` to show text below the indicator and `icon` to display an icon inside it. Use them separately or together, as shown below. Labels and embedded icons are only displayed when `size="large"`.
+
+```tsx
+<div className="flex flex-wrap items-start gap-4">
+  <ProgressIndicator size="large" label="Loading accounts" aria-label="Loading accounts" />
+  <ProgressIndicator size="large" icon={PadlockTickIcon} />
+  <ProgressIndicator size="large" label="Signing in" icon={FingerprintIcon} aria-label="Signing in" />
+</div>
+```
+
+#### Dark background
+
+Use `color="mono"` for a white indicator on a dark background. The same colour also applies to the label and embedded icon.
+
+```tsx
+<div className="flex flex-wrap items-start gap-4 rounded-md bg-surface-hero p-4">
+  <ProgressIndicator color="mono" size="small" />
+  <ProgressIndicator color="mono" size="medium" />
+  <ProgressIndicator color="mono" size="large" />
+</div>
+```
+
+#### Responsive sizing and colour
+
+Use breakpoint values to change the size and colour. This indicator is small and primary-coloured on narrow screens, then large and hero-coloured from the `md` breakpoint. The label and icon appear when the size becomes `large`.
+
+```tsx
+<ProgressIndicator
+  size={{ initial: 'small', md: 'large' }}
+  color={{ initial: 'primary', md: 'hero' }}
+  label="Signing in"
+  icon={FingerprintIcon}
+  aria-label="Signing in"
+/>
+```
+
+#### Accessible loading text
+
+The default accessible label is "Loading". Use `aria-label` to describe the task when there is no visible label.
+
+```tsx
+<ProgressIndicator aria-label="Loading account balances" />
+```
+
+#### Within buttons
+
+Pass `ProgressIndicator` to a button's `iconAfter` prop. The button sets the indicator's size and colour. Disable the button while its action is loading to prevent repeated requests.
+
+```tsx
+<div className="flex flex-wrap items-center gap-2">
+  <Button size="small" iconAfter={ProgressIndicator} disabled aria-busy="true">
+    Loading
+  </Button>
+  <Button size="medium" iconAfter={ProgressIndicator} disabled aria-busy="true">
+    Loading
+  </Button>
+  <Button size="large" iconAfter={ProgressIndicator} disabled aria-busy="true">
+    Loading
+  </Button>
+  <Button size="xlarge" iconAfter={ProgressIndicator} disabled aria-busy="true">
+    Loading
+  </Button>
+</div>
+```
+
+#### With a loading overlay
+
+Use a modal to show progress over the page. This demo can be dismissed using the close button or Escape; in an application, close the overlay when loading finishes.
+
+```tsx
+() => {
+  const state = useOverlayTriggerState({});
+
+  return (
+    <>
+      <Button onClick={state.open}>Open loading overlay</Button>
+      <Modal zIndex={1020} state={state} size="md" title="Loading accounts" isDismissable>
+        <ModalBody>
+          <ProgressIndicator size="large" label="Loading accounts" aria-label="Loading accounts" />
+        </ModalBody>
+      </Modal>
+    </>
+  );
+};
+```
 
 ### Accessibility
 
