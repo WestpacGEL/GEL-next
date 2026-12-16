@@ -1,32 +1,139 @@
-### Panel Looks
+### Panel Looks - Default
 
 ```jsx
-<div className="flex flex-col gap-4">
-  <Panel heading="Default panel">
-    <PanelBody>
-      They found themselves standing on the very edge of the Wild Wood. Rocks and brambles and tree-roots behind them,
-      confusedly heaped and tangled; in front, a great space of quiet fields, hemmed by lines of hedges black on the
-      snow, and, far ahead, a glint of the familiar old river, while the wintry sun hung red and low on the horizon. The
-      Otter, as knowing all the paths, took charge of the party, and they trailed out on a bee-line for a distant stile.
-      Pausing there a moment and looking back, they saw the whole mass of the Wild Wood, dense, menacing, compact,
-      grimly set in vast white surroundings; simultaneously they turned and made swiftly for home, for firelight and the
-      familiar things it played on, for the voice, sounding cheerily outside their window, of the river that they knew
-      and trusted in all its moods, that never made them afraid with any amazement.
-    </PanelBody>
-    <PanelFooter>Panel footer</PanelFooter>
-  </Panel>
-  <Panel heading="Faint panel" look="faint">
-    <PanelBody>
-      They found themselves standing on the very edge of the Wild Wood. Rocks and brambles and tree-roots behind them,
-      confusedly heaped and tangled; in front, a great space of quiet fields, hemmed by lines of hedges black on the
-      snow, and, far ahead, a glint of the familiar old river, while the wintry sun hung red and low on the horizon. The
-      Otter, as knowing all the paths, took charge of the party, and they trailed out on a bee-line for a distant stile.
-      Pausing there a moment and looking back, they saw the whole mass of the Wild Wood, dense, menacing, compact,
-      grimly set in vast white surroundings; simultaneously they turned and made swiftly for home, for firelight and the
-      familiar things it played on, for the voice, sounding cheerily outside their window, of the river that they knew
-      and trusted in all its moods, that never made them afraid with any amazement.
-    </PanelBody>
-    <PanelFooter>Panel footer</PanelFooter>
-  </Panel>
-</div>
+<Panel heading="Default panel" headingTag="h2">
+  <PanelBody>
+    They found themselves standing on the very edge of the Wild Wood. Rocks and brambles and tree-roots behind them,
+    confusedly heaped and tangled; in front, a great space of quiet fields, hemmed by lines of hedges black on the snow,
+    and, far ahead, a glint of the familiar old river, while the wintry sun hung red and low on the horizon. The Otter,
+    as knowing all the paths, took charge of the party, and they trailed out on a bee-line for a distant stile. Pausing
+    there a moment and looking back, they saw the whole mass of the Wild Wood, dense, menacing, compact, grimly set in
+    vast white surroundings; simultaneously they turned and made swiftly for home, for firelight and the familiar things
+    it played on, for the voice, sounding cheerily outside their window, of the river that they knew and trusted in all
+    its moods, that never made them afraid with any amazement.
+  </PanelBody>
+  <PanelFooter>Panel footer</PanelFooter>
+</Panel>
+```
+
+### Panel Looks - Faint
+
+```tsx
+<Panel heading="Faint panel" headingTag="h2" look="faint">
+  <PanelBody>
+    They found themselves standing on the very edge of the Wild Wood. Rocks and brambles and tree-roots behind them,
+    confusedly heaped and tangled; in front, a great space of quiet fields, hemmed by lines of hedges black on the snow,
+    and, far ahead, a glint of the familiar old river, while the wintry sun hung red and low on the horizon. The Otter,
+    as knowing all the paths, took charge of the party, and they trailed out on a bee-line for a distant stile. Pausing
+    there a moment and looking back, they saw the whole mass of the Wild Wood, dense, menacing, compact, grimly set in
+    vast white surroundings; simultaneously they turned and made swiftly for home, for firelight and the familiar things
+    it played on, for the voice, sounding cheerily outside their window, of the river that they knew and trusted in all
+    its moods, that never made them afraid with any amazement.
+  </PanelBody>
+  <PanelFooter>Panel footer</PanelFooter>
+</Panel>
+```
+
+### Without a heading
+
+```jsx
+<Panel>
+  <PanelBody>Your application has been saved.</PanelBody>
+  <PanelFooter>You can return to complete it later.</PanelFooter>
+</Panel>
+```
+
+### Without a footer
+
+```jsx
+<Panel heading="Account details" headingTag="h2">
+  <PanelBody>Review your account details.</PanelBody>
+</Panel>
+```
+
+### Body only
+
+```jsx
+<Panel>
+  <PanelBody>Interest rates are subject to change.</PanelBody>
+</Panel>
+```
+
+### Panel with table
+
+```jsx
+<Panel heading="Accounts" headingTag="h2">
+  <Table striped>
+    <TableHeader>
+      <TableHeaderRow>
+        <TableHeaderCell>Account</TableHeaderCell>
+        <TableHeaderCell>Balance</TableHeaderCell>
+      </TableHeaderRow>
+    </TableHeader>
+    <TableBody>
+      <TableRow>
+        <TableCell>Everyday account</TableCell>
+        <TableCell>$1,250.00</TableCell>
+      </TableRow>
+      <TableRow>
+        <TableCell>Savings account</TableCell>
+        <TableCell>$5,000.00</TableCell>
+      </TableRow>
+    </TableBody>
+  </Table>
+</Panel>
+```
+
+### Panel with body, table and footer
+
+```jsx
+<Panel heading="Accounts" headingTag="h2">
+  <PanelBody>View the balances of your accounts.</PanelBody>
+  <Table striped>
+    <TableHeader>
+      <TableHeaderRow>
+        <TableHeaderCell>Account</TableHeaderCell>
+        <TableHeaderCell>Balance</TableHeaderCell>
+      </TableHeaderRow>
+    </TableHeader>
+    <TableBody>
+      <TableRow>
+        <TableCell>Everyday account</TableCell>
+        <TableCell>$1,250.00</TableCell>
+      </TableRow>
+      <TableRow>
+        <TableCell>Savings account</TableCell>
+        <TableCell>$5,000.00</TableCell>
+      </TableRow>
+    </TableBody>
+  </Table>
+  <PanelFooter>Balances may not include pending transactions.</PanelFooter>
+</Panel>
+```
+
+### Footer actions
+
+```jsx
+<Panel heading="Payment details" headingTag="h2">
+  <PanelBody>Review your payment details before continuing.</PanelBody>
+  <PanelFooter>
+    <Button>Continue</Button>
+  </PanelFooter>
+</Panel>
+```
+
+### Icon in heading
+
+```jsx
+<Panel
+  heading={
+    <span className="flex items-center gap-2">
+      <InfoIcon size="small" aria-hidden="true" />
+      <span>Account information</span>
+    </span>
+  }
+  headingTag="h2"
+>
+  <PanelBody>Keep your account details up to date.</PanelBody>
+</Panel>
 ```
