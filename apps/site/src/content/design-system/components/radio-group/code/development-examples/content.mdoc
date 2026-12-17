@@ -1,6 +1,6 @@
 ### Default radio group
 
-Pass `radios` an array of options, each with a `value` and a `label`. The group needs a `label` to describe the question. This component does not contain an option for `checkbox` as it was decided it should be two separate components. See [Checkbox group](/components/checkbox-group).
+This component does not contain an option for `checkbox` as it was decided it should be two separate components. See [Checkbox group](/components/checkbox-group).
 
 ```tsx
 <RadioGroup
@@ -14,8 +14,6 @@ Pass `radios` an array of options, each with a `value` and a `label`. The group 
 ```
 
 ### Sizes
-
-Use `size` to choose between `medium` and `large` radios. The default is `medium`. The size is set on the group and applies to every radio inside it.
 
 ```tsx
 <div className="flex flex-wrap gap-6">
@@ -42,8 +40,6 @@ Use `size` to choose between `medium` and `large` radios. The default is `medium
 
 ### Horizontal layout
 
-Use `orientation="horizontal"` for an inline layout. It is only recommended in very specific circumstances, and we suggest never having more than two radios side by side.
-
 ```tsx
 <RadioGroup
   label="Select an option"
@@ -56,8 +52,6 @@ Use `orientation="horizontal"` for an inline layout. It is only recommended in v
 ```
 
 ### Hint text
-
-Use `hintMessage` to add supporting text under the group label. Use `hint` on a radio to add supporting text under that option.
 
 ```tsx
 <RadioGroup
@@ -72,8 +66,6 @@ Use `hintMessage` to add supporting text under the group label. Use `hint` on a 
 ```
 
 ### Reveal
-
-Use `showAmount` to show only some of the radios. The rest are hidden behind a button that says how many more there are. When the button is used, focus moves to the first radio that was revealed.
 
 ```tsx
 <RadioGroup
@@ -91,8 +83,6 @@ Use `showAmount` to show only some of the radios. The rest are hidden behind a b
 ```
 
 ### Disabled
-
-Use `isDisabled` on the group to disable every radio. Use `isDisabled` on a single radio to disable only that option.
 
 ```tsx
 <div className="flex flex-wrap gap-6">
@@ -116,9 +106,38 @@ Use `isDisabled` on the group to disable every radio. Use `isDisabled` on a sing
 </div>
 ```
 
+### Read-only
+
+```tsx
+<RadioGroup
+  label="Select an option"
+  isReadOnly
+  defaultValue="Option 1"
+  radios={[
+    { value: 'Option 1', label: 'Option 1' },
+    { value: 'Option 2', label: 'Option 2' },
+    { value: 'Option 3', label: 'Option 3' },
+  ]}
+/>
+```
+
+### Required
+
+```tsx
+<RadioGroup
+  label="Select an option"
+  isRequired
+  radios={[
+    { value: 'Option 1', label: 'Option 1' },
+    { value: 'Option 2', label: 'Option 2' },
+    { value: 'Option 3', label: 'Option 3' },
+  ]}
+/>
+```
+
 ### Error state
 
-Set `validationState="invalid"` and pass an `errorMessage` to show an error. The message is only displayed while the group is invalid. See [Error messages](/design-system/wbc/content/guidelines/error-message) in our content guidelines for more.
+The error message is only displayed while the group is invalid. See [Error messages](/design-system/wbc/content/guidelines/error-message) in our content guidelines.
 
 ```tsx
 <RadioGroup
@@ -133,9 +152,23 @@ Set `validationState="invalid"` and pass an `errorMessage` to show an error. The
 />
 ```
 
-### Default value
+### Validation
 
-Use `defaultValue` to select an option when the group first renders. The user can then change it. We err on the side of leaving radios unanswered, so only preselect an option when it suits your form.
+```tsx
+<RadioGroup
+  label="Select an option"
+  validationBehavior="aria"
+  validate={value => (value === 'Option 2' ? 'Option 2 is not available' : null)}
+  errorMessage="Option 2 is not available"
+  radios={[
+    { value: 'Option 1', label: 'Option 1' },
+    { value: 'Option 2', label: 'Option 2' },
+    { value: 'Option 3', label: 'Option 3' },
+  ]}
+/>
+```
+
+### Default value
 
 ```tsx
 <RadioGroup
@@ -150,8 +183,6 @@ Use `defaultValue` to select an option when the group first renders. The user ca
 ```
 
 ### Controlled value
-
-Use `value` and `onChange` to control the selected option from your own state.
 
 ```tsx
 () => {
@@ -173,4 +204,18 @@ Use `value` and `onChange` to control the selected option from your own state.
     </div>
   );
 };
+```
+
+### Form name
+
+```tsx
+<RadioGroup
+  label="Select an option"
+  name="choice"
+  radios={[
+    { value: 'Option 1', label: 'Option 1' },
+    { value: 'Option 2', label: 'Option 2' },
+    { value: 'Option 3', label: 'Option 3' },
+  ]}
+/>
 ```
