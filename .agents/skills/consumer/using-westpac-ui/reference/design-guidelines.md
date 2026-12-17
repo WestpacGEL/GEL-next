@@ -4238,32 +4238,24 @@ The default progress rope is used for simple processes with only a small number 
 ```tsx
 () => {
   const [activeIndex, setActiveIndex] = useState(0);
-  const handleClick = useCallback(
-    (index: number) => () => {
-      setActiveIndex(index);
-    },
-    [],
-  );
-  const PROGRESS_ROPE_DATA: ProgressRopeProps['data'] = [
-    { text: <h3>Step 1</h3>, onClick: handleClick(0) },
-    { text: <h3>Step 2</h3>, onClick: handleClick(1) },
-    { text: <h3>Step 3</h3>, onClick: handleClick(2) },
-    { text: <h3>Step 4</h3>, onClick: handleClick(3) },
-    { text: <h3>Step 5</h3>, onClick: handleClick(4) },
-    { text: <h3>Review and Submit</h3>, onClick: handleClick(5) },
-  ];
+  const STEPS = ['Step 1', 'Step 2', 'Step 3', 'Step 4', 'Step 5', 'Review and Submit'];
+  const lastStep = STEPS.length - 1;
 
   return (
     <div>
-      <ProgressRope current={activeIndex} data={PROGRESS_ROPE_DATA} />
-      <Well className="p-2 sm:p-2 flex items-center">
+      <ProgressRope
+        current={activeIndex}
+        data={STEPS.map((text, index) => ({ text, onClick: () => setActiveIndex(index) }))}
+      />
+      <Well className="flex items-center p-2 sm:p-2">
         <div className="mr-2 flex items-center space-x-1">
           <Button
             iconBefore={ArrowLeftIcon}
             soft
             look="faint"
             size="small"
-            onClick={() => setActiveIndex(state => --state)}
+            disabled={activeIndex === 0}
+            onClick={() => setActiveIndex(state => state - 1)}
           >
             prev
           </Button>{' '}
@@ -4272,7 +4264,8 @@ The default progress rope is used for simple processes with only a small number 
             soft
             look="faint"
             size="small"
-            onClick={() => setActiveIndex(state => ++state)}
+            disabled={activeIndex === lastStep}
+            onClick={() => setActiveIndex(state => state + 1)}
           >
             next
           </Button>
@@ -4302,7 +4295,7 @@ The grouped progress rope is used for complex processes with multiple steps and 
     },
     [],
   );
-  const PROGRESS_ROPE_DATA: ProgressRopeProps['data'] = [
+  const PROGRESS_ROPE_DATA: NonNullable<ProgressRopeProps['data']> = [
     {
       type: 'group',
       text: 'Group 1',
@@ -4330,18 +4323,21 @@ The grouped progress rope is used for complex processes with multiple steps and 
     },
     { text: 'Review and Submit', onClick: handleClick(7) },
   ];
+  const lastStep =
+    PROGRESS_ROPE_DATA.reduce((count, item) => count + (item.type === 'group' ? item.steps.length : 1), 0) - 1;
 
   return (
     <div>
       <ProgressRope current={activeIndex} data={PROGRESS_ROPE_DATA} />
-      <Well className="p-2 sm:p-2 flex items-center">
+      <Well className="flex items-center p-2 sm:p-2">
         <div className="mr-2 flex items-center space-x-1">
           <Button
             iconBefore={ArrowLeftIcon}
             soft
             look="faint"
             size="small"
-            onClick={() => setActiveIndex(state => --state)}
+            disabled={activeIndex === 0}
+            onClick={() => setActiveIndex(state => state - 1)}
           >
             prev
           </Button>{' '}
@@ -4350,7 +4346,8 @@ The grouped progress rope is used for complex processes with multiple steps and 
             soft
             look="faint"
             size="small"
-            onClick={() => setActiveIndex(state => ++state)}
+            disabled={activeIndex === lastStep}
+            onClick={() => setActiveIndex(state => state + 1)}
           >
             next
           </Button>
@@ -4385,6 +4382,173 @@ The progress rope was never intended to be a navigational tool as there are many
 #### Visual Design
 
 The progress rope indicates the steps required to complete the form and how the customer is progressing through these steps. It is designed to be simple and unobtrusive with subtle use of colour to add brand recognition. We use typography and spacing to ensure the design of this component remains elegant, uncluttered and intuitive irrespective of the amount of sections required.
+
+### Development Examples
+
+#### Default progress rope
+
+Pass `data` an array of steps, each with `text`. Use `current` to set the active step, which is zero-indexed. Steps before it are marked complete and steps after it are not started.
+
+```tsx
+<ProgressRope
+  current={2}
+  data={[{ text: 'Step 1' }, { text: 'Step 2' }, { text: 'Step 3' }, { text: 'Step 4' }, { text: 'Review and Submit' }]}
+/>
+```
+
+#### Moving between steps
+
+Add an `onClick` to each step to move between steps. Completed steps can be selected to go back, and steps that haven't been reached yet are disabled. This example uses buttons to change `current`.
+
+```tsx
+() => {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const STEPS = ['Step 1', 'Step 2', 'Step 3', 'Step 4', 'Step 5', 'Review and Submit'];
+  const lastStep = STEPS.length - 1;
+
+  return (
+    <div>
+      <ProgressRope
+        current={activeIndex}
+        data={STEPS.map((text, index) => ({ text, onClick: () => setActiveIndex(index) }))}
+      />
+      <Well className="flex items-center p-2 sm:p-2">
+        <div className="mr-2 flex items-center space-x-1">
+          <Button
+            iconBefore={ArrowLeftIcon}
+            soft
+            look="faint"
+            size="small"
+            disabled={activeIndex === 0}
+            onClick={() => setActiveIndex(state => state - 1)}
+          >
+            prev
+          </Button>{' '}
+          <Button
+            iconAfter={ArrowRightIcon}
+            soft
+            look="faint"
+            size="small"
+            disabled={activeIndex === lastStep}
+            onClick={() => setActiveIndex(state => state + 1)}
+          >
+            next
+          </Button>
+        </div>
+        <code className="flex">Current: {activeIndex}</code>
+      </Well>
+    </div>
+  );
+};
+```
+
+#### Grouped progress rope
+
+Use `type: 'group'` with `text` and a list of `steps` to group related steps under a heading. The group containing the current step opens automatically, and you can open or close the other groups. Steps and groups can be mixed, as the final step is here. Step numbers continue across groups, so `current` counts through every step in order.
+
+```tsx
+() => {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const handleClick = useCallback(
+    (index: number) => () => {
+      setActiveIndex(index);
+    },
+    [],
+  );
+  const PROGRESS_ROPE_DATA: NonNullable<ProgressRopeProps['data']> = [
+    {
+      type: 'group',
+      text: 'Group 1',
+      steps: [
+        { text: 'Step 1', onClick: handleClick(0) },
+        { text: 'Step 2', onClick: handleClick(1) },
+      ],
+    },
+    {
+      type: 'group',
+      text: 'Group 2',
+      steps: [
+        { text: 'Step 3', onClick: handleClick(2) },
+        { text: 'Step 4', onClick: handleClick(3) },
+      ],
+    },
+    {
+      type: 'group',
+      text: 'Group 3',
+      steps: [
+        { text: 'Step 5', onClick: handleClick(4) },
+        { text: 'Step 6', onClick: handleClick(5) },
+        { text: 'Step 7', onClick: handleClick(6) },
+      ],
+    },
+    { text: 'Review and Submit', onClick: handleClick(7) },
+  ];
+  const lastStep =
+    PROGRESS_ROPE_DATA.reduce((count, item) => count + (item.type === 'group' ? item.steps.length : 1), 0) - 1;
+
+  return (
+    <div>
+      <ProgressRope current={activeIndex} data={PROGRESS_ROPE_DATA} />
+      <Well className="flex items-center p-2 sm:p-2">
+        <div className="mr-2 flex items-center space-x-1">
+          <Button
+            iconBefore={ArrowLeftIcon}
+            soft
+            look="faint"
+            size="small"
+            disabled={activeIndex === 0}
+            onClick={() => setActiveIndex(state => state - 1)}
+          >
+            prev
+          </Button>{' '}
+          <Button
+            iconAfter={ArrowRightIcon}
+            soft
+            look="faint"
+            size="small"
+            disabled={activeIndex === lastStep}
+            onClick={() => setActiveIndex(state => state + 1)}
+          >
+            next
+          </Button>
+        </div>
+        <code className="flex">Current: {activeIndex}</code>
+      </Well>
+    </div>
+  );
+};
+```
+
+#### Accessible label
+
+The progress rope is a navigation landmark labelled "In this form" by default. Use `aria-label` to describe what the steps are for, especially when a page has more than one navigation landmark.
+
+```tsx
+<ProgressRope
+  aria-label="Open a savings account"
+  current={1}
+  data={[{ text: 'Your details' }, { text: 'Choose an account' }, { text: 'Review and submit' }]}
+/>
+```
+
+#### Group heading level
+
+Each group's toggle button sits inside a heading. Use `headingTag` to set its level so it fits the heading structure of your page. It defaults to `h3`.
+
+```tsx
+<ProgressRope
+  headingTag="h2"
+  current={0}
+  data={[
+    {
+      type: 'group',
+      text: 'About you',
+      steps: [{ text: 'Personal details' }, { text: 'Address' }],
+    },
+    { text: 'Review and submit' },
+  ]}
+/>
+```
 
 ### Accessibility
 
