@@ -12,6 +12,17 @@ export default defineConfig([
   ...eslintConfig,
   {
     rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['src/**'],
+              message: 'Use relative imports so published declarations resolve in consumer projects.',
+            },
+          ],
+        },
+      ],
       '@typescript-eslint/no-unused-vars': [
         'off',
         {

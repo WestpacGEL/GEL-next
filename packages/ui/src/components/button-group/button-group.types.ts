@@ -2,8 +2,7 @@ import { ButtonHTMLAttributes } from 'react';
 import { AriaToggleButtonGroupProps, Key } from 'react-aria';
 import { VariantProps } from 'tailwind-variants';
 
-import { ResponsiveVariants } from 'src/types/responsive-variants.types.js';
-
+import { ResponsiveVariants } from '../../types/responsive-variants.types.js';
 import { type ButtonProps } from '../button/index.js';
 
 import { styles } from './components/button-group-button/button-group-button.styles.js';
