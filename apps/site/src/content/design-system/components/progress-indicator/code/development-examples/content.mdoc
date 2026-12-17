@@ -1,6 +1,6 @@
 ### Default progress indicator
 
-The default indicator uses the `medium` size and `hero` colour. Use `color` to change the indicator colour.
+The default indicator uses the `medium` size and `hero` colour. Use `color` to change the indicator colour. Common choices include primary, muted and mono. See the [colour tokens](/foundation/tokens/colour-tokens) for all the colours available.
 
 ```tsx
 <ProgressIndicator />
@@ -19,9 +19,9 @@ Use the `large` size for page loads. This size can also include a label and an i
 </div>
 ```
 
-### Within components
+### In a button
 
-The smaller sizes are suitable for use in components such as buttons and fields. See the [Loading guide](/guides/loading#loading-within-components) for component patterns.
+The smaller sizes are suitable for use in components such as buttons and fields, where the host component sets the indicator's size. See the [Loading guide](/guides/loading#loading-within-components) for component patterns.
 
 Pass `ProgressIndicator` to a button's `iconAfter` prop and the button sets the indicator's size and colour. Disable the button while its action is loading to prevent repeated requests.
 
@@ -41,6 +41,8 @@ Pass `ProgressIndicator` to a button's `iconAfter` prop and the button sets the 
   </Button>
 </div>
 ```
+
+### In a field
 
 To show a field is loading, pass `ProgressIndicator` as the `icon` of an input group add-on.
 
@@ -79,7 +81,7 @@ Use breakpoint values to change the size and colour. This indicator is medium an
 
 ### Accessible loading text
 
-The default accessible label is "Loading". Use `aria-label` to describe the task when there is no visible label.
+The indicator's container has an `aria-label` of "Loading" by default. Use `aria-label` to describe the task when there is no visible label.
 
 ```tsx
 <ProgressIndicator aria-label="Loading account balances" />
