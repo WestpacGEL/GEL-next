@@ -8,11 +8,31 @@ The default indicator uses the `medium` size and `hero` colour. Use `color` to c
 
 ### Sizes
 
-Use the `large` size for page loads. This size can also include a label and an icon, which are only displayed when `size="large"`. See the [Loading guide](/guides/loading) for page load patterns.
+Use the `size` prop to change the size of the indicator. Each size is labelled below. Use the large size for page loads. See the [Loading guide](/guides/loading) for page load patterns.
+
+```tsx
+() => {
+  const SIZES = ['xsmall', 'small', 'medium', 'large', 'xlarge'] as const;
+
+  return (
+    <div className="flex flex-wrap items-end gap-4">
+      {SIZES.map(size => (
+        <div key={size} className="flex flex-col items-center gap-2">
+          <ProgressIndicator size={size} />
+          <span>{size}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
+```
+
+### Labels and icons
+
+Use `label` to show text below the indicator and `icon` to display an icon inside it. Use them separately or together. They are only displayed on the large size.
 
 ```tsx
 <div className="flex flex-wrap items-start gap-4">
-  <ProgressIndicator size="large" />
   <ProgressIndicator size="large" label="Loading accounts" aria-label="Loading accounts" />
   <ProgressIndicator size="large" icon={PadlockTickIcon} />
   <ProgressIndicator size="large" label="Signing in" icon={FingerprintIcon} aria-label="Signing in" />
