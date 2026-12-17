@@ -1,14 +1,10 @@
 ### Default progress bar
 
-Set `value` to a percentage between 0 and 100. Decimal values are rounded to the nearest whole number.
-
 ```tsx
 <ProgressBar value={50} />
 ```
 
 ### Skinny progress bar
-
-Use `look="skinny"` for a thinner bar. This style hides the visible percentage.
 
 ```tsx
 <ProgressBar look="skinny" value={50} />
@@ -16,15 +12,17 @@ Use `look="skinny"` for a thinner bar. This style hides the visible percentage.
 
 ### Without a visible percentage
 
-Use `noLabel` to hide the percentage on the default bar. The progress value is still available to screen readers.
-
 ```tsx
 <ProgressBar noLabel value={50} />
 ```
 
-### Updating progress
+### Accessible label
 
-Update `value` as a task progresses. This example uses buttons to change the percentage and keeps it between 0 and 100.
+```tsx
+<ProgressBar aria-label="Document upload" value={50} />
+```
+
+### Updating progress
 
 ```tsx
 () => {
