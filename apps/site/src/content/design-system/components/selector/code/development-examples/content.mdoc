@@ -121,3 +121,121 @@
   </SelectorRadio>
 </Selector>
 ```
+
+### Controlled single-select
+
+```tsx
+() => {
+  const [value, setValue] = useState('everyday');
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Selector type="radio" label="Select one account" value={value} onChange={setValue}>
+        <SelectorRadio value="everyday">
+          <SelectorLabel>Everyday account</SelectorLabel>
+        </SelectorRadio>
+        <SelectorRadio value="savings">
+          <SelectorLabel>Savings account</SelectorLabel>
+        </SelectorRadio>
+      </Selector>
+      <p>Selected: {value}</p>
+    </div>
+  );
+};
+```
+
+### Controlled multi-select
+
+```tsx
+() => {
+  const [value, setValue] = useState(['email']);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Selector type="checkbox" label="Select all notifications that apply" value={value} onChange={setValue}>
+        <SelectorCheckbox value="email">
+          <SelectorLabel>Email notifications</SelectorLabel>
+        </SelectorCheckbox>
+        <SelectorCheckbox value="sms">
+          <SelectorLabel>SMS notifications</SelectorLabel>
+        </SelectorCheckbox>
+      </Selector>
+      <p>Selected: {value.join(', ') || 'none'}</p>
+    </div>
+  );
+};
+```
+
+### Controlled button selector
+
+```tsx
+() => {
+  const [value, setValue] = useState('');
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Selector type="button" label="Choose an account action" value={value} onChange={setValue}>
+        <SelectorButtonOption id="view">
+          <SelectorLabel>View account</SelectorLabel>
+        </SelectorButtonOption>
+        <SelectorButtonOption id="manage">
+          <SelectorLabel>Manage account</SelectorLabel>
+        </SelectorButtonOption>
+      </Selector>
+      <p>Selected: {value || 'none'}</p>
+    </div>
+  );
+};
+```
+
+### Arrow check icon
+
+```tsx
+<Selector type="radio" label="Select one account" defaultValue="everyday">
+  <SelectorRadio value="everyday" checkIcon="arrow">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings" checkIcon="arrow">
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+### Disabled selector
+
+```tsx
+<Selector type="radio" label="Select one account" isDisabled>
+  <SelectorRadio value="everyday">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings">
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+### Disabled option
+
+```tsx
+<Selector type="radio" label="Select one account">
+  <SelectorRadio value="everyday">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings" isDisabled>
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+### Without a border
+
+```tsx
+<Selector type="radio" label="Select one account">
+  <SelectorRadio value="everyday" withBorder={false}>
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings" withBorder={false}>
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
