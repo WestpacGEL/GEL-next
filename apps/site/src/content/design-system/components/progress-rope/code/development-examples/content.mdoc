@@ -1,6 +1,6 @@
 ### Default progress rope
 
-Pass `data` an array of steps, each with `text`. Use `current` to set the active step, which is zero-indexed. Steps before it are marked complete and steps after it are not started.
+The `current` step is zero-indexed.
 
 ```tsx
 <ProgressRope
@@ -10,8 +10,6 @@ Pass `data` an array of steps, each with `text`. Use `current` to set the active
 ```
 
 ### Moving between steps
-
-Add an `onClick` to each step to move between steps. Completed steps can be selected to go back, and steps that haven't been reached yet are disabled. This example uses buttons to change `current`.
 
 ```tsx
 () => {
@@ -57,7 +55,7 @@ Add an `onClick` to each step to move between steps. Completed steps can be sele
 
 ### Grouped progress rope
 
-Use `type: 'group'` with `text` and a list of `steps` to group related steps under a heading. The group containing the current step opens automatically, and you can open or close the other groups. Steps and groups can be mixed, as the final step is here. Step numbers continue across groups, so `current` counts through every step in order.
+Step numbers continue across groups, so `current` counts through every step in order.
 
 ```tsx
 () => {
@@ -134,8 +132,6 @@ Use `type: 'group'` with `text` and a list of `steps` to group related steps und
 
 ### Accessible label
 
-The progress rope is a navigation landmark labelled "In this form" by default. Use `aria-label` to describe what the steps are for, especially when a page has more than one navigation landmark.
-
 ```tsx
 <ProgressRope
   aria-label="Open a savings account"
@@ -145,8 +141,6 @@ The progress rope is a navigation landmark labelled "In this form" by default. U
 ```
 
 ### Group heading level
-
-Each group's toggle button sits inside a heading. Use `headingTag` to set its level so it fits the heading structure of your page. It defaults to `h3`.
 
 ```tsx
 <ProgressRope
@@ -160,5 +154,15 @@ Each group's toggle button sits inside a heading. Use `headingTag` to set its le
     },
     { text: 'Review and submit' },
   ]}
+/>
+```
+
+### Tag
+
+```tsx
+<ProgressRope
+  tag="div"
+  current={1}
+  data={[{ text: 'Your details' }, { text: 'Choose an account' }, { text: 'Review and submit' }]}
 />
 ```
