@@ -102,7 +102,7 @@ In `@westpac/ui`, matching icon colour props select these tokens directly: `colo
 
 #### Generating web and native tokens
 
-From the repository root, regenerate both output paths from the checked-in `src/tokens/GEL-tokens-figma.json`:
+Generation runs offline from the saved snapshots in `packages/style-config/src/tokens/`: `GEL-tokens-figma.json` for colours and borders, and `GEL-typography-figma.json` for typography. From the repository root, run:
 
 ```sh
 pnpm --filter @westpac/style-config build:style-dictionary
@@ -110,7 +110,9 @@ pnpm --filter @westpac/style-config build:css
 pnpm --filter @westpac/style-config test
 ```
 
-Style Dictionary writes both modes to `src/tokens/w3c`, standalone CSS to `src/tokens/css`, Swift to `src/tokens/ios`, and XML to `src/tokens/android`. The CSS transformer writes the Tailwind-facing brand themes and shared styles. Edit the transformers/templates, not generated output files.
+Style Dictionary writes both colour modes to `src/tokens/w3c`, standalone CSS to `src/tokens/css`, Swift to `src/tokens/ios`, and XML to `src/tokens/android`. The CSS transformer writes the Tailwind-facing brand themes and shared styles, including `src/css/shared/typography.css` from `utils/templates/typography.handlebars`. The named typography utilities are CSS output; this change does not add native typography exports. Edit the transformers/templates, not generated output files.
+
+To regenerate the source CSS only, run `pnpm --filter @westpac/style-config build:css`. To rebuild the package consumed by applications, including copying CSS into `dist`, run `pnpm --filter @westpac/style-config build`. Neither command contacts Figma or needs a PAT.
 
 Per-brand Swift output includes `LightColors`/`DarkColors` and `LightDimensions`/`DarkDimensions` enums, plus adaptive properties. Android uses matching resource names in `values` and `values-night`. Native theme adaptation follows platform conventions; the explicit opt-in requirement applies to the web. Validate native integration with the consuming application's toolchain.
 
@@ -121,6 +123,68 @@ Android colours with transparency use `#AARRGGBB` (alpha first), not CSS `#RRGGB
 All brand tokens have been mapped to a color theme variable in the tailwind config and can be used in the relevant tailwind classname e.g. `bg-surface-mono text-text-body`
 
 All available color tokens can be viewed in the [GEL storybook](https://gel-next-storybook-westpacgel.vercel.app/?path=/docs/foundation-colours--docs).
+
+#### Named typography utilities
+
+Use `typography-display-*` for the active brand's display font. Use `typography-heading-*` and `typography-body-*` for the system font stack. Although Figma names SF Pro for Heading and Body, the CSS keeps the existing cross-platform stack rather than forcing SF Pro on every device. Brand font files must still be supplied as described below.
+
+Display and Heading each have seven sizes:
+
+| Size  | Font size       | Display utility          | Heading utility          |
+| ----- | --------------- | ------------------------ | ------------------------ |
+| `2xl` | 3.75rem (60px)  | `typography-display-2xl` | `typography-heading-2xl` |
+| `xl`  | 3.375rem (54px) | `typography-display-xl`  | `typography-heading-xl`  |
+| `lg`  | 3rem (48px)     | `typography-display-lg`  | `typography-heading-lg`  |
+| `md`  | 2.625rem (42px) | `typography-display-md`  | `typography-heading-md`  |
+| `sm`  | 2.25rem (36px)  | `typography-display-sm`  | `typography-heading-sm`  |
+| `xs`  | 1.875rem (30px) | `typography-display-xs`  | `typography-heading-xs`  |
+| `2xs` | 1.5rem (24px)   | `typography-display-2xs` | `typography-heading-2xs` |
+
+Body has three sizes. Pixel equivalents assume a 16px root font size.
+
+| Size | Font size       | Body utility         |
+| ---- | --------------- | -------------------- |
+| `lg` | 1.125rem (18px) | `typography-body-lg` |
+| `md` | 1rem (16px)     | `typography-body-md` |
+| `sm` | 0.875rem (14px) | `typography-body-sm` |
+
+The generated CSS tokens use `--typography-{role}-size-{size}`, `--typography-{role}-line-height-{size}` and `--typography-{role}-letter-spacing-{size}`, for example `--typography-heading-size-xl` and `--typography-body-letter-spacing-md`. Tailwind v4 exposes these through the existing `@theme` and `@utility` approach.
+
+All named utilities set `line-height: normal` and `letter-spacing: normal`, leaving the browser to use the selected font's normal metrics. CSS `normal` is different from GEL's `leading-normal` utility, which sets line height to 1.4.
+
+Typography utilities do not set font weight. Compose a Tailwind weight utility matching the value agreed with Design:
+
+| Figma weight      | Numeric weight | Tailwind utility |
+| ----------------- | -------------- | ---------------- |
+| Default / Regular | 400            | `font-normal`    |
+| Strong / Semibold | 600            | `font-semibold`  |
+| Stronger / Bold   | 700            | `font-bold`      |
+
+There are no separate `-strong` or `-stronger` typography utilities. The selected font file determines which weights can actually be displayed.
+
+```html
+<h1 class="typography-display-lg">Brand headline</h1>
+<h2 class="typography-heading-xl font-semibold">Section heading</h2>
+<p class="typography-body-md font-normal">Body copy</p>
+<p class="typography-body-sm font-bold">Small bold copy</p>
+<h2 class="typography-heading-xs md:typography-heading-xl font-semibold">Responsive heading</h2>
+```
+
+##### Migrating numbered utilities
+
+The following mappings preserve font sizes. **Review layout when switching to named utilities:** their normal line height and letter spacing can differ from the numbered utilities' spacing.
+
+| Existing utility                                  | Named utility                                                                     |
+| ------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `typography-brand-1` through `typography-brand-7` | `typography-display-2xl`, `-xl`, `-lg`, `-md`, `-sm`, `-xs`, `-2xs`, respectively |
+| `typography-body-1` through `typography-body-7`   | `typography-heading-2xl`, `-xl`, `-lg`, `-md`, `-sm`, `-xs`, `-2xs`, respectively |
+| `typography-body-8`                               | `typography-body-lg`                                                              |
+| `typography-body-9`                               | `typography-body-md`                                                              |
+| `typography-body-10`                              | `typography-body-sm`                                                              |
+
+All numbered utilities remain available with their existing behavior. `typography-body-11` and `typography-brand-8` through `typography-brand-11` have no distinct named counterparts and remain legacy-only. No bulk rename is required for existing applications.
+
+Preview all named utilities, CSS size tokens and legacy mappings under **Foundation / Typography / Named Typography** in Storybook. The existing Brand Font and Body Font stories remain numbered references.
 
 #### Brand fonts
 
@@ -198,20 +262,33 @@ In order to use brand-fonts add the relevant font face declarations from the bel
 
 #### CAUTION: Only generate new tokens at the request of someone from the GEL team as there is no versioning and you may end up with unwanted changes.
 
-1. Request access to the Tokens Figma project by contacting someone in the GEL team. Step 2 + 3 can be done before access is approved.
+1. Request access to the relevant Figma files by contacting someone in the GEL team. Colours and typography use separate files. Step 2 + 3 can be done before access is approved.
 
 2. Generate a [Figma personal access token](https://help.figma.com/hc/en-us/articles/8085703771159-Manage-personal-access-tokens). Ensure the `file_variables:read` scope is selected as it is required by the [API](https://developers.figma.com/docs/rest-api/variables-endpoints/#get-local-variables-endpoint).
 
-3. Create a `.env.local` file in the root of the `style-config` package containing the project ID (found in the url `figma.com/design/PROJECT_ID/`) and your PAT. The project ID is unique and should be treated securely. The contents should look like:
+3. Create a `.env.local` file in the root of the `style-config` package containing the file IDs (found in the url `figma.com/design/PROJECT_ID/`) and your PAT. Keep this file local and do not commit credentials. The contents should look like:
 
-```
-FIGMA_PROJECT_ID=ID
-FIGMA_TOKEN=PAT
-```
+   ```dotenv
+   FIGMA_PROJECT_ID=ID
+   FIGMA_TYPOGRAPHY_PROJECT_ID=TYPOGRAPHY_FILE_ID
+   FIGMA_TOKEN=PAT
+   ```
 
-4. If you have your access to the project approved you can now run `pnpm build:tokens-file` to generate a new `GEL-tokens-figma.json` file, which is used to build off.
+4. Once access is approved, run the relevant import from the repository root:
 
-5. You can now run `pnpm build` and update the tokens. Double check the updates to ensure they are all correct before raising a PR.
+   ```sh
+   # Refresh colours and borders only (existing default behavior).
+   pnpm --filter @westpac/style-config build:tokens-file
+
+   # Refresh typography only.
+   pnpm --filter @westpac/style-config build:tokens-file --typography
+   ```
+
+   The default command writes `GEL-tokens-figma.json` using `FIGMA_PROJECT_ID`. The `--typography` flag writes `GEL-typography-figma.json` using `FIGMA_TYPOGRAPHY_PROJECT_ID`. Both write JSON with two-space indentation, and both generated snapshots are excluded from Prettier checks. Both use `FIGMA_TOKEN`; neither command refreshes the other file. There is no `--colours` flag or combined refresh mode.
+
+   The typography import reads the `Typography` and `Primatives` collections, preserving Figma's spelling and including hidden variables. Sizes and font family/weight metadata come from local variables. Line height and letter spacing use the agreed CSS `normal` values, so this workflow does not fetch text styles.
+
+5. Run `pnpm --filter @westpac/style-config build` and `pnpm --filter @westpac/style-config test` to generate and verify outputs from the saved snapshots. Review both the saved-token and generated-output diffs before raising a PR. Subsequent builds do not require Figma access.
 
 The import preserves Figma collection names. `src/constants/brands.json` allocates those collections to public brands during generation: `Westpac 2026` becomes `wbc`, and `Westpac` becomes `wbcLegacy`. Do not rename collections in the Figma export or edit generated CSS/native files to perform this allocation.
 
