@@ -1,10 +1,11 @@
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
 const postcss = require('postcss');
+const { compile } = require('tailwindcss');
 
 const packageRoot = path.resolve(__dirname, '..');
 const brands = require('../src/constants/brands.json');
@@ -37,7 +38,7 @@ function swiftMembers(swift, enumName) {
   return values;
 }
 
-test('generates brand-specific light and opt-in dark tokens for web and native consumers', t => {
+test('generates brand-specific light and opt-in dark tokens for web and native consumers', async t => {
   // Generate from source in an empty output tree, so stale checked-in files cannot make this pass.
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gel-tokens-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -53,6 +54,15 @@ test('generates brand-specific light and opt-in dark tokens for web and native c
   // Real radii currently match across modes. Make the fixture asymmetric to catch light-only dimensions.
   sourceModes.Westpac['dark-mode'].border.radius['rounded-md'].$value = '{border.radius.8px}';
   fs.writeFileSync(path.join(root, 'src/tokens/GEL-tokens-figma.json'), JSON.stringify(input));
+  const typographyInput = JSON.parse(
+    fs.readFileSync(path.join(packageRoot, 'src/tokens/GEL-typography-figma.json'), 'utf8'),
+  );
+  const fontSizes = typographyInput.find(section => section.Typography).Typography['Font size'];
+  // Distinct, non-scale values catch swapped roles, hard-coded sizes and aliases to numbered tokens.
+  fontSizes.Display.xl.$value = 53;
+  fontSizes.Heading.xl.$value = 45;
+  fontSizes.Body.md.$value = 17;
+  fs.writeFileSync(path.join(root, 'src/tokens/GEL-typography-figma.json'), JSON.stringify(typographyInput));
   for (const script of ['style-dictionary.cjs', 'css.cjs']) {
     execFileSync(process.execPath, [path.join(root, 'utils/transformers', script)], { cwd: root, stdio: 'pipe' });
   }
@@ -95,6 +105,8 @@ test('generates brand-specific light and opt-in dark tokens for web and native c
     const nightColors = resources(read(`tokens/android/${brand}/values-night/${brand}_colors.xml`), 'color');
     const dayDimensions = resources(read(`tokens/android/${brand}/values/${brand}_dimens.xml`), 'dimen');
     const nightDimensions = resources(read(`tokens/android/${brand}/values-night/${brand}_dimens.xml`), 'dimen');
+    const brandFonts = { wbc: 'Westpac', wbcLegacy: 'Westpac', stg: 'Dragon Bold', bsa: 'Aller', bom: 'Brown Pro' };
+    assert.equal(declarations(theme, `[data-brand="${brand}"]`)['--font-brand'], brandFonts[brand]);
     assert.deepEqual(Object.keys(dayColors), Object.keys(nightColors));
     assert.deepEqual(Object.keys(dayDimensions), Object.keys(nightDimensions));
     assert.deepEqual(
@@ -181,5 +193,302 @@ test('generates brand-specific light and opt-in dark tokens for web and native c
       assert.equal(nativeDimensions[`${brand}BorderRoundedMd`], `${expectedRadius}dp`);
       assert.equal(Number(radii.BorderRoundedMd), expectedRadius);
     }
+  }
+
+  await t.test('compiles named and legacy typography with composable weights and responsive variants', async () => {
+    const namedSizes = {
+      display: {
+        '2xl': '3.75rem',
+        xl: '3.3125rem',
+        lg: '3rem',
+        md: '2.625rem',
+        sm: '2.25rem',
+        xs: '1.875rem',
+        '2xs': '1.5rem',
+      },
+      heading: {
+        '2xl': '3.75rem',
+        xl: '2.8125rem',
+        lg: '3rem',
+        md: '2.625rem',
+        sm: '2.25rem',
+        xs: '1.875rem',
+        '2xs': '1.5rem',
+      },
+      body: { lg: '1.125rem', md: '1.0625rem', sm: '0.875rem' },
+    };
+    const legacySizes = [
+      '3.75rem',
+      '3.375rem',
+      '3rem',
+      '2.625rem',
+      '2.25rem',
+      '1.875rem',
+      '1.5rem',
+      '1.125rem',
+      '1rem',
+      '0.875rem',
+      '0.875rem',
+    ];
+    const namedClasses = Object.entries(namedSizes).flatMap(([role, sizes]) =>
+      Object.keys(sizes).map(size => `typography-${role}-${size}`),
+    );
+    const legacyClasses = ['body', 'brand'].flatMap(role =>
+      legacySizes.map((_, index) => `typography-${role}-${index + 1}`),
+    );
+    const strongClasses = namedClasses.flatMap(name => [`${name}-strong`, `${name}-stronger`]);
+    const weights = { normal: '400', semibold: '600', bold: '700' };
+    const tailwindTheme = fs.readFileSync(require.resolve('tailwindcss/theme.css'), 'utf8');
+    const compiler = await compile(`${tailwindTheme}\n${read('css/shared/typography.css')}\n@tailwind utilities;`);
+    const css = compiler.build([
+      ...namedClasses,
+      ...legacyClasses,
+      ...strongClasses,
+      ...Object.keys(weights).map(weight => `font-${weight}`),
+      'md:typography-heading-xl',
+    ]);
+    const parsed = postcss.parse(css);
+    const variables = {};
+    parsed.walkDecls(/^--/, declaration => {
+      variables[declaration.prop] = declaration.value;
+    });
+
+    assert.match(variables['--font-family-sans'], /-apple-system/);
+    assert.match(variables['--font-family-sans'], /sans-serif/);
+    assert.doesNotMatch(variables['--font-family-sans'], /SF Pro/);
+    assert.equal(variables['--line-height-tight'], '1.2');
+    assert.equal(variables['--line-height-normal'], '1.4');
+    assert.equal(variables['--line-height-loose'], '1.428571429');
+
+    for (const [role, sizes] of Object.entries(namedSizes)) {
+      for (const [size, value] of Object.entries(sizes)) {
+        const name = `typography-${role}-${size}`;
+        assert.equal(variables[`--typography-${role}-size-${size}`], value, name);
+        assert.equal(variables[`--typography-${role}-line-height-${size}`], 'normal', name);
+        assert.equal(variables[`--typography-${role}-letter-spacing-${size}`], 'normal', name);
+        // Exact declarations also ensure typography leaves font-weight composable.
+        assert.deepEqual(
+          declarations(css, `.${name}`),
+          {
+            'font-size': value,
+            'line-height': 'normal',
+            'letter-spacing': 'normal',
+            'font-family':
+              role === 'display' ? 'var(--font-brand), var(--font-family-sans)' : 'var(--font-family-sans)',
+          },
+          name,
+        );
+      }
+    }
+
+    for (const role of ['body', 'brand']) {
+      legacySizes.forEach((value, index) => {
+        const number = index + 1;
+        const leading = number <= 7 ? 'tight' : number === 11 ? 'loose' : 'normal';
+        const name = `typography-${role}-${number}`;
+        // All numbered utilities retain their sizes, leading and inherited letter spacing.
+        assert.deepEqual(
+          declarations(css, `.${name}`),
+          {
+            'font-size': value,
+            'line-height': `var(--line-height-${leading})`,
+            'font-family': role === 'brand' ? 'var(--font-brand), var(--font-family-sans)' : 'var(--font-family-sans)',
+          },
+          name,
+        );
+      });
+    }
+
+    for (const [weight, expected] of Object.entries(weights)) {
+      const value = declarations(css, `.font-${weight}`)['font-weight'];
+      assert.ok(value, `missing font-${weight}`);
+      assert.equal(
+        value.replace(/var\((--[^)]+)\)/g, (_, property) => variables[property]),
+        expected,
+      );
+    }
+    for (const name of strongClasses) {
+      assert.deepEqual(declarations(css, `.${name}`), {}, `${name} must not be generated`);
+    }
+
+    const responsiveSelector = '.md\\:typography-heading-xl';
+    assert.deepEqual(declarations(css, responsiveSelector), {
+      'font-size': '2.8125rem',
+      'line-height': 'normal',
+      'letter-spacing': 'normal',
+      'font-family': 'var(--font-family-sans)',
+    });
+    let responsiveMedia;
+    parsed.walkAtRules('media', media => {
+      if (media.parent.selector === responsiveSelector) responsiveMedia = media;
+      media.walkRules(responsiveSelector, () => {
+        responsiveMedia = media;
+      });
+    });
+    assert.ok(responsiveMedia, 'the responsive utility must be scoped to a media query');
+    assert.match(responsiveMedia.params, /width/);
+  });
+
+  await t.test('rejects nonnumeric typography sizes in saved Figma data', () => {
+    fontSizes.Display.xl.$value = 'not-a-size';
+    fs.writeFileSync(path.join(root, 'src/tokens/GEL-typography-figma.json'), JSON.stringify(typographyInput));
+    const failure = spawnSync(process.execPath, [path.join(root, 'utils/transformers/css.cjs')], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    assert.equal(failure.status, 1, failure.stderr);
+    assert.match(failure.stderr, /Expected a numeric font size for display\/xl/);
+  });
+});
+
+test('routes Figma token refreshes by flags and preserves saved tokens on rejected imports', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gel-typography-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const tokensDir = path.join(root, 'src/tokens');
+  fs.mkdirSync(tokensDir, { recursive: true });
+  const coloursFile = path.join(tokensDir, 'GEL-tokens-figma.json');
+  const typographyFile = path.join(tokensDir, 'GEL-typography-figma.json');
+
+  const response = {
+    meta: {
+      variableCollections: {
+        sizes: { id: 'sizes', name: 'Typography', defaultModeId: '4:0', variableIds: ['xs'] },
+        fonts: { id: 'fonts', name: 'Primatives', defaultModeId: '5:0', variableIds: ['body'] },
+      },
+      variables: {
+        xs: {
+          name: 'Font size/Display/xs',
+          resolvedType: 'FLOAT',
+          valuesByMode: { '4:0': 30 },
+          scopes: ['FONT_SIZE'],
+          hiddenFromPublishing: true,
+        },
+        body: { name: 'Font family/Body', resolvedType: 'STRING', valuesByMode: { '5:0': 'SF Pro' } },
+      },
+    },
+  };
+  const coloursResponse = {
+    meta: {
+      variableCollections: {
+        primitives: { name: 'Primitives', modes: [{ modeId: 'colour-mode' }], variableIds: ['colour'] },
+      },
+      variables: {
+        colour: {
+          name: 'color/mono/fixture',
+          resolvedType: 'COLOR',
+          valuesByMode: { 'colour-mode': { r: 0.2, g: 0.4, b: 0.6, a: 1 } },
+        },
+      },
+    },
+  };
+  const script = `
+    const https = require('node:https');
+    const { EventEmitter } = require('node:events');
+    const { Readable } = require('node:stream');
+    const responses = {
+      'https://api.figma.com/v1/files/typography-file/variables/local': process.env.FIGMA_TEST_RESPONSE,
+      'https://api.figma.com/v1/files/colours-file/variables/local': process.env.FIGMA_TEST_COLOURS_RESPONSE,
+    };
+    https.request = (url, options, callback) => {
+      const request = new EventEmitter();
+      request.end = () => {
+        const response = Readable.from([responses[url] || '{}']);
+        response.statusCode = responses[url] ? Number(process.env.FIGMA_TEST_STATUS) : 404;
+        callback(response);
+      };
+      return request;
+    };
+  `;
+  const preload = path.join(root, 'figma-api-fixture.cjs');
+  fs.writeFileSync(preload, script);
+  const importer = path.join(packageRoot, 'utils/transformers/figma-rest-to-tokens.cjs');
+  const env = {
+    ...process.env,
+    FIGMA_PROJECT_ID: 'colours-file',
+    FIGMA_TYPOGRAPHY_PROJECT_ID: 'typography-file',
+    FIGMA_TOKEN: 'test-token',
+    FIGMA_TEST_RESPONSE: JSON.stringify(response),
+    FIGMA_TEST_COLOURS_RESPONSE: JSON.stringify(coloursResponse),
+    FIGMA_TEST_STATUS: '200',
+  };
+  const expectedTypography = [
+    {
+      Typography: {
+        'Font size': {
+          Display: {
+            xs: { $type: 'float', $value: 30, $scopes: ['FONT_SIZE'], $hiddenFromPublishing: true },
+          },
+        },
+      },
+    },
+    { Primatives: { 'Font family': { Body: { $type: 'string', $value: 'SF Pro' } } } },
+  ];
+  const expectedColours = [
+    { Primitives: { color: { mono: { fixture: { $type: 'color', $value: '#336699' } } } } },
+    { Tokens: { modes: {} } },
+  ];
+
+  for (const [args, overrides, refreshColours, refreshTypography] of [
+    [['--typography'], { FIGMA_PROJECT_ID: '' }, false, true],
+    [[], { FIGMA_TYPOGRAPHY_PROJECT_ID: '' }, true, false],
+    [[], {}, true, false],
+  ]) {
+    fs.writeFileSync(coloursFile, 'Existing colour tokens');
+    fs.writeFileSync(typographyFile, 'Existing typography tokens');
+    const success = spawnSync(process.execPath, ['--require', preload, importer, ...args], {
+      cwd: root,
+      env: { ...env, ...overrides },
+      encoding: 'utf8',
+    });
+    assert.equal(success.status, 0, success.stderr);
+    const colours = fs.readFileSync(coloursFile, 'utf8');
+    const typography = fs.readFileSync(typographyFile, 'utf8');
+    assert.deepEqual(
+      refreshColours ? JSON.parse(colours) : colours,
+      refreshColours ? expectedColours : 'Existing colour tokens',
+    );
+    assert.deepEqual(
+      refreshTypography ? JSON.parse(typography) : typography,
+      refreshTypography ? expectedTypography : 'Existing typography tokens',
+    );
+    if (refreshTypography) {
+      assert.equal(
+        typography,
+        `${JSON.stringify(expectedTypography, null, 2)}\n`,
+        'generated typography JSON must use two-space indentation and a trailing newline, like colour tokens',
+      );
+    }
+  }
+
+  for (const [args, overrides, expectedError] of [
+    [['--unknown'], {}, /Unknown option/],
+    [['--typography', '--unknown'], {}, /Unknown option/],
+    [['--colours'], {}, /Unknown option/],
+    [
+      ['--typography'],
+      { FIGMA_TYPOGRAPHY_PROJECT_ID: '' },
+      /FIGMA_TYPOGRAPHY_PROJECT_ID environment variable is required/,
+    ],
+    [[], { FIGMA_PROJECT_ID: '' }, /Figma file key is required/],
+    [['--typography'], { FIGMA_TOKEN: '' }, /FIGMA_TOKEN environment variable is required/],
+    [['--typography'], { FIGMA_TEST_STATUS: '403' }, /Figma API request failed: 403/],
+    [[], { FIGMA_TEST_STATUS: '403' }, /Figma API request failed: 403/],
+    [
+      ['--typography'],
+      { FIGMA_TEST_RESPONSE: '{"meta":{"variableCollections":{},"variables":{}}}' },
+      /Missing Figma typography collection/,
+    ],
+  ]) {
+    fs.writeFileSync(coloursFile, 'Existing colour tokens');
+    fs.writeFileSync(typographyFile, 'Existing typography tokens');
+    const failure = spawnSync(process.execPath, ['--require', preload, importer, ...args], {
+      cwd: root,
+      env: { ...env, ...overrides },
+      encoding: 'utf8',
+    });
+    assert.equal(failure.status, 1, failure.stderr);
+    assert.match(failure.stderr, expectedError);
+    assert.equal(fs.readFileSync(typographyFile, 'utf8'), 'Existing typography tokens');
+    assert.equal(fs.readFileSync(coloursFile, 'utf8'), 'Existing colour tokens');
   }
 });

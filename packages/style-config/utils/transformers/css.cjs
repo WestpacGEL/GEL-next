@@ -74,6 +74,36 @@ function formatBorderRadius(obj) {
   return remapped;
 }
 
+function formatTypography(fontSizes) {
+  const fontFamilies = {
+    display: 'var(--font-brand), var(--font-family-sans)',
+    heading: 'var(--font-family-sans)',
+    body: 'var(--font-family-sans)',
+  };
+  const typography = {};
+
+  for (const [group, sizes] of Object.entries(fontSizes)) {
+    const remSizes = {};
+
+    for (const [size, value] of Object.entries(sizes)) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) {
+        throw new Error(`Expected a numeric font size for ${group}/${size}: ${value}`);
+      }
+
+      remSizes[size] = `${value / 16}rem`;
+    }
+
+    typography[group] = {
+      fontFamily: fontFamilies[group],
+      lineHeight: 'normal',
+      letterSpacing: 'normal',
+      sizes: remSizes,
+    };
+  }
+
+  return typography;
+}
+
 // --------------------------------------------------------------------------
 // Extraction Functions
 // --------------------------------------------------------------------------
@@ -206,6 +236,23 @@ function extractTokens(tokens) {
     }
   }
   return tokensObj;
+}
+
+function extractTypography(tokens) {
+  const typography = tokens.find(t => t.Typography)?.Typography;
+  const fontSizes = {};
+
+  for (const [group, sizes] of Object.entries(typography?.['Font size'] || {})) {
+    const groupSizes = {};
+    for (const [size, token] of Object.entries(sizes)) {
+      if (token?.$value !== undefined) {
+        groupSizes[size.toLowerCase()] = token.$value;
+      }
+    }
+    fontSizes[group.toLowerCase()] = groupSizes;
+  }
+
+  return { fontSizes };
 }
 
 function getModeBorders(tokens) {
@@ -400,12 +447,19 @@ function writeBordersCSS(borderPrimitives, modeBorderRadius, bordersTemplate, ou
   fs.writeFileSync(outputFile, borderCss);
 }
 
+function writeTypographyCSS(typography, typographyTemplate, outputFile) {
+  fs.writeFileSync(outputFile, typographyTemplate({ typography }));
+}
+
 // --------------------------------------------------------------------------
 // Main Transformer Function
 // --------------------------------------------------------------------------
 function transformCSS() {
   const gelTokensPath = path.resolve(__dirname, '../../src/tokens/GEL-tokens-figma.json');
+  const gelTypographyTokensPath = path.resolve(__dirname, '../../src/tokens/GEL-typography-figma.json');
+
   const tokens = JSON.parse(fs.readFileSync(gelTokensPath, 'utf8'));
+  const typographyTokens = JSON.parse(fs.readFileSync(gelTypographyTokensPath, 'utf8'));
 
   const themeTemplatePath = path.resolve(__dirname, '../templates/theme.handlebars');
   const themeTemplateSource = fs.readFileSync(themeTemplatePath, 'utf8');
@@ -413,10 +467,13 @@ function transformCSS() {
   const sharedStylesTemplateSource = fs.readFileSync(sharedStylesTemplatePath, 'utf8');
   const bordersTemplatePath = path.resolve(__dirname, '../templates/borders.handlebars');
   const bordersTemplateSource = fs.readFileSync(bordersTemplatePath, 'utf8');
+  const typographyTemplatePath = path.resolve(__dirname, '../templates/typography.handlebars');
+  const typographyTemplateSource = fs.readFileSync(typographyTemplatePath, 'utf8');
 
   const themeTemplate = Handlebars.compile(themeTemplateSource);
   const sharedStylesTemplate = Handlebars.compile(sharedStylesTemplateSource);
   const bordersTemplate = Handlebars.compile(bordersTemplateSource);
+  const typographyTemplate = Handlebars.compile(typographyTemplateSource);
 
   const brandFontMap = BRANDS.reduce((acc, { fontName, brandCode }) => {
     return {
@@ -438,6 +495,11 @@ function transformCSS() {
   const modeBorderRadius = getModeBorders(tokens);
   const borderOutputFile = path.resolve(__dirname, '../../src/css/shared/borders.css');
   writeBordersCSS(borderPrimitives, modeBorderRadius, bordersTemplate, borderOutputFile);
+
+  const { fontSizes } = extractTypography(typographyTokens);
+  const typography = formatTypography(fontSizes);
+  const typographyOutputFile = path.resolve(__dirname, '../../src/css/shared/typography.css');
+  writeTypographyCSS(typography, typographyTemplate, typographyOutputFile);
 }
 
 transformCSS();

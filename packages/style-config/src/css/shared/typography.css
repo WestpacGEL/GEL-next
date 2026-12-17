@@ -1,3 +1,7 @@
+/**
+ * Do not edit directly, this file was auto-generated.
+ */
+
 @layer base {
   :root,
   :host {
@@ -95,14 +99,81 @@
   --typography-brand-line-height-11: var(--line-height-loose);
 }
 
-@utility typography-body-* {
-  font-size: --value(--typography-body-size-*);
-  line-height: --value(--typography-body-line-height-*);
-  font-family: var(--font-family-sans);
+@theme inline static {
+  --typography-display-size-2xl: 3.75rem;
+  --typography-display-line-height-2xl: normal;
+  --typography-display-letter-spacing-2xl: normal;
+  --typography-display-size-xl: 3.375rem;
+  --typography-display-line-height-xl: normal;
+  --typography-display-letter-spacing-xl: normal;
+  --typography-display-size-lg: 3rem;
+  --typography-display-line-height-lg: normal;
+  --typography-display-letter-spacing-lg: normal;
+  --typography-display-size-md: 2.625rem;
+  --typography-display-line-height-md: normal;
+  --typography-display-letter-spacing-md: normal;
+  --typography-display-size-sm: 2.25rem;
+  --typography-display-line-height-sm: normal;
+  --typography-display-letter-spacing-sm: normal;
+  --typography-display-size-xs: 1.875rem;
+  --typography-display-line-height-xs: normal;
+  --typography-display-letter-spacing-xs: normal;
+  --typography-display-size-2xs: 1.5rem;
+  --typography-display-line-height-2xs: normal;
+  --typography-display-letter-spacing-2xs: normal;
+  --typography-body-size-lg: 1.125rem;
+  --typography-body-line-height-lg: normal;
+  --typography-body-letter-spacing-lg: normal;
+  --typography-body-size-md: 1rem;
+  --typography-body-line-height-md: normal;
+  --typography-body-letter-spacing-md: normal;
+  --typography-body-size-sm: 0.875rem;
+  --typography-body-line-height-sm: normal;
+  --typography-body-letter-spacing-sm: normal;
+  --typography-heading-size-2xl: 3.75rem;
+  --typography-heading-line-height-2xl: normal;
+  --typography-heading-letter-spacing-2xl: normal;
+  --typography-heading-size-xl: 3.375rem;
+  --typography-heading-line-height-xl: normal;
+  --typography-heading-letter-spacing-xl: normal;
+  --typography-heading-size-lg: 3rem;
+  --typography-heading-line-height-lg: normal;
+  --typography-heading-letter-spacing-lg: normal;
+  --typography-heading-size-md: 2.625rem;
+  --typography-heading-line-height-md: normal;
+  --typography-heading-letter-spacing-md: normal;
+  --typography-heading-size-sm: 2.25rem;
+  --typography-heading-line-height-sm: normal;
+  --typography-heading-letter-spacing-sm: normal;
+  --typography-heading-size-xs: 1.875rem;
+  --typography-heading-line-height-xs: normal;
+  --typography-heading-letter-spacing-xs: normal;
+  --typography-heading-size-2xs: 1.5rem;
+  --typography-heading-line-height-2xs: normal;
+  --typography-heading-letter-spacing-2xs: normal;
 }
 
 @utility typography-brand-* {
   font-size: --value(--typography-brand-size-*);
   line-height: --value(--typography-brand-line-height-*);
   font-family: var(--font-brand), var(--font-family-sans);
+}
+
+@utility typography-display-* {
+  font-size: --value(--typography-display-size-*);
+  line-height: --value(--typography-display-line-height-*);
+  letter-spacing: --value(--typography-display-letter-spacing-*);
+  font-family: var(--font-brand), var(--font-family-sans);
+}
+@utility typography-body-* {
+  font-size: --value(--typography-body-size-*);
+  line-height: --value(--typography-body-line-height-*);
+  letter-spacing: --value(--typography-body-letter-spacing-*);
+  font-family: var(--font-family-sans);
+}
+@utility typography-heading-* {
+  font-size: --value(--typography-heading-size-*);
+  line-height: --value(--typography-heading-line-height-*);
+  letter-spacing: --value(--typography-heading-letter-spacing-*);
+  font-family: var(--font-family-sans);
 }

@@ -1,0 +1,199 @@
+[
+  {
+    "Typography": {
+      "Weight": {
+        "Default": {
+          "$type": "string",
+          "$value": "Regular",
+          "$scopes": [
+            "FONT_STYLE"
+          ],
+          "$hiddenFromPublishing": true
+        },
+        "Strong": {
+          "$type": "string",
+          "$value": "Semibold",
+          "$scopes": [
+            "FONT_STYLE"
+          ],
+          "$hiddenFromPublishing": true
+        },
+        "Stronger": {
+          "$type": "string",
+          "$value": "Bold",
+          "$scopes": [
+            "FONT_STYLE"
+          ],
+          "$hiddenFromPublishing": true
+        }
+      },
+      "Font size": {
+        "Display": {
+          "2xl": {
+            "$type": "float",
+            "$value": 60,
+            "$scopes": [
+              "FONT_SIZE"
+            ],
+            "$hiddenFromPublishing": true
+          },
+          "xl": {
+            "$type": "float",
+            "$value": 54,
+            "$scopes": [
+              "FONT_SIZE"
+            ],
+            "$hiddenFromPublishing": true
+          },
+          "lg": {
+            "$type": "float",
+            "$value": 48,
+            "$scopes": [
+              "FONT_SIZE"
+            ],
+            "$hiddenFromPublishing": true
+          },
+          "md": {
+            "$type": "float",
+            "$value": 42,
+            "$scopes": [
+              "FONT_SIZE"
+            ],
+            "$hiddenFromPublishing": true
+          },
+          "sm": {
+            "$type": "float",
+            "$value": 36,
+            "$scopes": [
+              "FONT_SIZE"
+            ],
+            "$hiddenFromPublishing": true
+          },
+          "xs": {
+            "$type": "float",
+            "$value": 30,
+            "$scopes": [
+              "FONT_SIZE"
+            ],
+            "$hiddenFromPublishing": true
+          },
+          "2xs": {
+            "$type": "float",
+            "$value": 24,
+            "$scopes": [
+              "FONT_SIZE"
+            ],
+            "$hiddenFromPublishing": true
+          }
+        },
+        "Body": {
+          "lg": {
+            "$type": "float",
+            "$value": 18,
+            "$scopes": [
+              "FONT_SIZE"
+            ],
+            "$hiddenFromPublishing": true
+          },
+          "md": {
+            "$type": "float",
+            "$value": 16,
+            "$scopes": [
+              "FONT_SIZE"
+            ],
+            "$hiddenFromPublishing": true
+          },
+          "sm": {
+            "$type": "float",
+            "$value": 14,
+            "$scopes": [
+              "FONT_SIZE"
+            ],
+            "$hiddenFromPublishing": true
+          }
+        },
+        "Heading": {
+          "2xl": {
+            "$type": "float",
+            "$value": 60,
+            "$scopes": [
+              "ALL_SCOPES"
+            ]
+          },
+          "xl": {
+            "$type": "float",
+            "$value": 54,
+            "$scopes": [
+              "ALL_SCOPES"
+            ]
+          },
+          "lg": {
+            "$type": "float",
+            "$value": 48,
+            "$scopes": [
+              "ALL_SCOPES"
+            ]
+          },
+          "md": {
+            "$type": "float",
+            "$value": 42,
+            "$scopes": [
+              "ALL_SCOPES"
+            ]
+          },
+          "sm": {
+            "$type": "float",
+            "$value": 36,
+            "$scopes": [
+              "ALL_SCOPES"
+            ]
+          },
+          "xs": {
+            "$type": "float",
+            "$value": 30,
+            "$scopes": [
+              "ALL_SCOPES"
+            ]
+          },
+          "2xs": {
+            "$type": "float",
+            "$value": 24,
+            "$scopes": [
+              "ALL_SCOPES"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "Primatives": {
+      "Font family": {
+        "Display": {
+          "$type": "string",
+          "$value": "Westpac",
+          "$scopes": [
+            "FONT_FAMILY"
+          ],
+          "$hiddenFromPublishing": true
+        },
+        "Heading": {
+          "$type": "string",
+          "$value": "SF Pro",
+          "$scopes": [
+            "FONT_FAMILY"
+          ],
+          "$hiddenFromPublishing": true
+        },
+        "Body": {
+          "$type": "string",
+          "$value": "SF Pro",
+          "$scopes": [
+            "FONT_FAMILY"
+          ],
+          "$hiddenFromPublishing": true
+        }
+      }
+    }
+  }
+]

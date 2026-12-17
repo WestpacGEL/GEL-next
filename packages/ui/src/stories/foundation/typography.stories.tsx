@@ -25,7 +25,117 @@ const twentyPixel = '1.428571429';
 const fourteenPixel = '0.875rem (14px)';
 
 /**
- * Brand fonts
+ * > Named Display, Heading and Body utilities, with CSS size tokens and numbered migration counterparts.
+ * > Font sizes match the numbered counterparts; normal line height and letter spacing can change layout.
+ */
+export const NamedTypography = () => {
+  const scales = [
+    {
+      role: 'display',
+      title: 'Display',
+      description: 'Uses the active brand font, with the system font stack as a fallback. Switch brands to compare.',
+      sizes: [
+        { className: 'typography-display-2xl', fontSize: '3.75rem (60px)', legacy: 'typography-brand-1' },
+        { className: 'typography-display-xl', fontSize: '3.375rem (54px)', legacy: 'typography-brand-2' },
+        { className: 'typography-display-lg', fontSize: '3rem (48px)', legacy: 'typography-brand-3' },
+        { className: 'typography-display-md', fontSize: '2.625rem (42px)', legacy: 'typography-brand-4' },
+        { className: 'typography-display-sm', fontSize: '2.25rem (36px)', legacy: 'typography-brand-5' },
+        { className: 'typography-display-xs', fontSize: '1.875rem (30px)', legacy: 'typography-brand-6' },
+        { className: 'typography-display-2xs', fontSize: '1.5rem (24px)', legacy: 'typography-brand-7' },
+      ],
+    },
+    {
+      role: 'heading',
+      title: 'Heading',
+      description: 'Uses the system font stack. SF Pro is the Figma reference, not a forced web font.',
+      sizes: [
+        { className: 'typography-heading-2xl', fontSize: '3.75rem (60px)', legacy: 'typography-body-1' },
+        { className: 'typography-heading-xl', fontSize: '3.375rem (54px)', legacy: 'typography-body-2' },
+        { className: 'typography-heading-lg', fontSize: '3rem (48px)', legacy: 'typography-body-3' },
+        { className: 'typography-heading-md', fontSize: '2.625rem (42px)', legacy: 'typography-body-4' },
+        { className: 'typography-heading-sm', fontSize: '2.25rem (36px)', legacy: 'typography-body-5' },
+        { className: 'typography-heading-xs', fontSize: '1.875rem (30px)', legacy: 'typography-body-6' },
+        { className: 'typography-heading-2xs', fontSize: '1.5rem (24px)', legacy: 'typography-body-7' },
+      ],
+    },
+    {
+      role: 'body',
+      title: 'Body',
+      description: 'Uses the system font stack for body copy and UI text.',
+      sizes: [
+        { className: 'typography-body-lg', fontSize: '1.125rem (18px)', legacy: 'typography-body-8' },
+        { className: 'typography-body-md', fontSize: '1rem (16px)', legacy: 'typography-body-9' },
+        { className: 'typography-body-sm', fontSize: fourteenPixel, legacy: 'typography-body-10' },
+      ],
+    },
+  ];
+
+  return (
+    <div className="space-y-8">
+      <section aria-label="Named typography usage" className="space-y-4 typography-body-md">
+        <h1 className="typography-heading-sm font-semibold">Named typography</h1>
+        <p>
+          All named utilities use <code>line-height: normal</code> and <code>letter-spacing: normal</code>, based on the
+          selected font. CSS normal is different from GEL&apos;s <code>leading-normal</code> utility, which sets line
+          height to 1.4. Pixel sizes below assume a 16px root font size.
+        </p>
+        <p>
+          Choose the weight agreed with Design: Regular uses <code>font-normal</code> (400), Semibold uses{' '}
+          <code>font-semibold</code> (600), and Bold uses <code>font-bold</code> (700). For example, use{' '}
+          <code>typography-heading-xl font-semibold</code>. Typography utilities do not set weight or generate separate{' '}
+          <code>-strong</code> or <code>-stronger</code> classes.
+        </p>
+        <p>
+          All numbered utilities retain their existing behavior. Review spacing when migrating.{' '}
+          <code>typography-body-11</code> and <code>typography-brand-8</code> through <code>typography-brand-11</code>{' '}
+          have no distinct named counterparts and remain legacy-only.
+        </p>
+        <p>On smaller screens, scroll each table horizontally to see the CSS tokens and legacy counterparts.</p>
+      </section>
+      {scales.map(({ role, title, description, sizes }) => (
+        <section key={role} aria-label={`${title} typography`} className="space-y-4">
+          <h2 className="typography-heading-2xs font-semibold">{title}</h2>
+          <p className="typography-body-md">{description}</p>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableCaption>{title} typography tokens</TableCaption>
+              <TableHeader>
+                <TableHeaderRow>
+                  <TableHeaderCell>Sample / Tailwind class</TableHeaderCell>
+                  <TableHeaderCell>Font size</TableHeaderCell>
+                  <TableHeaderCell>CSS size token</TableHeaderCell>
+                  <TableHeaderCell>Legacy counterpart</TableHeaderCell>
+                </TableHeaderRow>
+              </TableHeader>
+              <TableBody>
+                {sizes.map(({ className, fontSize, legacy }) => (
+                  <TableRow key={className}>
+                    <TableCell>
+                      <span className={className}>Aa</span>
+                      <code className="mt-2 block whitespace-nowrap">{className}</code>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">{fontSize}</TableCell>
+                    <TableCell>
+                      <code className="whitespace-nowrap">
+                        {className.replace(`typography-${role}-`, `--typography-${role}-size-`)}
+                      </code>
+                    </TableCell>
+                    <TableCell>
+                      <code className="whitespace-nowrap">{legacy}</code>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+};
+
+/**
+ * > Legacy numbered brand utilities. Prefer typography-display-* for new usage; all numbered classes remain supported.
  */
 export const BrandFont = () => {
   const typographyScale = [
@@ -43,7 +153,7 @@ export const BrandFont = () => {
   ];
   return (
     <Table className="whitespace-pre">
-      <TableCaption>GEL brand typography tokens</TableCaption>
+      <TableCaption>GEL legacy numbered brand typography tokens</TableCaption>
       <TableHeader>
         <TableHeaderRow>
           <TableHeaderCell>Token</TableHeaderCell>
@@ -69,7 +179,8 @@ export const BrandFont = () => {
 };
 
 /**
- * Body fonts
+ * > Legacy numbered body utilities. Use typography-heading-* for heading sizes and typography-body-lg/md/sm for body text.
+ * > All numbered classes remain supported with their existing spacing.
  */
 export const BodyFont = () => {
   const typographyScale = [
@@ -87,7 +198,7 @@ export const BodyFont = () => {
   ];
   return (
     <Table>
-      <TableCaption>GEL body typography tokens</TableCaption>
+      <TableCaption>GEL legacy numbered body typography tokens</TableCaption>
       <TableHeader>
         <TableHeaderRow>
           <TableHeaderCell>Token</TableHeaderCell>
@@ -123,6 +234,11 @@ export const LineHeight = () => {
   ];
   return (
     <div>
+      <p className="mb-2">
+        Named Display, Heading and Body utilities use CSS <code>line-height: normal</code> and{' '}
+        <code>letter-spacing: normal</code>. GEL&apos;s <code>leading-normal</code> utility below sets line height to
+        1.4; it is not the same as CSS normal. Numbered typography utilities retain their existing line heights.
+      </p>
       <p className="mb-2">
         The pre-Next version of GEL had a fall-back line height of 1.428571429 for things inside the body, the reasoning
         for this can be found{' '}
