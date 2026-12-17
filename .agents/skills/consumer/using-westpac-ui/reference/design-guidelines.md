@@ -4085,7 +4085,7 @@ Use the `size` prop to change the size of the indicator. Each size is labelled b
 
 ```tsx
 () => {
-  const SIZES = ['xsmall', 'small', 'medium', 'large', 'xlarge'] as const;
+  const SIZES = ['xsmall', 'small', 'medium', 'large'] as const;
 
   return (
     <div className="flex flex-wrap items-end gap-4">
