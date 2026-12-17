@@ -1,7 +1,7 @@
 import { HTMLAttributes, RefObject } from 'react';
 import { OverlayTriggerState } from 'react-stately';
 
-import { ResponsiveVariants } from 'src/types/responsive-variants.types.js';
+import { ResponsiveVariants } from '../../../../types/responsive-variants.types.js';
 
 export type PanelProps = {
   /**

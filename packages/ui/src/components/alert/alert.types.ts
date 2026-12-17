@@ -1,8 +1,7 @@
 import React, { HTMLAttributes } from 'react';
 import { VariantProps } from 'tailwind-variants';
 
-import { ResponsiveVariants } from 'src/types/responsive-variants.types.js';
-
+import { ResponsiveVariants } from '../../types/responsive-variants.types.js';
 import { IconProps } from '../icon/icon.types.js';
 
 import { styles } from './alert.styles.js';

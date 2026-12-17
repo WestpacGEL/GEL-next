@@ -4,7 +4,7 @@ import { DateValue } from 'react-aria';
 import { DatePickerStateOptions } from 'react-stately';
 import { VariantProps } from 'tailwind-variants';
 
-import { ResponsiveVariants } from 'src/types/responsive-variants.types.js';
+import { ResponsiveVariants } from '../../types/responsive-variants.types.js';
 
 import { styles } from './date-picker.styles.js';
 

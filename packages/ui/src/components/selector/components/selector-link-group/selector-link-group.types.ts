@@ -2,7 +2,7 @@ import { type HTMLAttributes } from 'react';
 import { AriaFieldProps } from 'react-aria';
 import { type VariantProps } from 'tailwind-variants';
 
-import { ResponsiveVariants } from 'src/types/responsive-variants.types.js';
+import { ResponsiveVariants } from '../../../../types/responsive-variants.types.js';
 
 import { styles } from './selector-link-group.styles.js';
 
