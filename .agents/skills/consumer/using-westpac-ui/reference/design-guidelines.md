@@ -4763,6 +4763,185 @@ Most operating systems provide default styling for common UI elements such as ra
 
 These issues have been addressed with the styling of the radio groups while making them more accessible, more consistent, more tactile and more visually appealing. These overrides also ensure that the radio components will adapt automatically when building multi-brand applications.
 
+### Development Examples
+
+#### Default radio group
+
+Pass `radios` an array of options, each with a `value` and a `label`. The group needs a `label` to describe the question. This component does not contain an option for `checkbox` as it was decided it should be two separate components. See [Checkbox group](/components/checkbox-group).
+
+```tsx
+<RadioGroup
+  label="Select an option"
+  radios={[
+    { value: 'Option 1', label: 'Option 1' },
+    { value: 'Option 2', label: 'Option 2' },
+    { value: 'Option 3', label: 'Option 3' },
+  ]}
+/>
+```
+
+#### Sizes
+
+Use `size` to choose between `medium` and `large` radios. The default is `medium`. The size is set on the group and applies to every radio inside it.
+
+```tsx
+<div className="flex flex-wrap gap-6">
+  <RadioGroup
+    label="Medium"
+    size="medium"
+    radios={[
+      { value: 'Option 1', label: 'Option 1' },
+      { value: 'Option 2', label: 'Option 2' },
+      { value: 'Option 3', label: 'Option 3' },
+    ]}
+  />
+  <RadioGroup
+    label="Large"
+    size="large"
+    radios={[
+      { value: 'Option 1', label: 'Option 1' },
+      { value: 'Option 2', label: 'Option 2' },
+      { value: 'Option 3', label: 'Option 3' },
+    ]}
+  />
+</div>
+```
+
+#### Horizontal layout
+
+Use `orientation="horizontal"` for an inline layout. It is only recommended in very specific circumstances, and we suggest never having more than two radios side by side.
+
+```tsx
+<RadioGroup
+  label="Select an option"
+  orientation="horizontal"
+  radios={[
+    { value: 'Option 1', label: 'Option 1' },
+    { value: 'Option 2', label: 'Option 2' },
+  ]}
+/>
+```
+
+#### Hint text
+
+Use `hintMessage` to add supporting text under the group label. Use `hint` on a radio to add supporting text under that option.
+
+```tsx
+<RadioGroup
+  label="Select an option"
+  hintMessage="Choose one of the following"
+  radios={[
+    { value: 'Option 1', label: 'Option 1', hint: 'This is hint text' },
+    { value: 'Option 2', label: 'Option 2', hint: 'This is hint text' },
+    { value: 'Option 3', label: 'Option 3', hint: 'This is hint text' },
+  ]}
+/>
+```
+
+#### Reveal
+
+Use `showAmount` to show only some of the radios. The rest are hidden behind a button that says how many more there are. When the button is used, focus moves to the first radio that was revealed.
+
+```tsx
+<RadioGroup
+  label="Select an option"
+  showAmount={2}
+  radios={[
+    { value: 'Option 1', label: 'Option 1' },
+    { value: 'Option 2', label: 'Option 2' },
+    { value: 'Option 3', label: 'Option 3' },
+    { value: 'Option 4', label: 'Option 4' },
+    { value: 'Option 5', label: 'Option 5' },
+    { value: 'Option 6', label: 'Option 6' },
+  ]}
+/>
+```
+
+#### Disabled
+
+Use `isDisabled` on the group to disable every radio. Use `isDisabled` on a single radio to disable only that option.
+
+```tsx
+<div className="flex flex-wrap gap-6">
+  <RadioGroup
+    label="Group disabled"
+    isDisabled
+    radios={[
+      { value: 'Option 1', label: 'Option 1' },
+      { value: 'Option 2', label: 'Option 2' },
+      { value: 'Option 3', label: 'Option 3' },
+    ]}
+  />
+  <RadioGroup
+    label="One option disabled"
+    radios={[
+      { value: 'Option 1', label: 'Option 1', isDisabled: true },
+      { value: 'Option 2', label: 'Option 2' },
+      { value: 'Option 3', label: 'Option 3' },
+    ]}
+  />
+</div>
+```
+
+#### Error state
+
+Set `validationState="invalid"` and pass an `errorMessage` to show an error. The message is only displayed while the group is invalid. See [Error messages](/design-system/wbc/content/guidelines/error-message) in our content guidelines for more.
+
+```tsx
+<RadioGroup
+  label="Select an option"
+  validationState="invalid"
+  errorMessage="If there is an error it can go here"
+  radios={[
+    { value: 'Option 1', label: 'Option 1' },
+    { value: 'Option 2', label: 'Option 2' },
+    { value: 'Option 3', label: 'Option 3' },
+  ]}
+/>
+```
+
+#### Default value
+
+Use `defaultValue` to select an option when the group first renders. The user can then change it. We err on the side of leaving radios unanswered, so only preselect an option when it suits your form.
+
+```tsx
+<RadioGroup
+  label="Select an option"
+  defaultValue="Option 2"
+  radios={[
+    { value: 'Option 1', label: 'Option 1' },
+    { value: 'Option 2', label: 'Option 2' },
+    { value: 'Option 3', label: 'Option 3' },
+  ]}
+/>
+```
+
+#### Controlled value
+
+Use `value` and `onChange` to control the selected option from your own state.
+
+```tsx
+() => {
+  const [selected, setSelected] = useState('Option 1');
+
+  return (
+    <div className="flex flex-col gap-2">
+      <RadioGroup
+        label="Select an option"
+        value={selected}
+        onChange={setSelected}
+        radios={[
+          { value: 'Option 1', label: 'Option 1' },
+          { value: 'Option 2', label: 'Option 2' },
+          { value: 'Option 3', label: 'Option 3' },
+        ]}
+      />
+      <p>Selected: {selected}</p>
+    </div>
+  );
+};
+```
+
 ### Accessibility
 
 #### Accessibility Features
