@@ -2,9 +2,8 @@ import { Property } from 'csstype';
 import { HTMLAttributeAnchorTarget, HTMLAttributes } from 'react';
 import { VariantProps } from 'tailwind-variants';
 
-import { ResponsiveVariants } from 'src/types/responsive-variants.types.js';
-
 import { BrandKey } from '../../types/brand-types.js';
+import { ResponsiveVariants } from '../../types/responsive-variants.types.js';
 
 import { styles } from './header.styles.js';
 

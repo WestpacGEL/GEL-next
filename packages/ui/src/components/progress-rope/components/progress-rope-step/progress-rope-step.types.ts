@@ -1,7 +1,6 @@
 import { HTMLAttributes } from 'react';
 
-import { ResponsiveVariants } from 'src/types/responsive-variants.types.js';
-
+import { ResponsiveVariants } from '../../../../types/responsive-variants.types.js';
 import { ProgressRopeStepItem } from '../../progress-rope.types.js';
 import { type BaseRopeStepVariants } from '../base-rope-step/base-rope-step.types.js';
 

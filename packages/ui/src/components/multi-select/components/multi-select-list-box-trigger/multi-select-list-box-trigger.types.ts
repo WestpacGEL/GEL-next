@@ -2,8 +2,7 @@ import { AriaButtonProps } from 'react-aria';
 import { ListProps } from 'react-stately';
 import { VariantProps } from 'tailwind-variants';
 
-import { ResponsiveVariants } from 'src/types/responsive-variants.types.js';
-
+import { ResponsiveVariants } from '../../../../types/responsive-variants.types.js';
 import { MultiSelectProps } from '../../multi-select.types.js';
 
 import { styles as triggerStyles } from './multi-select-list-box-trigger.styles.js';

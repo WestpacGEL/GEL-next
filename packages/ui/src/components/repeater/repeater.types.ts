@@ -1,6 +1,6 @@
 import { HTMLAttributes } from 'react';
 
-import { ResponsiveVariants } from 'src/types/responsive-variants.types.js';
+import { ResponsiveVariants } from '../../types/responsive-variants.types.js';
 
 export type RepeaterProps = {
   /**
