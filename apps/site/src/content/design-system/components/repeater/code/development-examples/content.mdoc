@@ -1,24 +1,93 @@
+### Default repeater
+
 ```tsx
 () => {
-  const [items, setItems] = useState(['Repeater']);
-
-  const handleAdd = useCallback(() => {
-    setItems([...items, 'Repeater']);
-  }, [items, setItems]);
+  const [items, setItems] = useState(['Item']);
 
   return (
-    <Repeater onAdd={handleAdd}>
+    <Repeater onAdd={() => setItems([...items, 'Item'])}>
       {items.map((item, index) => (
-        <RepeaterItem
-          key={index}
-          onRemove={() => {
-            setItems([...items.slice(0, index), ...items.slice(index + 1)]);
-          }}
-        >
-          <h3>{item}</h3>
+        <RepeaterItem key={index} onRemove={() => setItems(items.filter((_, i) => i !== index))}>
+          <p>{item}</p>
         </RepeaterItem>
       ))}
     </Repeater>
   );
 };
+```
+
+### With form fields
+
+```tsx
+() => {
+  const [items, setItems] = useState(['']);
+
+  return (
+    <Repeater onAdd={() => setItems([...items, ''])}>
+      {items.map((item, index) => (
+        <RepeaterItem key={index} onRemove={() => setItems(items.filter((_, i) => i !== index))}>
+          <Field label="Mobile number">
+            <Input width={10} />
+          </Field>
+        </RepeaterItem>
+      ))}
+    </Repeater>
+  );
+};
+```
+
+### With separator
+
+```tsx
+() => {
+  const [items, setItems] = useState(['']);
+
+  return (
+    <Repeater separator onAdd={() => setItems([...items, ''])}>
+      {items.map((item, index) => (
+        <RepeaterItem key={index} onRemove={() => setItems(items.filter((_, i) => i !== index))}>
+          <Field label="Account number">
+            <Input width={20} />
+          </Field>
+        </RepeaterItem>
+      ))}
+    </Repeater>
+  );
+};
+```
+
+### Custom add text
+
+```tsx
+() => {
+  const [items, setItems] = useState(['Item']);
+
+  return (
+    <Repeater addText="Add another phone number" onAdd={() => setItems([...items, 'Item'])}>
+      {items.map((item, index) => (
+        <RepeaterItem key={index} onRemove={() => setItems(items.filter((_, i) => i !== index))}>
+          <p>{item}</p>
+        </RepeaterItem>
+      ))}
+    </Repeater>
+  );
+};
+```
+
+### Without add and remove buttons
+
+```tsx
+<Repeater>
+  <RepeaterItem>First item</RepeaterItem>
+  <RepeaterItem>Second item</RepeaterItem>
+</Repeater>
+```
+
+### Responsive separator
+
+```tsx
+<Repeater separator={{ initial: false, md: true }}>
+  <RepeaterItem>First item</RepeaterItem>
+  <RepeaterItem>Second item</RepeaterItem>
+</Repeater>
 ```
