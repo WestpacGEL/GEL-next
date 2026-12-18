@@ -1,10 +1,11 @@
 'use client';
 
-import React, { Children, ReactElement, cloneElement, createContext, useContext, useMemo } from 'react';
+import React, { Children, createContext, isValidElement, useContext, useMemo } from 'react';
 
 import { styles as listStyles } from './list.styles.js';
 import { ListContextState, type ListProps } from './list.types.js';
 import { getStateValues } from './list.utils.js';
+import { ListItemProps } from './components/list-item/list-item.types.js';
 
 export const ListContext = createContext<ListContextState>({});
 
@@ -29,7 +30,7 @@ export function List({ assistiveText, className, children, look, nested, icon, t
   return (
     <ListContext.Provider value={{ nested, ...stateValues }}>
       <Tag className={styles.base({ className })} {...props} role="list" aria-label={assistiveText}>
-        {Children.map(children, (child, index) => cloneElement(child as ReactElement, { key: index }))}
+        {Children.toArray(children).filter(child => isValidElement<ListItemProps>(child))}
       </Tag>
     </ListContext.Provider>
   );

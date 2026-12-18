@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { AndroidIcon } from '../icon/index.js';
 
@@ -16,6 +17,49 @@ describe('List', () => {
       </List>,
     );
     expect(container).toBeInTheDocument();
+  });
+
+  it.each([true, false])('renders conditional items and ignores empty children when shown=%s', showOptional => {
+    render(
+      <List>
+        {null}
+        <ListItem>First item</ListItem>
+        {undefined}
+        {showOptional && <ListItem>Optional item</ListItem>}
+        <ListItem>Last item</ListItem>
+        {false}
+      </List>,
+    );
+
+    expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual(
+      showOptional ? ['First item', 'Optional item', 'Last item'] : ['First item', 'Last item'],
+    );
+  });
+
+  it('preserves the remaining keyed item input when an earlier conditional item is hidden', async () => {
+    const user = userEvent.setup();
+    const renderList = (showFirst: boolean) => (
+      <List>
+        {showFirst && (
+          <ListItem key="first">
+            <input aria-label="First item" defaultValue="First value" />
+          </ListItem>
+        )}
+        <ListItem key="second">
+          <input aria-label="Second item" defaultValue="Second value" />
+        </ListItem>
+      </List>
+    );
+    const { rerender } = render(renderList(true));
+
+    const input = screen.getByRole('textbox', { name: 'Second item' });
+    await user.clear(input);
+    await user.type(input, 'Edited second value');
+
+    rerender(renderList(false));
+
+    expect(screen.queryByRole('textbox', { name: 'First item' })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Second item' })).toHaveValue('Edited second value');
   });
 
   it('should render with correct bullet styles when type is bullet', () => {

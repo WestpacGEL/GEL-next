@@ -56,6 +56,26 @@ describe('Breadcrumb', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
   });
 
+  it.each([true, false])('marks the last rendered item as current when the optional item is shown=%s', showOptional => {
+    render(
+      <Breadcrumb>
+        {null}
+        <BreadcrumbItem>Home</BreadcrumbItem>
+        {undefined}
+        <BreadcrumbItem>Personal</BreadcrumbItem>
+        {showOptional && <BreadcrumbItem>Credit cards</BreadcrumbItem>}
+      </Breadcrumb>,
+    );
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(showOptional ? 3 : 2);
+    expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual(
+      showOptional ? ['Home', 'Personal', 'Credit cards'] : ['Home', 'Personal'],
+    );
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAccessibleName(
+      showOptional ? 'Credit cards' : 'Personal',
+    );
+  });
+
   describe('with the default tag', () => {
     it('renders focusable span links and marks the last item as current', () => {
       render(

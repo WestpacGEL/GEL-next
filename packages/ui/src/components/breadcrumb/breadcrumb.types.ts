@@ -1,10 +1,8 @@
-import { HTMLAttributes, ReactElement } from 'react';
-
-import { type BreadcrumbItemProps } from './components/breadcrumb-item/index.js';
+import { HTMLAttributes, ReactNode } from 'react';
 
 export type BreadcrumbProps = HTMLAttributes<HTMLDivElement> & {
   /**
-   * Children with BreadcrumbItem[]
+   * BreadcrumbItem elements, including conditional items
    */
-  children: ReactElement<BreadcrumbItemProps> | ReactElement<BreadcrumbItemProps>[];
+  children: ReactNode;
 };
