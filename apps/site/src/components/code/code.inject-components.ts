@@ -4,7 +4,13 @@ export { clsx } from 'clsx';
 
 export { DesktopComputerPictogram, DriversLicencePictogram } from '@westpac/ui/pictogram';
 
-export { BPayLandSymbol, WBCLogo, WBCMultibrandSmallLogo, GoogleStoreSymbol, AppleStoreSymbol } from '@westpac/ui/symbol';
+export {
+  BPayLandSymbol,
+  WBCLogo,
+  WBCMultibrandSmallLogo,
+  GoogleStoreSymbol,
+  AppleStoreSymbol,
+} from '@westpac/ui/symbol';
 
 export { StaticCode } from '../static-code/index';
 
