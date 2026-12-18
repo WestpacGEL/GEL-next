@@ -3922,15 +3922,11 @@ For speed, flexibility and consistency the progress bar is designed to work on a
 
 #### Default progress bar
 
-Set `value` to a percentage between 0 and 100. Decimal values are rounded to the nearest whole number.
-
 ```tsx
 <ProgressBar value={50} />
 ```
 
 #### Skinny progress bar
-
-Use `look="skinny"` for a thinner bar. This style hides the visible percentage.
 
 ```tsx
 <ProgressBar look="skinny" value={50} />
@@ -3938,15 +3934,17 @@ Use `look="skinny"` for a thinner bar. This style hides the visible percentage.
 
 #### Without a visible percentage
 
-Use `noLabel` to hide the percentage on the default bar. The progress value is still available to screen readers.
-
 ```tsx
 <ProgressBar noLabel value={50} />
 ```
 
-#### Updating progress
+#### Accessible label
 
-Update `value` as a task progresses. This example uses buttons to change the percentage and keeps it between 0 and 100.
+```tsx
+<ProgressBar aria-label="Document upload" value={50} />
+```
+
+#### Updating progress
 
 ```tsx
 () => {
@@ -4073,15 +4071,23 @@ Simplicity is the key design requirement for this component. It has an intention
 
 #### Default progress indicator
 
-The default indicator uses the `medium` size and `hero` colour. Use `color` to change the indicator colour. Common choices include primary, muted and mono. See the [colour tokens](/foundation/tokens/colour-tokens) for all the colours available.
-
 ```tsx
 <ProgressIndicator />
 ```
 
-#### Sizes
+#### Colour
 
-Use the `size` prop to change the size of the indicator. Each size is labelled below. Use the large size for page loads. See the [Loading guide](/guides/loading) for page load patterns.
+Use `color` to change the colour. See the [colour tokens](/foundation/tokens/colour-tokens) for the colours available.
+
+```tsx
+<div className="flex gap-4">
+  <ProgressIndicator color="hero" />
+  <ProgressIndicator color="primary" />
+  <ProgressIndicator color="muted" />
+</div>
+```
+
+#### Sizes
 
 ```tsx
 () => {
@@ -4102,7 +4108,7 @@ Use the `size` prop to change the size of the indicator. Each size is labelled b
 
 #### Labels and icons
 
-Use `label` to show text below the indicator and `icon` to display an icon inside it. Use them separately or together. They are only displayed on the large size.
+Labels and icons are only displayed on the large size.
 
 ```tsx
 <div className="flex flex-wrap items-start gap-4">
@@ -4113,10 +4119,6 @@ Use `label` to show text below the indicator and `icon` to display an icon insid
 ```
 
 #### In a button
-
-The smaller sizes are suitable for use in components such as buttons and fields, where the host component sets the indicator's size. See the [Loading guide](/guides/loading#loading-within-components) for component patterns.
-
-Pass `ProgressIndicator` to a button's `iconAfter` prop and the button sets the indicator's size and colour. Disable the button while its action is loading to prevent repeated requests.
 
 ```tsx
 <div className="flex flex-wrap items-center gap-2">
@@ -4137,8 +4139,6 @@ Pass `ProgressIndicator` to a button's `iconAfter` prop and the button sets the 
 
 #### In a field
 
-To show a field is loading, pass `ProgressIndicator` as the `icon` of an input group add-on.
-
 ```tsx
 <InputGroup label="Routing number" after={{ icon: ProgressIndicator }}>
   <Input defaultValue="647453" />
@@ -4146,8 +4146,6 @@ To show a field is loading, pass `ProgressIndicator` as the `icon` of an input g
 ```
 
 #### Dark background
-
-Use `color="mono"` for a white indicator on a dark background. The same colour also applies to the label and embedded icon.
 
 ```tsx
 <div className="flex flex-wrap items-start gap-4 rounded-md bg-surface-hero p-4">
@@ -4159,8 +4157,6 @@ Use `color="mono"` for a white indicator on a dark background. The same colour a
 ```
 
 #### Responsive sizing and colour
-
-Use breakpoint values to change the size and colour. This indicator is medium and primary-coloured on narrow screens, then large and hero-coloured from the `md` breakpoint. The label and icon appear when the size becomes `large`.
 
 ```tsx
 <ProgressIndicator
@@ -4174,15 +4170,11 @@ Use breakpoint values to change the size and colour. This indicator is medium an
 
 #### Accessible loading text
 
-The indicator's container has an `aria-label` of "Loading" by default. Use `aria-label` to describe the task when there is no visible label.
-
 ```tsx
 <ProgressIndicator aria-label="Loading account balances" />
 ```
 
 #### With a loading overlay
-
-Use a modal to show progress over the page. This demo can be dismissed using the close button or Escape; in an application, close the overlay when loading finishes.
 
 ```tsx
 () => {
@@ -4387,7 +4379,7 @@ The progress rope indicates the steps required to complete the form and how the 
 
 #### Default progress rope
 
-Pass `data` an array of steps, each with `text`. Use `current` to set the active step, which is zero-indexed. Steps before it are marked complete and steps after it are not started.
+The `current` step is zero-indexed.
 
 ```tsx
 <ProgressRope
@@ -4397,8 +4389,6 @@ Pass `data` an array of steps, each with `text`. Use `current` to set the active
 ```
 
 #### Moving between steps
-
-Add an `onClick` to each step to move between steps. Completed steps can be selected to go back, and steps that haven't been reached yet are disabled. This example uses buttons to change `current`.
 
 ```tsx
 () => {
@@ -4444,7 +4434,7 @@ Add an `onClick` to each step to move between steps. Completed steps can be sele
 
 #### Grouped progress rope
 
-Use `type: 'group'` with `text` and a list of `steps` to group related steps under a heading. The group containing the current step opens automatically, and you can open or close the other groups. Steps and groups can be mixed, as the final step is here. Step numbers continue across groups, so `current` counts through every step in order.
+Step numbers continue across groups, so `current` counts through every step in order.
 
 ```tsx
 () => {
@@ -4521,8 +4511,6 @@ Use `type: 'group'` with `text` and a list of `steps` to group related steps und
 
 #### Accessible label
 
-The progress rope is a navigation landmark labelled "In this form" by default. Use `aria-label` to describe what the steps are for, especially when a page has more than one navigation landmark.
-
 ```tsx
 <ProgressRope
   aria-label="Open a savings account"
@@ -4532,8 +4520,6 @@ The progress rope is a navigation landmark labelled "In this form" by default. U
 ```
 
 #### Group heading level
-
-Each group's toggle button sits inside a heading. Use `headingTag` to set its level so it fits the heading structure of your page. It defaults to `h3`.
 
 ```tsx
 <ProgressRope
@@ -4547,6 +4533,16 @@ Each group's toggle button sits inside a heading. Use `headingTag` to set its le
     },
     { text: 'Review and submit' },
   ]}
+/>
+```
+
+#### Tag
+
+```tsx
+<ProgressRope
+  tag="div"
+  current={1}
+  data={[{ text: 'Your details' }, { text: 'Choose an account' }, { text: 'Review and submit' }]}
 />
 ```
 
@@ -4767,7 +4763,7 @@ These issues have been addressed with the styling of the radio groups while maki
 
 #### Default radio group
 
-Pass `radios` an array of options, each with a `value` and a `label`. The group needs a `label` to describe the question. This component does not contain an option for `checkbox` as it was decided it should be two separate components. See [Checkbox group](/components/checkbox-group).
+This component does not contain an option for `checkbox` as it was decided it should be two separate components. See [Checkbox group](/components/checkbox-group).
 
 ```tsx
 <RadioGroup
@@ -4781,8 +4777,6 @@ Pass `radios` an array of options, each with a `value` and a `label`. The group 
 ```
 
 #### Sizes
-
-Use `size` to choose between `medium` and `large` radios. The default is `medium`. The size is set on the group and applies to every radio inside it.
 
 ```tsx
 <div className="flex flex-wrap gap-6">
@@ -4809,8 +4803,6 @@ Use `size` to choose between `medium` and `large` radios. The default is `medium
 
 #### Horizontal layout
 
-Use `orientation="horizontal"` for an inline layout. It is only recommended in very specific circumstances, and we suggest never having more than two radios side by side.
-
 ```tsx
 <RadioGroup
   label="Select an option"
@@ -4823,8 +4815,6 @@ Use `orientation="horizontal"` for an inline layout. It is only recommended in v
 ```
 
 #### Hint text
-
-Use `hintMessage` to add supporting text under the group label. Use `hint` on a radio to add supporting text under that option.
 
 ```tsx
 <RadioGroup
@@ -4839,8 +4829,6 @@ Use `hintMessage` to add supporting text under the group label. Use `hint` on a 
 ```
 
 #### Reveal
-
-Use `showAmount` to show only some of the radios. The rest are hidden behind a button that says how many more there are. When the button is used, focus moves to the first radio that was revealed.
 
 ```tsx
 <RadioGroup
@@ -4858,8 +4846,6 @@ Use `showAmount` to show only some of the radios. The rest are hidden behind a b
 ```
 
 #### Disabled
-
-Use `isDisabled` on the group to disable every radio. Use `isDisabled` on a single radio to disable only that option.
 
 ```tsx
 <div className="flex flex-wrap gap-6">
@@ -4883,14 +4869,44 @@ Use `isDisabled` on the group to disable every radio. Use `isDisabled` on a sing
 </div>
 ```
 
-#### Error state
-
-Set `validationState="invalid"` and pass an `errorMessage` to show an error. The message is only displayed while the group is invalid. See [Error messages](/design-system/wbc/content/guidelines/error-message) in our content guidelines for more.
+#### Read-only
 
 ```tsx
 <RadioGroup
   label="Select an option"
-  validationState="invalid"
+  isReadOnly
+  defaultValue="Option 1"
+  radios={[
+    { value: 'Option 1', label: 'Option 1' },
+    { value: 'Option 2', label: 'Option 2' },
+    { value: 'Option 3', label: 'Option 3' },
+  ]}
+/>
+```
+
+#### Required
+
+```tsx
+<RadioGroup
+  label="Select an option"
+  isRequired
+  validationBehavior="native"
+  radios={[
+    { value: 'Option 1', label: 'Option 1' },
+    { value: 'Option 2', label: 'Option 2' },
+    { value: 'Option 3', label: 'Option 3' },
+  ]}
+/>
+```
+
+#### Error state
+
+The error message is only displayed while the group is invalid. See [Error messages](/design-system/wbc/content/guidelines/error-message) in our content guidelines.
+
+```tsx
+<RadioGroup
+  label="Select an option"
+  isInvalid
   errorMessage="If there is an error it can go here"
   radios={[
     { value: 'Option 1', label: 'Option 1' },
@@ -4900,9 +4916,23 @@ Set `validationState="invalid"` and pass an `errorMessage` to show an error. The
 />
 ```
 
-#### Default value
+#### Validation
 
-Use `defaultValue` to select an option when the group first renders. The user can then change it. We err on the side of leaving radios unanswered, so only preselect an option when it suits your form.
+```tsx
+<RadioGroup
+  label="Select an option"
+  validationBehavior="aria"
+  validate={value => (value === 'Option 2' ? 'Option 2 is not available' : null)}
+  errorMessage="Option 2 is not available"
+  radios={[
+    { value: 'Option 1', label: 'Option 1' },
+    { value: 'Option 2', label: 'Option 2' },
+    { value: 'Option 3', label: 'Option 3' },
+  ]}
+/>
+```
+
+#### Default value
 
 ```tsx
 <RadioGroup
@@ -4917,8 +4947,6 @@ Use `defaultValue` to select an option when the group first renders. The user ca
 ```
 
 #### Controlled value
-
-Use `value` and `onChange` to control the selected option from your own state.
 
 ```tsx
 () => {
@@ -4940,6 +4968,20 @@ Use `value` and `onChange` to control the selected option from your own state.
     </div>
   );
 };
+```
+
+#### Form name
+
+```tsx
+<RadioGroup
+  label="Select an option"
+  name="choice"
+  radios={[
+    { value: 'Option 1', label: 'Option 1' },
+    { value: 'Option 2', label: 'Option 2' },
+    { value: 'Option 3', label: 'Option 3' },
+  ]}
+/>
 ```
 
 ### Accessibility
@@ -5144,6 +5186,102 @@ A remove button appears once another instance has been added.
 
 The “Add another item” button must always be left aligned in order to maximise discoverability.
 
+### Development Examples
+
+#### Default repeater
+
+```tsx
+() => {
+  const [items, setItems] = useState(['Item']);
+
+  return (
+    <Repeater onAdd={() => setItems([...items, 'Item'])}>
+      {items.map((item, index) => (
+        <RepeaterItem key={index} onRemove={() => setItems(items.filter((_, i) => i !== index))}>
+          <p>{item}</p>
+        </RepeaterItem>
+      ))}
+    </Repeater>
+  );
+};
+```
+
+#### With form fields
+
+```tsx
+() => {
+  const [items, setItems] = useState(['']);
+
+  return (
+    <Repeater onAdd={() => setItems([...items, ''])}>
+      {items.map((item, index) => (
+        <RepeaterItem key={index} onRemove={() => setItems(items.filter((_, i) => i !== index))}>
+          <Field label="Mobile number">
+            <Input width={10} />
+          </Field>
+        </RepeaterItem>
+      ))}
+    </Repeater>
+  );
+};
+```
+
+#### With separator
+
+```tsx
+() => {
+  const [items, setItems] = useState(['']);
+
+  return (
+    <Repeater separator onAdd={() => setItems([...items, ''])}>
+      {items.map((item, index) => (
+        <RepeaterItem key={index} onRemove={() => setItems(items.filter((_, i) => i !== index))}>
+          <Field label="Account number">
+            <Input width={20} />
+          </Field>
+        </RepeaterItem>
+      ))}
+    </Repeater>
+  );
+};
+```
+
+#### Custom add text
+
+```tsx
+() => {
+  const [items, setItems] = useState(['Item']);
+
+  return (
+    <Repeater addText="Add another phone number" onAdd={() => setItems([...items, 'Item'])}>
+      {items.map((item, index) => (
+        <RepeaterItem key={index} onRemove={() => setItems(items.filter((_, i) => i !== index))}>
+          <p>{item}</p>
+        </RepeaterItem>
+      ))}
+    </Repeater>
+  );
+};
+```
+
+#### Without add and remove buttons
+
+```tsx
+<Repeater>
+  <RepeaterItem>First item</RepeaterItem>
+  <RepeaterItem>Second item</RepeaterItem>
+</Repeater>
+```
+
+#### Responsive separator
+
+```tsx
+<Repeater separator={{ initial: false, md: true }}>
+  <RepeaterItem>First item</RepeaterItem>
+  <RepeaterItem>Second item</RepeaterItem>
+</Repeater>
+```
+
 ---
 
 ## Selects
@@ -5345,6 +5483,176 @@ We’ve addressed all these issues in the styling of our input fields making the
 We’ve also provided several sizes (heights) to accommodate different layout scenarios and styled the tab focus state to better align with the brand.
 
 These overrides ensure that all input field components will adapt automatically when building multi-brand applications.
+
+### Development Examples
+
+#### Default select
+
+```tsx
+<Select>
+  <option>Select</option>
+  <option value="1">Option 1</option>
+  <option value="2">Option 2</option>
+  <option value="3">Option 3</option>
+</Select>
+```
+
+#### Select sizes
+
+```tsx
+() => {
+  const SIZES = ['small', 'medium', 'large', 'xlarge'] as const;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {SIZES.map(size => (
+        <Select key={size} size={size}>
+          <option>{size}</option>
+          <option value="1">Option 1</option>
+          <option value="2">Option 2</option>
+        </Select>
+      ))}
+    </div>
+  );
+};
+```
+
+#### Fixed widths
+
+```tsx
+() => {
+  const WIDTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 'full'] as const;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {WIDTHS.map(width => (
+        <Select key={width} width={width} wrapperProps={{ className: 'max-w-full' }}>
+          <option>{width}</option>
+        </Select>
+      ))}
+    </div>
+  );
+};
+```
+
+#### With a label and hint text
+
+```tsx
+<Field label="Account type" hintMessage="Choose the account you want to open">
+  <Select>
+    <option value="">Select</option>
+    <option value="savings">Savings</option>
+    <option value="everyday">Everyday</option>
+  </Select>
+</Field>
+```
+
+#### Invalid select
+
+```tsx
+<Field label="Account type" errorMessage="Select an account type">
+  <Select invalid>
+    <option value="">Select</option>
+    <option value="savings">Savings</option>
+    <option value="everyday">Everyday</option>
+  </Select>
+</Field>
+```
+
+#### Disabled select
+
+```tsx
+<Select disabled>
+  <option>Disabled</option>
+</Select>
+```
+
+#### Disabled option
+
+```tsx
+<Select>
+  <option>Select</option>
+  <option value="1">Option 1</option>
+  <option value="2" disabled>
+    Option 2
+  </option>
+  <option value="3">Option 3</option>
+</Select>
+```
+
+#### Option groups
+
+```tsx
+<Select>
+  <option>Select</option>
+  <optgroup label="Everyday">
+    <option value="1">Option 1</option>
+    <option value="2">Option 2</option>
+  </optgroup>
+  <optgroup label="Savings">
+    <option value="3">Option 3</option>
+    <option value="4">Option 4</option>
+  </optgroup>
+</Select>
+```
+
+#### Default value
+
+```tsx
+<Select defaultValue="2">
+  <option value="1">Option 1</option>
+  <option value="2">Option 2</option>
+  <option value="3">Option 3</option>
+</Select>
+```
+
+#### Controlled value
+
+```tsx
+() => {
+  const [value, setValue] = useState('1');
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Select value={value} onChange={event => setValue(event.target.value)}>
+        <option value="1">Option 1</option>
+        <option value="2">Option 2</option>
+        <option value="3">Option 3</option>
+      </Select>
+      <p>Selected: {value}</p>
+    </div>
+  );
+};
+```
+
+#### Responsive size and width
+
+```tsx
+<Select size={{ initial: 'small', md: 'large' }} width={{ initial: 'full', md: 20 }}>
+  <option>Select</option>
+  <option value="1">Option 1</option>
+  <option value="2">Option 2</option>
+</Select>
+```
+
+#### Tooltip for truncated text
+
+```tsx
+<Select width={3} enableTooltip>
+  <option>Select</option>
+  <option>Very long option text that will be truncated</option>
+</Select>
+```
+
+#### Wrapper props
+
+```tsx
+<Select wrapperProps={{ className: 'w-1/2' }}>
+  <option>Select</option>
+  <option value="1">Option 1</option>
+  <option value="2">Option 2</option>
+</Select>
+```
 
 ### Accessibility
 
@@ -5643,6 +5951,271 @@ While [icons](/foundation/icon) and [pictograms](/foundation/pictogram) can be u
 
 When the selector is used with the chevron, on desktop devices it will produce a micro-interaction on hover by shifting 10px to the right. This helps inform users that when selected, they will navigate to another page or screen, matching the established convention in all Westpac Group brands.
 
+### Development Examples
+
+#### Single-select selector
+
+```tsx
+<Selector
+  type="radio"
+  label="Select one account"
+  description="Choose the account you want to use."
+  defaultValue="everyday"
+>
+  <SelectorRadio value="everyday">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings">
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+#### Multi-select selector
+
+```tsx
+<Selector
+  type="checkbox"
+  label="Select all notifications that apply"
+  description="You can choose more than one option."
+  defaultValue={['email']}
+>
+  <SelectorCheckbox value="email">
+    <SelectorLabel>Email notifications</SelectorLabel>
+  </SelectorCheckbox>
+  <SelectorCheckbox value="sms">
+    <SelectorLabel>SMS notifications</SelectorLabel>
+  </SelectorCheckbox>
+</Selector>
+```
+
+#### Button selector
+
+```tsx
+<Selector type="button" label="Choose an account action" value="view">
+  <SelectorButtonOption id="view">
+    <SelectorLabel>View account</SelectorLabel>
+  </SelectorButtonOption>
+  <SelectorButtonOption id="manage">
+    <SelectorLabel>Manage account</SelectorLabel>
+  </SelectorButtonOption>
+</Selector>
+```
+
+#### Link selector
+
+```tsx
+<Selector type="link" label="Explore account options">
+  <SelectorLink href="#everyday-account">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorLink>
+  <SelectorLink href="#savings-account">
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorLink>
+</Selector>
+```
+
+#### Horizontal selector
+
+```tsx
+<Selector type="radio" label="Select a repayment frequency" orientation="horizontal">
+  <SelectorRadio value="weekly">
+    <SelectorLabel>Weekly</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="monthly">
+    <SelectorLabel>Monthly</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+#### Invalid selector
+
+```tsx
+<Selector type="radio" label="Select one account" errorMessage="Select an account before continuing." isInvalid>
+  <SelectorRadio value="everyday">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings">
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+#### Selector with supporting content
+
+```tsx
+<Selector type="radio" label="Select one account">
+  <SelectorRadio
+    value="everyday"
+    before={
+      <SelectorAdornment align="top">
+        <AtmIcon />
+      </SelectorAdornment>
+    }
+    after={<SelectorLabel>$1,250.00</SelectorLabel>}
+  >
+    <SelectorLabel>Everyday account</SelectorLabel>
+    <SelectorHint>123-456 123456</SelectorHint>
+  </SelectorRadio>
+  <SelectorRadio
+    value="savings"
+    before={
+      <SelectorAdornment align="top">
+        <AtmIcon />
+      </SelectorAdornment>
+    }
+    after={<SelectorLabel>$8,750.00</SelectorLabel>}
+  >
+    <SelectorLabel>Savings account</SelectorLabel>
+    <SelectorHint>123-456 654321</SelectorHint>
+  </SelectorRadio>
+</Selector>
+```
+
+#### Controlled single-select
+
+```tsx
+() => {
+  const [value, setValue] = useState('everyday');
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Selector type="radio" label="Select one account" value={value} onChange={setValue}>
+        <SelectorRadio value="everyday">
+          <SelectorLabel>Everyday account</SelectorLabel>
+        </SelectorRadio>
+        <SelectorRadio value="savings">
+          <SelectorLabel>Savings account</SelectorLabel>
+        </SelectorRadio>
+      </Selector>
+      <p>Selected: {value}</p>
+    </div>
+  );
+};
+```
+
+#### Controlled multi-select
+
+```tsx
+() => {
+  const [value, setValue] = useState(['email']);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Selector type="checkbox" label="Select all notifications that apply" value={value} onChange={setValue}>
+        <SelectorCheckbox value="email">
+          <SelectorLabel>Email notifications</SelectorLabel>
+        </SelectorCheckbox>
+        <SelectorCheckbox value="sms">
+          <SelectorLabel>SMS notifications</SelectorLabel>
+        </SelectorCheckbox>
+      </Selector>
+      <p>Selected: {value.join(', ') || 'none'}</p>
+    </div>
+  );
+};
+```
+
+#### Controlled button selector
+
+```tsx
+() => {
+  const [value, setValue] = useState('');
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Selector type="button" label="Choose an account action" value={value} onChange={setValue}>
+        <SelectorButtonOption id="view">
+          <SelectorLabel>View account</SelectorLabel>
+        </SelectorButtonOption>
+        <SelectorButtonOption id="manage">
+          <SelectorLabel>Manage account</SelectorLabel>
+        </SelectorButtonOption>
+      </Selector>
+      <p>Selected: {value || 'none'}</p>
+    </div>
+  );
+};
+```
+
+#### Arrow check icon
+
+```tsx
+<Selector type="radio" label="Select one account" defaultValue="everyday">
+  <SelectorRadio value="everyday" checkIcon="arrow">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings" checkIcon="arrow">
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+#### Disabled selector
+
+```tsx
+<Selector type="radio" label="Select one account" isDisabled>
+  <SelectorRadio value="everyday">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings">
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+#### Disabled option
+
+```tsx
+<Selector type="radio" label="Select one account">
+  <SelectorRadio value="everyday">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings" isDisabled>
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+#### Read-only selector
+
+```tsx
+<Selector type="radio" label="Select one account" isReadOnly defaultValue="everyday">
+  <SelectorRadio value="everyday">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings">
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+#### Required selector
+
+```tsx
+<Selector type="radio" label="Select one account" isRequired validationBehavior="native">
+  <SelectorRadio value="everyday">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings">
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+#### Without a border
+
+```tsx
+<Selector type="radio" label="Select one account">
+  <SelectorRadio value="everyday" withBorder={false}>
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings" withBorder={false}>
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
 ### Accessibility
 
 #### Accessibility Features
@@ -5762,6 +6335,76 @@ Switches are used primarily as toggles for settings and are a strong metaphor fo
 
 Toggle switches inherit many of the button styles, they are designed to be subtle and understated so as not to detract from the content. They also come in multiple sizes (heights) and work on any background light or dark.
 
+### Development Examples
+
+#### Default switch
+
+```tsx
+<Switch label="eStatements" />
+```
+
+#### Switch on
+
+```tsx
+<Switch label="eStatements" checked />
+```
+
+#### Switch sizes
+
+```tsx
+<div className="grid gap-2">
+  <Switch label="Small" size="small" />
+  <Switch label="Medium" size="medium" />
+  <Switch label="Large" size="large" />
+  <Switch label="Extra large" size="xlarge" />
+</div>
+```
+
+#### Responsive switch
+
+```tsx
+<Switch label="eStatements" size={{ initial: 'small', md: 'large', lg: 'xlarge' }} />
+```
+
+#### Block switch
+
+```tsx
+<Switch label="Quick balance" block />
+```
+
+#### Responsive block switch
+
+```tsx
+<Switch label="Quick balance" block={{ initial: false, md: true }} />
+```
+
+#### Disabled switch
+
+```tsx
+<Switch label="eStatements" isDisabled />
+```
+
+#### Read-only switch
+
+```tsx
+<Switch label="eStatements" checked isReadOnly />
+```
+
+#### Controlled switch
+
+```tsx
+() => {
+  const [isSelected, setIsSelected] = useState(false);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Switch label="eStatements" isSelected={isSelected} onChange={setIsSelected} />
+      <p>eStatements are {isSelected ? 'on' : 'off'}.</p>
+    </div>
+  );
+};
+```
+
 ### Accessibility
 
 #### Accessibility Features
@@ -5807,6 +6450,42 @@ Each symbol in the library has been carefully crafted (where possible aligning w
 - Complies with AA accessibility requirements
 
 These symbols are updated when the 3rd party refreshes their brand or adds more sub brands.
+
+### Development Examples
+
+#### Default symbol
+
+```tsx
+<WBCLogo />
+```
+
+#### Third-party symbol
+
+```tsx
+<BPayLandSymbol />
+```
+
+#### Fixed-width symbol
+
+```tsx
+<BPayLandSymbol className="h-auto w-20" />
+```
+
+#### Responsive symbol
+
+```tsx
+<BPayLandSymbol className="h-auto w-10 sm:w-20 lg:w-30" />
+```
+
+#### Aligned multibrand logo
+
+```tsx
+<div className="flex flex-col gap-2">
+  <WBCMultibrandSmallLogo align="left" className="rounded-md border border-border-muted-soft" />
+  <WBCMultibrandSmallLogo align="center" className="rounded-md border border-border-muted-soft" />
+  <WBCMultibrandSmallLogo align="right" className="rounded-md border border-border-muted-soft" />
+</div>
+```
 
 ### Accessibility
 
@@ -6070,6 +6749,188 @@ As we know, the device usage ratio from desktop to mobile has swapped – design
 
 As with most of the UI elements Tables have been designed to be as unobtrusive and subtle as possible so as not to detract from the content. Hero colour is used in the table header to clearly separate the column headers from the data and to add some branding into what could be dry, text heavy screens.
 
+### Development Examples
+
+#### Default table
+
+```tsx
+<Table>
+  <TableCaption>Recent transactions</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Date</TableHeaderCell>
+      <TableHeaderCell scope="col">Description</TableHeaderCell>
+      <TableHeaderCell scope="col">Amount</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>15 July 2026</TableCell>
+      <TableCell>Salary</TableCell>
+      <TableCell>$2,500.00</TableCell>
+    </TableRow>
+    <TableRow>
+      <TableCell>16 July 2026</TableCell>
+      <TableCell>Electricity bill</TableCell>
+      <TableCell>-$145.20</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
+#### Bordered table
+
+```tsx
+<Table bordered>
+  <TableCaption>Account balances</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Account</TableHeaderCell>
+      <TableHeaderCell scope="col">Balance</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Everyday account</TableCell>
+      <TableCell>$1,250.00</TableCell>
+    </TableRow>
+    <TableRow>
+      <TableCell>Savings account</TableCell>
+      <TableCell>$8,750.00</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
+#### Striped table
+
+```tsx
+<Table striped>
+  <TableCaption>Upcoming payments</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Payment</TableHeaderCell>
+      <TableHeaderCell scope="col">Status</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Home loan</TableCell>
+      <TableCell>Paid</TableCell>
+    </TableRow>
+    <TableRow>
+      <TableCell>Credit card</TableCell>
+      <TableCell>Due 25 July</TableCell>
+    </TableRow>
+    <TableRow>
+      <TableCell>Insurance</TableCell>
+      <TableCell>Paid</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
+#### Bordered and striped table
+
+```tsx
+<Table bordered striped>
+  <TableCaption>Product comparison</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Product</TableHeaderCell>
+      <TableHeaderCell scope="col">Interest rate</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Everyday account</TableCell>
+      <TableCell>0.00% p.a.</TableCell>
+    </TableRow>
+    <TableRow>
+      <TableCell>Savings account</TableCell>
+      <TableCell>4.50% p.a.</TableCell>
+    </TableRow>
+  </TableBody>
+  <TableFooter colspan={2}>Rates are subject to change.</TableFooter>
+</Table>
+```
+
+#### Highlighted row
+
+```tsx
+<Table>
+  <TableCaption>Account balances</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Account</TableHeaderCell>
+      <TableHeaderCell scope="col">Balance</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Everyday account</TableCell>
+      <TableCell>$1,250.00</TableCell>
+    </TableRow>
+    <TableRow highlighted>
+      <TableCell>Savings account</TableCell>
+      <TableCell>$8,750.00</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
+#### Highlighted cells
+
+Pass cell positions to `highlighted`. A nested pair identifies an inclusive range.
+
+```tsx
+<Table>
+  <TableCaption>Product comparison</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Product</TableHeaderCell>
+      <TableHeaderCell scope="col">Monthly fee</TableHeaderCell>
+      <TableHeaderCell scope="col">Interest rate</TableHeaderCell>
+      <TableHeaderCell scope="col">Minimum deposit</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow highlighted={[0, [2, 3]]}>
+      <TableCell>Savings account</TableCell>
+      <TableCell>$0</TableCell>
+      <TableCell>4.50% p.a.</TableCell>
+      <TableCell>$1</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
+#### Highlighted cell props
+
+Set `highlighted` on each cell, and `highlightStart` on the first cell of a group.
+
+```tsx
+<Table>
+  <TableCaption>Product comparison</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Product</TableHeaderCell>
+      <TableHeaderCell scope="col">Monthly fee</TableHeaderCell>
+      <TableHeaderCell scope="col">Interest rate</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Savings account</TableCell>
+      <TableCell highlighted highlightStart>
+        $0
+      </TableCell>
+      <TableCell highlighted>4.50% p.a.</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
 ### Accessibility
 
 #### Accessibility Features
@@ -6212,6 +7073,195 @@ The **Lego tabs** are designed to be more prominent. This design came out of a p
 
 Tab sets and accordions are intended to visually group related content. When used correctly with moderate content they do this extremely well. However, if too much content is used it becomes difficult to visualise this relationship as content extends below the viewport.
 
+### Development Examples
+
+#### Default tabs
+
+```tsx
+<Tabs aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+#### Lego tabs
+
+```tsx
+<Tabs color="hero" aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+#### Primary lego tabs
+
+```tsx
+<Tabs color="primary" aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+#### Material tabs
+
+```tsx
+<Tabs look="material" color="primary" aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+#### Hero material tabs
+
+```tsx
+<Tabs look="material" color="hero" aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+#### Justified tabs
+
+```tsx
+<Tabs justify aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+#### Vertical tabs
+
+```tsx
+<Tabs orientation="vertical" aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+#### Default selected tab
+
+```tsx
+<Tabs defaultSelectedKey="transactions" aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+#### Controlled tabs
+
+```tsx
+() => {
+  const [selectedKey, setSelectedKey] = useState('summary');
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Tabs
+        selectedKey={selectedKey}
+        onSelectionChange={key => setSelectedKey(String(key))}
+        aria-label="Account information"
+      >
+        <TabsPanel title="Summary" key="summary">
+          View a summary of your account.
+        </TabsPanel>
+        <TabsPanel title="Transactions" key="transactions">
+          View your recent transactions.
+        </TabsPanel>
+      </Tabs>
+      <p>Selected: {selectedKey}</p>
+    </div>
+  );
+};
+```
+
+#### Disabled tab
+
+```tsx
+<Tabs disabledKeys={['transactions']} aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+#### Sticky tabs
+
+```tsx
+<Tabs sticky stickyOffset={{ top: '160px' }} aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    <div className="h-96">View a summary of your account.</div>
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    <div className="h-96">View your recent transactions.</div>
+  </TabsPanel>
+</Tabs>
+```
+
+#### Responsive tabs
+
+```tsx
+<Tabs
+  look={{ initial: 'default', md: 'material' }}
+  orientation={{ initial: 'horizontal', lg: 'vertical' }}
+  color="primary"
+  aria-label="Account information"
+>
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+#### Using `keepMounted`
+
+```tsx
+<Tabs aria-label="Notification settings">
+  <TabsPanel title="Statements" key="statements" keepMounted>
+    <Switch label="eStatements" />
+  </TabsPanel>
+  <TabsPanel title="Other settings" key="other-settings">
+    Other settings
+  </TabsPanel>
+</Tabs>
+```
+
 ### Accessibility
 
 #### Accessibility Features
@@ -6322,6 +7372,70 @@ We’ve also provided several sizes (heights) to accommodate different layout sc
 
 These overrides ensure that all input field components will adapt automatically when building multi-brand applications.
 
+### Development Examples
+
+#### Default
+
+```tsx
+<Textarea />
+```
+
+#### Text area sizes
+
+```tsx
+() => {
+  const SIZES = ['small', 'medium', 'large', 'xlarge'] as const;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {SIZES.map(size => (
+        <Textarea key={size} placeholder={size} className="w-full" size={size} />
+      ))}
+    </div>
+  );
+};
+```
+
+#### Fixed widths
+
+```tsx
+() => {
+  const WIDTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 'full'] as const;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {WIDTHS.map(width => (
+        <Textarea key={width} width={width} placeholder={String(width)} className="max-w-full" />
+      ))}
+    </div>
+  );
+};
+```
+
+#### Responsive size and width
+
+```tsx
+<Textarea size={{ initial: 'small', md: 'large' }} width={{ initial: 'full', md: 20 }} />
+```
+
+#### Invalid text area
+
+```tsx
+<Textarea invalid placeholder="Invalid" />
+```
+
+#### Disabled text area
+
+```tsx
+<Textarea disabled placeholder="Disabled" />
+```
+
+#### Read-only text area
+
+```tsx
+<Textarea readOnly defaultValue="Your application has been submitted." />
+```
+
 ### Accessibility
 
 #### Accessibility Features
@@ -6390,6 +7504,37 @@ If you need to associate an action with the content in your well then you could 
 Wells have been designed to use responsive padding. As the viewport increases so too does the padding. This reduces long line widths and creates a more considered layout across all viewports.
 
 A simple approach to make content stand out is to contrast the colour of your well with the background colour of the page. A white well on background colour, or vice versa, will highlight your content in a subtle yet effective way.
+
+### Development Examples
+
+#### Default well
+
+```tsx
+<Well>Interest rates are subject to change. Check the current rate before applying.</Well>
+```
+
+#### White well
+
+```tsx
+<Well color="white">Your application has been saved and can be completed later.</Well>
+```
+
+#### Nested well
+
+```tsx
+<Well>
+  Important information
+  <Well color="white" className="mt-2">
+    Fees and charges may apply.
+  </Well>
+</Well>
+```
+
+#### Tags
+
+```tsx
+<Well tag="aside">This information may help you compare your options.</Well>
+```
 
 ### Accessibility
 

@@ -127,6 +127,7 @@ This component does not contain an option for `checkbox` as it was decided it sh
 <RadioGroup
   label="Select an option"
   isRequired
+  validationBehavior="native"
   radios={[
     { value: 'Option 1', label: 'Option 1' },
     { value: 'Option 2', label: 'Option 2' },
@@ -142,7 +143,7 @@ The error message is only displayed while the group is invalid. See [Error messa
 ```tsx
 <RadioGroup
   label="Select an option"
-  validationState="invalid"
+  isInvalid
   errorMessage="If there is an error it can go here"
   radios={[
     { value: 'Option 1', label: 'Option 1' },

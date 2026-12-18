@@ -76,12 +76,7 @@
 ### Invalid selector
 
 ```tsx
-<Selector
-  type="radio"
-  label="Select one account"
-  errorMessage="Select an account before continuing."
-  validationState="invalid"
->
+<Selector type="radio" label="Select one account" errorMessage="Select an account before continuing." isInvalid>
   <SelectorRadio value="everyday">
     <SelectorLabel>Everyday account</SelectorLabel>
   </SelectorRadio>
@@ -222,6 +217,32 @@
     <SelectorLabel>Everyday account</SelectorLabel>
   </SelectorRadio>
   <SelectorRadio value="savings" isDisabled>
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+### Read-only selector
+
+```tsx
+<Selector type="radio" label="Select one account" isReadOnly defaultValue="everyday">
+  <SelectorRadio value="everyday">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings">
+    <SelectorLabel>Savings account</SelectorLabel>
+  </SelectorRadio>
+</Selector>
+```
+
+### Required selector
+
+```tsx
+<Selector type="radio" label="Select one account" isRequired validationBehavior="native">
+  <SelectorRadio value="everyday">
+    <SelectorLabel>Everyday account</SelectorLabel>
+  </SelectorRadio>
+  <SelectorRadio value="savings">
     <SelectorLabel>Savings account</SelectorLabel>
   </SelectorRadio>
 </Selector>

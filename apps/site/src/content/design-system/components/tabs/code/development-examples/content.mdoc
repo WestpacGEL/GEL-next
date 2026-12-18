@@ -1,6 +1,6 @@
-### Tabs default
+### Default tabs
 
-```jsx
+```tsx
 <Tabs aria-label="Account information">
   <TabsPanel title="Summary" key="summary">
     View a summary of your account.
@@ -11,22 +11,9 @@
 </Tabs>
 ```
 
-### Material Tabs
+### Lego tabs
 
-```jsx
-<Tabs look="material" color="primary" aria-label="Account information">
-  <TabsPanel title="Summary" key="summary">
-    View a summary of your account.
-  </TabsPanel>
-  <TabsPanel title="Transactions" key="transactions">
-    View your recent transactions.
-  </TabsPanel>
-</Tabs>
-```
-
-### Lego Tabs
-
-```jsx
+```tsx
 <Tabs color="hero" aria-label="Account information">
   <TabsPanel title="Summary" key="summary">
     View a summary of your account.
@@ -37,9 +24,48 @@
 </Tabs>
 ```
 
-### Justified Tabs
+### Primary lego tabs
 
-```jsx
+```tsx
+<Tabs color="primary" aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+### Material tabs
+
+```tsx
+<Tabs look="material" color="primary" aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+### Hero material tabs
+
+```tsx
+<Tabs look="material" color="hero" aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+### Justified tabs
+
+```tsx
 <Tabs justify aria-label="Account information">
   <TabsPanel title="Summary" key="summary">
     View a summary of your account.
@@ -50,9 +76,9 @@
 </Tabs>
 ```
 
-### Vertical Tabs
+### Vertical tabs
 
-```jsx
+```tsx
 <Tabs orientation="vertical" aria-label="Account information">
   <TabsPanel title="Summary" key="summary">
     View a summary of your account.
@@ -63,18 +89,98 @@
 </Tabs>
 ```
 
-### Keep tab panels mounted
+### Default selected tab
 
-Turn on the eStatements switch, change tabs, then return to Statements. The switch remains on because `keepMounted`
-keeps the panel and its state in the DOM.
+```tsx
+<Tabs defaultSelectedKey="transactions" aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
 
-```jsx
+### Controlled tabs
+
+```tsx
+() => {
+  const [selectedKey, setSelectedKey] = useState('summary');
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Tabs
+        selectedKey={selectedKey}
+        onSelectionChange={key => setSelectedKey(String(key))}
+        aria-label="Account information"
+      >
+        <TabsPanel title="Summary" key="summary">
+          View a summary of your account.
+        </TabsPanel>
+        <TabsPanel title="Transactions" key="transactions">
+          View your recent transactions.
+        </TabsPanel>
+      </Tabs>
+      <p>Selected: {selectedKey}</p>
+    </div>
+  );
+};
+```
+
+### Disabled tab
+
+```tsx
+<Tabs disabledKeys={['transactions']} aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+### Sticky tabs
+
+```tsx
+<Tabs sticky stickyOffset={{ top: '160px' }} aria-label="Account information">
+  <TabsPanel title="Summary" key="summary">
+    <div className="h-96">View a summary of your account.</div>
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    <div className="h-96">View your recent transactions.</div>
+  </TabsPanel>
+</Tabs>
+```
+
+### Responsive tabs
+
+```tsx
+<Tabs
+  look={{ initial: 'default', md: 'material' }}
+  orientation={{ initial: 'horizontal', lg: 'vertical' }}
+  color="primary"
+  aria-label="Account information"
+>
+  <TabsPanel title="Summary" key="summary">
+    View a summary of your account.
+  </TabsPanel>
+  <TabsPanel title="Transactions" key="transactions">
+    View your recent transactions.
+  </TabsPanel>
+</Tabs>
+```
+
+### Using `keepMounted`
+
+```tsx
 <Tabs aria-label="Notification settings">
   <TabsPanel title="Statements" key="statements" keepMounted>
     <Switch label="eStatements" />
   </TabsPanel>
   <TabsPanel title="Other settings" key="other-settings">
-    Change back to the Statements tab to see that its state has been retained.
+    Other settings
   </TabsPanel>
 </Tabs>
 ```

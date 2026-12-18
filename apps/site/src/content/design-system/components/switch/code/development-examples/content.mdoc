@@ -10,10 +10,15 @@
 <Switch label="eStatements" checked />
 ```
 
-### Large switch
+### Switch sizes
 
 ```tsx
-<Switch label="eStatements" size="large" />
+<div className="grid gap-2">
+  <Switch label="Small" size="small" />
+  <Switch label="Medium" size="medium" />
+  <Switch label="Large" size="large" />
+  <Switch label="Extra large" size="xlarge" />
+</div>
 ```
 
 ### Responsive switch
@@ -28,8 +33,35 @@
 <Switch label="Quick balance" block />
 ```
 
+### Responsive block switch
+
+```tsx
+<Switch label="Quick balance" block={{ initial: false, md: true }} />
+```
+
 ### Disabled switch
 
 ```tsx
 <Switch label="eStatements" isDisabled />
+```
+
+### Read-only switch
+
+```tsx
+<Switch label="eStatements" checked isReadOnly />
+```
+
+### Controlled switch
+
+```tsx
+() => {
+  const [isSelected, setIsSelected] = useState(false);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Switch label="eStatements" isSelected={isSelected} onChange={setIsSelected} />
+      <p>eStatements are {isSelected ? 'on' : 'off'}.</p>
+    </div>
+  );
+};
 ```

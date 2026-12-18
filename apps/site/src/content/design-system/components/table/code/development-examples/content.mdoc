@@ -151,3 +151,29 @@ Pass cell positions to `highlighted`. A nested pair identifies an inclusive rang
   </TableBody>
 </Table>
 ```
+
+### Highlighted cell props
+
+Set `highlighted` on each cell, and `highlightStart` on the first cell of a group.
+
+```tsx
+<Table>
+  <TableCaption>Product comparison</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Product</TableHeaderCell>
+      <TableHeaderCell scope="col">Monthly fee</TableHeaderCell>
+      <TableHeaderCell scope="col">Interest rate</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Savings account</TableCell>
+      <TableCell highlighted highlightStart>
+        $0
+      </TableCell>
+      <TableCell highlighted>4.50% p.a.</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```

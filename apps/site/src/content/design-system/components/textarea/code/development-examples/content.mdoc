@@ -11,38 +11,51 @@
   const SIZES = ['small', 'medium', 'large', 'xlarge'] as const;
 
   return (
-      <div className="flex flex-col gap-4">
-        {SIZES.map(size => (
-            <Textarea placeholder={size} className="w-full" size={size} />
-        ))}
-      </div>
+    <div className="flex flex-col gap-4">
+      {SIZES.map(size => (
+        <Textarea key={size} placeholder={size} className="w-full" size={size} />
+      ))}
+    </div>
   );
 };
-
 ```
 
-### Fix-width text area
+### Fixed widths
 
-```jsx
-<Textarea width={20} /> 
+```tsx
+() => {
+  const WIDTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 'full'] as const;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {WIDTHS.map(width => (
+        <Textarea key={width} width={width} placeholder={String(width)} className="max-w-full" />
+      ))}
+    </div>
+  );
+};
+```
+
+### Responsive size and width
+
+```tsx
+<Textarea size={{ initial: 'small', md: 'large' }} width={{ initial: 'full', md: 20 }} />
 ```
 
 ### Invalid text area
 
-```jsx
+```tsx
 <Textarea invalid placeholder="Invalid" />
-
 ```
 
 ### Disabled text area
 
-```jsx
+```tsx
 <Textarea disabled placeholder="Disabled" />
-
 ```
 
 ### Read-only text area
 
-```jsx
+```tsx
 <Textarea readOnly defaultValue="Your application has been submitted." />
 ```
