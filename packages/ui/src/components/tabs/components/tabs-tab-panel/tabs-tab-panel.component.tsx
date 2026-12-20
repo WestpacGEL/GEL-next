@@ -17,9 +17,11 @@ export function TabsTabPanel({
 }: TabsTabPanelProps) {
   const ref = useRef(null);
   const { isFocused, focusProps } = useFocusRing();
-  const { tabPanelProps } = useTabPanel({ ...props }, state, ref);
+  const { tabPanelProps } = useTabPanel({ ...props, id }, state, ref);
 
   const isSelected = state.selectedItem?.key === id;
+
+  const item = id !== undefined ? state.collection.getItem(id) : null;
 
   // if not selected and panel does not needto be retained in DOM, return null
   if (!isSelected && !keepMounted) {
@@ -33,7 +35,7 @@ export function TabsTabPanel({
       hidden={!isSelected}
       aria-hidden={!isSelected}
     >
-      <div className="animate-fadeIn">{state.selectedItem?.props.children}</div>
+      <div className="animate-fadeIn">{item?.props.children}</div>
     </div>
   );
 }
