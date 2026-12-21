@@ -139,6 +139,21 @@ describe('MultiSelect', () => {
     expect(selectedOption).toHaveAttribute('aria-checked', 'true');
   });
 
+  it('names the clear selection button exactly', () => {
+    render(
+      <MultiSelect
+        items={mockOptions}
+        selectedKeys={new Set(['1'])}
+        listBoxProps={{ 'aria-label': 'multiselect options' }}
+      >
+        {option => <MultiSelectItem key={option.key}>{option.textValue}</MultiSelectItem>}
+      </MultiSelect>,
+    );
+
+    const clearButton = screen.getByRole('button', { name: 'Clear selection' });
+    expect(clearButton.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('filters options when typing in search input', async () => {
     const user = userEvent.setup();
 

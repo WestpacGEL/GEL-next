@@ -25,6 +25,33 @@ describe('InputGroup', () => {
   });
 
   describe('when the label prop is defined', () => {
+    test('then getByLabelText finds the input with hideLabel', () => {
+      render(
+        <InputGroup label="Hidden label" hideLabel>
+          <Input />
+        </InputGroup>,
+      );
+      expect(screen.getByLabelText('Hidden label')).toBeInTheDocument();
+    });
+
+    test('then getByLabelText finds the input with a custom id', () => {
+      render(
+        <InputGroup label="Custom id label" id="custom-input-id">
+          <Input />
+        </InputGroup>,
+      );
+      expect(screen.getByLabelText('Custom id label')).toHaveAttribute('id', 'custom-input-id');
+    });
+
+    test('then getByLabelText finds the input with hideLabel and a custom id', () => {
+      render(
+        <InputGroup label="Hidden custom id label" hideLabel id="hidden-custom-input-id">
+          <Input />
+        </InputGroup>,
+      );
+      expect(screen.getByLabelText('Hidden custom id label')).toHaveAttribute('id', 'hidden-custom-input-id');
+    });
+
     test('then the label text should be displayed', () => {
       render(
         <InputGroup label="test-label">

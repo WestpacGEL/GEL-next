@@ -43,7 +43,7 @@ export function InputGroup({
   ...props
 }: InputGroupProps) {
   const _id = useId();
-  const id = useMemo(() => instanceId || `gel-field-${_id}`, [_id, instanceId]);
+  const id = useMemo(() => propID || instanceId || `gel-field-${_id}`, [_id, instanceId, propID]);
   const breakpoint = useBreakpoint();
   const resolvedWidth = resolveResponsiveVariant(width, breakpoint);
   const resolvedSize = resolveResponsiveVariant(size, breakpoint);

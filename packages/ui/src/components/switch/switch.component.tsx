@@ -1,7 +1,7 @@
 'use client';
 
 import React, { ForwardedRef, forwardRef, useId } from 'react';
-import { VisuallyHidden, mergeProps, useCheckbox, useFocusRing, useObjectRef } from 'react-aria';
+import { VisuallyHidden, mergeProps, useFocusRing, useObjectRef, useSwitch } from 'react-aria';
 import { useToggleState } from 'react-stately';
 
 import { useBreakpoint } from '../../hook/breakpoints.hook.js';
@@ -14,12 +14,12 @@ function BaseSwitch(
   { className, label, size = 'medium', block = false, checked = false, isDisabled, ...props }: SwitchProps,
   forwardedRef: ForwardedRef<HTMLInputElement>,
 ) {
-  const state = useToggleState({ ...props, defaultSelected: checked });
+  const state = useToggleState({ ...props, defaultSelected: props.defaultSelected ?? checked });
   const labelId = useId();
   const ref = useObjectRef(forwardedRef);
   const { isSelected } = state;
-  const { inputProps, labelProps } = useCheckbox(
-    { isDisabled, 'aria-labelledby': labelId, defaultSelected: checked, ...props },
+  const { inputProps, labelProps } = useSwitch(
+    { isDisabled, 'aria-labelledby': labelId, defaultSelected: props.defaultSelected ?? checked, ...props },
     state,
     ref,
   );

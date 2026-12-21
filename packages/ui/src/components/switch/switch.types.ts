@@ -1,4 +1,4 @@
-import { AriaCheckboxProps } from 'react-aria';
+import { AriaSwitchProps } from 'react-aria';
 import { type VariantProps } from 'tailwind-variants';
 
 import { ResponsiveVariants } from 'src/types/responsive-variants.types.js';
@@ -28,4 +28,4 @@ export type SwitchProps = {
    * Size of switch
    */
   size?: ResponsiveVariants<Variants['size']>;
-} & Omit<AriaCheckboxProps, 'children'>;
+} & Omit<AriaSwitchProps, 'children'>;

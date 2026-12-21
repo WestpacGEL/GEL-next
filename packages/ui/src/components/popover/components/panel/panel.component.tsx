@@ -61,10 +61,7 @@ export function BasePanel({
           look="link"
           tag="button"
           size="small"
-          onClick={() => {
-            onClose?.();
-            state.close();
-          }}
+          onClick={onClose}
           className={styles.closeBtn()}
           iconAfter={() => <CloseIcon color="primary" size="small" aria-hidden />}
           aria-label="Close popover"

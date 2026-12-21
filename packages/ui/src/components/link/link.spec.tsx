@@ -156,6 +156,17 @@ describe('Link', () => {
     );
   });
 
+  it('does not include its decorative icon in the accessible name', () => {
+    render(
+      <Link href="/home" type="standalone">
+        Home
+      </Link>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Arrow Right')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('should render ArrowRightIcon when type is standalone and no other icon passed in', () => {
     const { getByLabelText } = render(
       <Link href="#" type="standalone">

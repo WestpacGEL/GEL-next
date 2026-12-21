@@ -96,7 +96,7 @@ export function Alert({
                   onClick={handleClose}
                   aria-label="Close alert"
                 >
-                  <CloseIcon size="small" color={iconColor} />
+                  <CloseIcon size="small" color={iconColor} aria-hidden />
                 </Button>
               )}
             </Tag>

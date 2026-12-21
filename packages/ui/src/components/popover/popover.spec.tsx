@@ -110,7 +110,7 @@ describe('Popover', () => {
     expect(getByRole('button', { name: 'Test' })).toHaveFocus();
   });
 
-  it('should close popover when esc key pressed', async () => {
+  it('should close popover and return focus to the trigger when Escape is pressed', async () => {
     const user = userEvent.setup();
     const { getByRole, getByText, queryByText } = render(<Popover content={panelContent}>Test</Popover>);
     act(() => {
@@ -125,5 +125,6 @@ describe('Popover', () => {
     await waitFor(() => {
       expect(queryByText(panelContent)).not.toBeInTheDocument();
     });
+    expect(getByRole('button', { name: 'Test' })).toHaveFocus();
   });
 });

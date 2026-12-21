@@ -57,7 +57,7 @@ export function MultiSelectSearchbar({
                 ref={closeBtnRef}
                 aria-label="Clear filter text"
               >
-                <ClearIcon color="muted" size="small" />
+                <ClearIcon color="muted" size="small" aria-hidden />
               </Button>
             ),
           }

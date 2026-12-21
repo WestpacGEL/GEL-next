@@ -71,9 +71,11 @@ describe('Modal', () => {
       </Modal>,
     );
 
-    expect(screen.getByLabelText('Close modal')).toBeVisible();
+    const closeButton = screen.getByRole('button', { name: 'Close' });
+    expect(closeButton).toBeVisible();
+    expect(closeButton.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     await act(async () => {
-      await user.click(screen.getByLabelText('Close modal'));
+      await user.click(closeButton);
     });
     expect(result.current.isOpen).toBe(false);
   });

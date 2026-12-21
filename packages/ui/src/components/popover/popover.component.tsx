@@ -48,11 +48,20 @@ export function Popover({
     [onClick, state],
   );
 
+  const handleClose = useCallback(() => {
+    state.close();
+    ref.current?.focus();
+    // Ensures focus handling works once popover is closed if it was default opened
+    if (isOpenDefault) {
+      setIsOpenDefault(false);
+    }
+  }, [isOpenDefault, state]);
+
   const keyHandler = useCallback(
     (event: globalThis.KeyboardEvent) => {
-      if (state.isOpen && event.key === 'Escape') state.close();
+      if (state.isOpen && event.key === 'Escape') handleClose();
     },
-    [state],
+    [handleClose, state.isOpen],
   );
 
   useEffect(() => {
@@ -99,13 +108,7 @@ export function Popover({
           triggerRef={ref}
           // Ensures the dialog doesn't take focus if default opened
           open={isOpenDefault}
-          onClose={() => {
-            ref.current?.focus();
-            // Ensures focus handling works once popover is closed if it was default opened
-            if (isOpenDefault) {
-              setIsOpenDefault(false);
-            }
-          }}
+          onClose={handleClose}
         />
       )}
     </div>

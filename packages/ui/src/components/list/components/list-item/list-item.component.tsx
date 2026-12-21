@@ -37,7 +37,13 @@ export function BaseListItem(
     }
     if ((type === 'icon' || type === 'link') && Icon) {
       return (
-        <Icon size="small" className={styles.bullet()} color={look === 'link' ? 'primary' : look} data-testid={type} />
+        <Icon
+          size="small"
+          className={styles.bullet()}
+          color={look === 'link' ? 'primary' : look}
+          data-testid={type}
+          aria-hidden
+        />
       );
     }
     return <div className={styles.bullet()} data-testid={type} />;
