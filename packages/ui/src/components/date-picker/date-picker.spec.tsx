@@ -32,6 +32,17 @@ describe('DatePicker component', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  it('names the month and year comboboxes', async () => {
+    render(<DatePicker label="Test Label" />);
+    await act(async () => {
+      await user.click(screen.getByRole('button'));
+    });
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('combobox', { name: 'Month' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('combobox', { name: 'Year' })).toBeInTheDocument();
+  });
+
   it('applies bottomSheetView correctly', async () => {
     (useBreakpoint as Mock).mockReturnValue('initial');
 
