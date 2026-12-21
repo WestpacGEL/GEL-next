@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 
@@ -17,6 +17,14 @@ const filterButtons = [
     id: 'two',
     text: ALL_INTERNATIONAL,
   },
+];
+
+const fiveButtons = [
+  { id: 'one', text: 'One' },
+  { id: 'two', text: 'Two' },
+  { id: 'three', text: 'Three' },
+  { id: 'four', text: 'Four' },
+  { id: 'five', text: 'Five' },
 ];
 
 describe('Filter', () => {
@@ -74,5 +82,64 @@ describe('Filter', () => {
 
     await act(() => user.type(searchInput, 'test'));
     expect(onChange).toBeCalled();
+  });
+
+  it('should not throw when filterButtons shrinks and grows', () => {
+    const threeButtons = fiveButtons.slice(0, 3);
+
+    const { getByText, queryByText, rerender } = render(
+      <FilterButtons filterButtons={fiveButtons} selectedButton="one" onClick={onClick} />,
+    );
+    expect(getByText('Five')).toBeInTheDocument();
+
+    expect(() => {
+      rerender(<FilterButtons filterButtons={threeButtons} selectedButton="one" onClick={onClick} />);
+    }).not.toThrow();
+    expect(getByText('Three')).toBeInTheDocument();
+    expect(queryByText('Four')).not.toBeInTheDocument();
+    expect(queryByText('Five')).not.toBeInTheDocument();
+
+    expect(() => {
+      rerender(<FilterButtons filterButtons={fiveButtons} selectedButton="one" onClick={onClick} />);
+    }).not.toThrow();
+    expect(getByText('Five')).toBeInTheDocument();
+
+    expect(() => {
+      rerender(<FilterButtons filterButtons={[]} selectedButton="one" onClick={onClick} />);
+    }).not.toThrow();
+    expect(queryByText('One')).not.toBeInTheDocument();
+  });
+
+  it('should not throw when clicking scroll buttons after filterButtons shrinks past previous scrollTarget', async () => {
+    const user = userEvent.setup();
+    const { container, getByRole, rerender } = render(
+      <FilterButtons filterButtons={fiveButtons} selectedButton="one" onClick={onClick} />,
+    );
+
+    const list = getByRole('list');
+    const scrollTo = vi.fn();
+    const scrollBy = vi.fn();
+    list.scrollTo = scrollTo;
+    list.scrollBy = scrollBy;
+    Object.defineProperty(list, 'clientWidth', { value: 250, configurable: true });
+    Object.defineProperty(list, 'scrollWidth', { value: 500, configurable: true });
+
+    list.querySelectorAll('button').forEach((button, index) => {
+      Object.defineProperty(button, 'offsetLeft', { value: index * 100, configurable: true });
+      Object.defineProperty(button, 'clientWidth', { value: 100, configurable: true });
+      Object.defineProperty(button, 'offsetWidth', { value: 100, configurable: true });
+    });
+
+    fireEvent.scroll(list);
+
+    const [leftScrollButton, rightScrollButton] = container.querySelectorAll('button[aria-hidden="true"]');
+    await user.click(rightScrollButton);
+    expect(scrollTo).toHaveBeenCalledWith({ left: 174, behavior: 'smooth' });
+
+    rerender(<FilterButtons filterButtons={fiveButtons.slice(0, 2)} selectedButton="one" onClick={onClick} />);
+
+    await user.click(leftScrollButton);
+    await user.click(rightScrollButton);
+    expect(scrollBy).toHaveBeenCalledWith({ left: 250, behavior: 'smooth' });
   });
 });

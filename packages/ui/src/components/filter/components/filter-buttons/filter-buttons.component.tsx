@@ -19,7 +19,7 @@ export function FilterButtons({
 }: FilterButtonsProps) {
   const scrollContainerRef = useRef<HTMLUListElement>(null);
   const [isScrollable, setIsScrollable] = useState({ left: false, right: false });
-  const scrollElementRefs = useRef<ButtonRef[]>(new Array(filterButtons.length) as ButtonRef[]);
+  const scrollElementRefs = useRef<(ButtonRef | null)[]>([]);
   const [scrollTarget, setScrollTarget] = useState({ left: -1, right: -1 });
 
   const styles = filterButtonsStyles();
@@ -40,36 +40,28 @@ export function FilterButtons({
 
   const handleScrollButton = useCallback(
     (direction: string) => {
-      if (scrollContainerRef.current) {
-        const container = scrollContainerRef.current;
-
-        let targetElement;
-        let scrollX;
-        let scrollBy = true;
-        const buttonPaddingOffset = 26;
-        if (direction === 'left') {
-          if (scrollTarget.left === -1) {
-            scrollX = -container.clientWidth;
-          } else {
-            scrollBy = false;
-            targetElement = scrollElementRefs.current[scrollTarget.left];
-            scrollX =
-              targetElement.offsetLeft + targetElement.offsetWidth - container.offsetWidth + buttonPaddingOffset;
-          }
-        } else {
-          if (scrollTarget.right === -1) {
-            scrollX = container.clientWidth;
-          } else {
-            scrollBy = false;
-            targetElement = scrollElementRefs.current[scrollTarget.right];
-            scrollX = targetElement.offsetLeft - buttonPaddingOffset;
-          }
-        }
-        setScroll(scrollBy, scrollX, container);
+      const container = scrollContainerRef.current;
+      if (!container) {
+        return;
       }
+
+      const buttonPaddingOffset = 26;
+      const isLeft = direction === 'left';
+      const targetIndex = isLeft ? scrollTarget.left : scrollTarget.right;
+      const targetElement = targetIndex === -1 ? null : scrollElementRefs.current[targetIndex];
+
+      if (!targetElement) {
+        setScroll(true, isLeft ? -container.clientWidth : container.clientWidth, container);
+        return;
+      }
+
+      const scrollX = isLeft
+        ? targetElement.offsetLeft + targetElement.offsetWidth - container.offsetWidth + buttonPaddingOffset
+        : targetElement.offsetLeft - buttonPaddingOffset;
+
+      setScroll(false, scrollX, container);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [scrollTarget],
+    [scrollTarget, setScroll],
   );
 
   const getTargetLeft = useCallback((element: HTMLButtonElement, cLeft: number, index: number, targetLeft: number) => {
@@ -122,12 +114,15 @@ export function FilterButtons({
 
   const handleScrollTarget = useCallback(
     (container: HTMLUListElement) => {
-      let targetRight = scrollTarget.right;
-      let targetLeft = scrollTarget.left;
+      let targetRight = scrollTarget.right < filterButtons.length ? scrollTarget.right : -1;
+      let targetLeft = scrollTarget.left < filterButtons.length ? scrollTarget.left : -1;
       const cLeft = container.scrollLeft;
       const cRight = cLeft + container.clientWidth;
 
-      scrollElementRefs.current.forEach((element: HTMLButtonElement, index: number) => {
+      scrollElementRefs.current.forEach((element, index) => {
+        if (!element) {
+          return;
+        }
         targetLeft = getTargetLeft(element, cLeft, index, targetLeft);
         targetRight = getTargetRight(element, cRight, index, targetRight);
         const targets = adjustTargets(element, cLeft, cRight, targetLeft, targetRight);
@@ -142,8 +137,7 @@ export function FilterButtons({
         setScrollTarget({ left: targetLeft, right: targetRight });
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [scrollTarget, getTargetLeft, getTargetRight, adjustTargets],
+    [filterButtons.length, scrollTarget, getTargetLeft, getTargetRight, adjustTargets],
   );
 
   const handleScrollable = useCallback((container: HTMLUListElement) => {
@@ -218,7 +212,9 @@ export function FilterButtons({
             key={button.id}
             soft={button.id !== selectedButton}
             button-index={index}
-            ref={(element: ButtonRef) => (scrollElementRefs.current[index] = element)}
+            ref={element => {
+              scrollElementRefs.current[index] = element;
+            }}
           >
             {button.text}
           </Button>
