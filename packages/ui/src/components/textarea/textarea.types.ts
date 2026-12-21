@@ -1,7 +1,7 @@
 import { TextareaHTMLAttributes } from 'react';
 import { type VariantProps } from 'tailwind-variants';
 
-import { ResponsiveVariants } from 'src/types/responsive-variants.types.js';
+import { ResponsiveVariants } from '../../types/responsive-variants.types.js';
 
 import { styles } from './textarea.styles.js';
 
