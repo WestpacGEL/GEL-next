@@ -51,16 +51,16 @@ Labels and icons are only displayed on the large size.
 
 ```tsx
 <div className="flex flex-wrap items-center gap-2">
-  <Button size="xlarge" iconAfter={ProgressIndicator} disabled aria-busy="true">
+  <Button size="xlarge" iconAfter={ProgressIndicator} aria-busy="true">
     Xlarge
   </Button>
-  <Button size="large" iconAfter={ProgressIndicator} disabled aria-busy="true">
+  <Button size="large" iconAfter={ProgressIndicator} aria-busy="true">
     Large
   </Button>
   <Button size="medium" iconAfter={ProgressIndicator} disabled aria-busy="true">
     Medium
   </Button>
-  <Button size="small" iconAfter={ProgressIndicator} disabled aria-busy="true">
+  <Button size="small" iconAfter={ProgressIndicator} aria-busy="true">
     Small
   </Button>
 </div>
@@ -77,10 +77,7 @@ Labels and icons are only displayed on the large size.
 ### Dark background
 
 ```tsx
-<div className="flex flex-wrap items-start gap-4 rounded-md bg-surface-hero p-4">
-  <ProgressIndicator size="large" color="mono" />
-  <ProgressIndicator size="large" color="mono" label="Loading accounts" aria-label="Loading accounts" />
-  <ProgressIndicator size="large" color="mono" icon={PadlockTickIcon} />
+<div className="rounded-md bg-surface-hero p-4">
   <ProgressIndicator size="large" color="mono" label="Signing in" icon={FingerprintIcon} aria-label="Signing in" />
 </div>
 ```
