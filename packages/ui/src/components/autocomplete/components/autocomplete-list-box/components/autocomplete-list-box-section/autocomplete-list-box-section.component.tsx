@@ -24,7 +24,7 @@ export function AutocompleteListBoxSection({ section, state }: AutocompleteListB
         )}
 
         <ul {...groupProps}>
-          {[...section.childNodes].map(node => (
+          {[...(state.collection.getChildren?.(section.key) ?? [])].map(node => (
             <AutocompleteListBoxOption key={node.key} item={node} state={state} />
           ))}
         </ul>
