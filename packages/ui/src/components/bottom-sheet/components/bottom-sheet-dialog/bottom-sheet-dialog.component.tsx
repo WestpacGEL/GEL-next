@@ -29,8 +29,8 @@ export function BottomSheetDialog({
           {title}
         </h3>
         {onClose && (
-          <Button size="small" look="link" onClick={onClose} aria-label="close" className={styles.closeBtn()}>
-            <CloseIcon color="primary" size="small" />
+          <Button size="small" look="link" onClick={onClose} aria-label="Close" className={styles.closeBtn()}>
+            <CloseIcon color="primary" size="small" aria-hidden />
           </Button>
         )}
       </header>

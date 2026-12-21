@@ -41,9 +41,16 @@ export function ProgressIndicator({
   const strokeHalfWidth = sizeMap[resolvedSize.toString()].strokeWidth / 2;
 
   return (
-    <div aria-label={ariaLabel} className={styles.container()}>
+    <div role="status" aria-label={ariaLabel} className={styles.container()}>
       <div className="relative flex items-center justify-center">
-        <Icon viewBox="0 0 180 180" fill="none" color={color} className={styles.base({ className })} {...props}>
+        <Icon
+          viewBox="0 0 180 180"
+          fill="none"
+          color={color}
+          className={styles.base({ className })}
+          aria-hidden
+          {...props}
+        >
           <defs>
             <linearGradient id={`${id}-1`}>
               <stop offset="0%" stopOpacity="0" stopColor="currentColor" />
@@ -67,7 +74,9 @@ export function ProgressIndicator({
             </>
           </g>
         </Icon>
-        {EmbedIcon && resolvedSize === 'large' && <EmbedIcon size="large" color={color} className={styles.icon()} />}
+        {EmbedIcon && resolvedSize === 'large' && (
+          <EmbedIcon size="large" color={color} className={styles.icon()} aria-hidden />
+        )}
       </div>
       {label && resolvedSize === 'large' && <Label className={styles.label()}>{label}</Label>}
     </div>

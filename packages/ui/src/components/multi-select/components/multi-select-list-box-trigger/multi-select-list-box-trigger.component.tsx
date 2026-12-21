@@ -144,11 +144,12 @@ export function MultiSelectListBoxTrigger<T>({
             <Button
               className={styles.clearButton()}
               look="unstyled"
+              aria-label="Clear selection"
               onClick={() => {
                 listState.selectionManager.clearSelection();
               }}
             >
-              <ClearIcon className={styles.clearIcon()} size="small" color="muted" />
+              <ClearIcon className={styles.clearIcon()} size="small" color="muted" aria-hidden />
             </Button>
           )}
         </div>

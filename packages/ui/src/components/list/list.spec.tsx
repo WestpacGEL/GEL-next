@@ -68,8 +68,9 @@ describe('List', () => {
         <ListItem>icon list</ListItem>
       </List>,
     );
-    expect(screen.getByRole('img', { name: 'Android' })).toBeInTheDocument();
     expect(getByTestId('icon')).toHaveClass('border-none bg-[transparent]');
+    expect(getByTestId('icon')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('img', { name: 'Android' })).not.toBeInTheDocument();
   });
 
   it('should render with correct bullet styles when type is unstyled', () => {

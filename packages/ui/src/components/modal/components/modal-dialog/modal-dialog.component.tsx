@@ -69,8 +69,8 @@ export function ModalDialog({ className, body, onClose, size, compact, ...props 
   return (
     <div {...dialogProps} ref={ref} className={styles.base({ className })}>
       {onClose && (
-        <button className={styles.close()} onClick={onClose} aria-label="Close modal" {...focusProps}>
-          <CloseIcon color="primary" className="block" size="small" />
+        <button className={styles.close()} onClick={onClose} aria-label="Close" {...focusProps}>
+          <CloseIcon color="primary" className="block" size="small" aria-hidden />
         </button>
       )}
       {props.title && (
