@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { mergeProps, useFocusRing } from 'react-aria';
 

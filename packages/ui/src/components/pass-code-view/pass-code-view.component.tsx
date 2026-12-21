@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 
 import { AlertIcon, PadlockIcon } from '../icon/index.js';

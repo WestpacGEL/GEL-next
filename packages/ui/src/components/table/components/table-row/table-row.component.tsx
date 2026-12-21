@@ -1,3 +1,5 @@
+'use client';
+
 import React, { Children, ReactElement, cloneElement, useContext } from 'react';
 
 import { TableContext } from '../../table.component.js';

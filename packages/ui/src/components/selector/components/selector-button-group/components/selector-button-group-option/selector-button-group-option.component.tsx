@@ -1,3 +1,5 @@
+'use client';
+
 import React, { MouseEventHandler, Ref, forwardRef, useCallback, useContext } from 'react';
 import { mergeProps, useFocusRing } from 'react-aria';
 
