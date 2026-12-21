@@ -110,7 +110,8 @@ describe('Filter', () => {
     expect(queryByText('One')).not.toBeInTheDocument();
   });
 
-  it('should not throw when clicking scroll buttons after filterButtons shrinks past previous scrollTarget', () => {
+  it('should not throw when clicking scroll buttons after filterButtons shrinks past previous scrollTarget', async () => {
+    const user = userEvent.setup();
     const { container, getByRole, rerender } = render(
       <FilterButtons filterButtons={fiveButtons} selectedButton="one" onClick={onClick} />,
     );
@@ -132,15 +133,13 @@ describe('Filter', () => {
     fireEvent.scroll(list);
 
     const [leftScrollButton, rightScrollButton] = container.querySelectorAll('button[aria-hidden="true"]');
-    fireEvent.click(rightScrollButton);
+    await user.click(rightScrollButton);
     expect(scrollTo).toHaveBeenCalledWith({ left: 174, behavior: 'smooth' });
 
     rerender(<FilterButtons filterButtons={fiveButtons.slice(0, 2)} selectedButton="one" onClick={onClick} />);
 
-    expect(() => {
-      fireEvent.click(leftScrollButton);
-      fireEvent.click(rightScrollButton);
-    }).not.toThrow();
+    await user.click(leftScrollButton);
+    await user.click(rightScrollButton);
     expect(scrollBy).toHaveBeenCalledWith({ left: 250, behavior: 'smooth' });
   });
 });

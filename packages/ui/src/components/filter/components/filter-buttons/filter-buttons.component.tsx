@@ -114,8 +114,6 @@ export function FilterButtons({
 
   const handleScrollTarget = useCallback(
     (container: HTMLUListElement) => {
-      scrollElementRefs.current.length = filterButtons.length;
-
       let targetRight = scrollTarget.right < filterButtons.length ? scrollTarget.right : -1;
       let targetLeft = scrollTarget.left < filterButtons.length ? scrollTarget.left : -1;
       const cLeft = container.scrollLeft;
