@@ -4,8 +4,8 @@ import React from 'react';
 import { BottomSheetDialog } from './bottom-sheet-dialog.component.jsx';
 
 describe('BottomSheetDialog', () => {
-  it('names the close button exactly and hides its decorative icon', async () => {
-    const { getByRole } = render(<BottomSheetDialog onClose={() => undefined} />);
+  it('names the close button exactly and hides its decorative icon', () => {
+    const { getByRole } = render(<BottomSheetDialog onClose={() => undefined}>Content</BottomSheetDialog>);
     const closeButton = getByRole('button', { name: 'Close' });
     expect(closeButton.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
