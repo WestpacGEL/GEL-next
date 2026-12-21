@@ -1,4 +1,4 @@
-import { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactElement } from 'react';
+import { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 import { VariantProps } from 'tailwind-variants';
 
 import { styles } from './pagination-item.styles.js';
@@ -27,5 +27,5 @@ export type PaginationItemProps = {
    */
   // NOTE: any typing below is very hard to replace
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  tag?: 'a' | 'button' | ((...args: any[]) => ReactElement | null);
+  tag?: 'a' | 'button' | ((...args: any[]) => ReactNode);
 } & (AnchorHTMLAttributes<HTMLAnchorElement> | ButtonHTMLAttributes<HTMLButtonElement>);

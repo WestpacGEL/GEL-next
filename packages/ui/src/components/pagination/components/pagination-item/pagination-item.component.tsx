@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { ElementType } from 'react';
 import { AriaButtonOptions, mergeProps, useButton, useFocusRing } from 'react-aria';
 
 import { styles } from './pagination-item.styles.js';
@@ -18,19 +18,27 @@ export function PaginationItem({
   ...props
 }: PaginationItemProps) {
   const ref = React.useRef(null);
+  const elementType = typeof Tag === 'string' ? Tag : 'a';
   const { focusProps, isFocusVisible } = useFocusRing();
-  const { buttonProps } = useButton(props as AriaButtonOptions<'button'>, ref);
+  const { buttonProps } = useButton(
+    {
+      ...props,
+      elementType,
+      isDisabled: disabled,
+    } as AriaButtonOptions<ElementType>,
+    ref,
+  );
 
   const finalButtonProps = mergeProps(focusProps, buttonProps);
 
   return (
     <Tag
+      ref={ref}
       className={styles({ className, firstItem, lastItem, active, disabled, isFocusVisible })}
       {...finalButtonProps}
-      disabled={disabled}
       aria-disabled={disabled ? 'true' : 'false'}
       aria-current={active ? 'page' : undefined}
-      {...(Tag === 'button' && { type: 'button' })}
+      {...(Tag === 'button' && { disabled, type: 'button' })}
     >
       {children}
     </Tag>
