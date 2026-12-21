@@ -25,18 +25,22 @@ function BaseSelectorButtonGroupOption(
 ) {
   const state = useContext(SelectorButtonContext);
   const { isFocusVisible, focusProps } = useFocusRing();
+  const disabled = state.isDisabled || isDisabled;
   const styles = SelectorButtonGroupOptionStyles({
     className,
     isFocusVisible,
-    isDisabled: state.isDisabled ? state.isDisabled : isDisabled,
+    isDisabled: disabled,
     isSelected: state.value === id,
   });
   const handleClick: MouseEventHandler<Element> = useCallback(
     event => {
+      if (disabled) {
+        return;
+      }
       onClick(event);
       state.onClick(id);
     },
-    [id, onClick, state],
+    [disabled, id, onClick, state],
   );
   return (
     <FlexiCell
@@ -53,11 +57,11 @@ function BaseSelectorButtonGroupOption(
       tag="button"
       ref={ref}
       className={styles.base({})}
-      disabled={isDisabled}
+      disabled={disabled}
       id={id}
       onClick={event => handleClick(event as React.MouseEvent)}
       aria-pressed={state.value === id}
-      aria-disabled={state.isDisabled ? state.isDisabled : isDisabled}
+      aria-disabled={disabled}
     >
       {children}
     </FlexiCell>
