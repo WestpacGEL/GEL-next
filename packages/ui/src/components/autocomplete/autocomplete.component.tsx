@@ -95,14 +95,15 @@ function Autocomplete<T extends object>(
   const { buttonProps } = useButton(clearButtonProps, clearButtonRef);
   const outerRef = React.useRef(null);
 
+  const selectedItemText = state.selectedItems[0]?.textValue;
   const isNoOptionPopOverOpen = useMemo(() => {
     const inputLength = searchProps.value?.length ?? 0;
     return !!(
       noOptionsMessage &&
-      ((!state.isOpen && state.isFocused && inputLength > 0 && !state.value) ||
+      ((!state.isOpen && state.isFocused && inputLength > 0 && searchProps.value !== selectedItemText) ||
         (state.collection.size === 0 && inputLength > 0))
     );
-  }, [noOptionsMessage, state.isOpen, state.isFocused, state.value, state.collection.size, searchProps.value]);
+  }, [noOptionsMessage, state.isOpen, state.isFocused, selectedItemText, state.collection.size, searchProps.value]);
 
   return (
     <div className={styles.base({ className })}>

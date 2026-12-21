@@ -1,3 +1,4 @@
+import React from 'react';
 import { useListBoxSection } from 'react-aria';
 
 import { AutocompleteListBoxOption } from '../autocomplete-list-box-option/index.js';
@@ -23,7 +24,7 @@ export function AutocompleteListBoxSection({ section, state }: AutocompleteListB
         )}
 
         <ul {...groupProps}>
-          {[...state.collection].map(node => (
+          {[...(state.collection.getChildren?.(section.key) ?? [])].map(node => (
             <AutocompleteListBoxOption key={node.key} item={node} state={state} />
           ))}
         </ul>

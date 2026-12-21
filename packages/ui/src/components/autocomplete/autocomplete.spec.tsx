@@ -1,5 +1,6 @@
 import { act, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Section } from 'react-stately';
 
 import { Autocomplete } from './autocomplete.component.js';
 import { AutocompleteItem } from './components/autocomplete-item/autocomplete-item.component.js';
@@ -40,6 +41,27 @@ describe('Autocomplete', () => {
     expect(getByText('Red Panda')).toBeInTheDocument();
     expect(queryByText('Snake')).not.toBeInTheDocument();
     expect(queryByText('Cat')).not.toBeInTheDocument();
+  });
+
+  it('renders each section with only its own filtered options', async () => {
+    const { getByRole, getAllByRole } = render(
+      <Autocomplete aria-label="animals">
+        <Section key="mammals" title="Mammals">
+          <AutocompleteItem key="cat">Cat</AutocompleteItem>
+          <AutocompleteItem key="dog">Dog</AutocompleteItem>
+        </Section>
+        <Section key="birds" title="Birds">
+          <AutocompleteItem key="crow">Crow</AutocompleteItem>
+          <AutocompleteItem key="emu">Emu</AutocompleteItem>
+        </Section>
+      </Autocomplete>,
+    );
+    const user = userEvent.setup();
+    await act(async () => {
+      await user.type(getByRole('combobox'), 'c');
+    });
+    expect(getAllByRole('option').map(option => option.textContent)).toEqual(['Cat', 'Crow']);
+    expect(getAllByRole('group').map(group => group.textContent)).toEqual(['Cat', 'Crow']);
   });
 
   it('selects the item', async () => {
@@ -92,8 +114,8 @@ describe('Autocomplete', () => {
     expect(getByText('test')).toBeInTheDocument();
   });
 
-  it('show a message if no options are found', async () => {
-    const { getByRole, getByText } = render(
+  it('shows a no-results message before and after selecting an option', async () => {
+    const { getByRole, getByText, queryByText } = render(
       <Autocomplete aria-label="animals" noOptionsMessage="No options">
         <AutocompleteItem key="red panda">Red Panda</AutocompleteItem>
         <AutocompleteItem key="cat">Cat</AutocompleteItem>
@@ -110,6 +132,27 @@ describe('Autocomplete', () => {
       await user.type(textbox, 'zz');
     });
     expect(getByText('No options')).toBeInTheDocument();
+
+    await act(async () => {
+      await user.type(textbox, '{Control>}a{/Control}kan');
+    });
+    await act(async () => {
+      await user.click(getByRole('option', { name: 'Kangaroo' }));
+    });
+    expect(textbox).toHaveValue('Kangaroo');
+    expect(queryByText('No options')).not.toBeInTheDocument();
+
+    await act(async () => {
+      await user.type(textbox, '{Control>}a{/Control}zz');
+    });
+    expect(textbox).toHaveValue('zz');
+    expect(getByText('No options')).toBeInTheDocument();
+
+    await act(async () => {
+      await user.tab();
+    });
+    expect(textbox).toHaveValue('Kangaroo');
+    expect(queryByText('No options')).not.toBeInTheDocument();
   });
 
   it('shows the footer when options are open', async () => {
