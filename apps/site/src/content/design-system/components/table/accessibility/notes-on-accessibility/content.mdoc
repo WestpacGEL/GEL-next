@@ -1,0 +1,8 @@
+### Complex data relationships
+
+\
+Complex data relationships are difficult for screen reader software to parse and communicate to users.
+
+- Where possible, avoid using the `rowSpan` and `colSpan` properties on the `TableHeaderCell` and `TableCell` elements.
+- When spanned content is necessary, give each `TableHeaderCell` an `id`, and each `TableCell` a `headers` property referring to the relevant `id` (if multiple, this is a space-separated list).
+- Prefer multiple simple tables to single complex tables. If a complex table can't be split into smaller tables, use multiple `TableHeader` and `TableBody` elements to create sections.

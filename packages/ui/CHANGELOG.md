@@ -1,5 +1,24 @@
 # @westpac/ui
 
+## 1.22.2
+
+### Patch Changes
+
+- 08d2d0e: Fix keyboard focus escaping Modal, Flyout and BottomSheet when multiple React Aria copies are installed, preserving Escape dismissal and focus restoration.
+
+## 1.22.1
+
+### Patch Changes
+
+- 2186ef9: Remove React warnings by preventing state props from being forwarded to the DOM
+
+## 1.22.0
+
+### Minor Changes
+
+- dc5a8b8: Added status variation of the progress rope component
+- 4ac1d15: Add indeterminate state to checkboxes
+
 ## 1.21.0
 
 ### Minor Changes

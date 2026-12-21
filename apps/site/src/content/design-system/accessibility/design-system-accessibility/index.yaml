@@ -38,7 +38,14 @@ design:
       slug: deprecated-components
     noTitle: false
     noDemo: false
+  - title:
+      name: Understanding accessibility guidance
+      slug: understanding-accessibility-guidance
+    noTitle: false
+    noDemo: false
 accessibility: []
 relatedComponents:
+  icon: cube
   links: []
 code: []
+content: []

@@ -1,5 +1,11 @@
-All components comply with WCAG 2.1 AA guidelines and Success Criteria. These fall under the [four principles of accessibility](/accessibility/design-system-accessibility) – Perceivable, Operable, Understandable and Robust. Below are some specific ways in which this component follows these principles:
+### Icon-only buttons
 
-### Operable
+If an icon is the only content of a button, you will need to provide an accessible name for the control. Give the icon alternative text which describes the button's function, or add an `aria-label` attribute with that description.
 
-Users with hand tremors or other motor skill challenges need large buttons. They also may make more mistakes than the average person and need help to ensure they reduce the amount of unintentional presses.
+### Links styled as buttons
+
+If using the Button component to style a link by changing the `tag` property to `<a>`, include a valid `href` attribute as the target destination of the link. Without the `href` attribute, the link will not be keyboard accessible. A `tabindex` attribute of zero will make the control focusable, but not operable without a script to perform the navigation.
+
+### Unstyled variation
+
+The Unstyled variation should be used to add custom styling. As is, it provides no visual affordances for people with low vision, low dexterity or cognitive impairments to identify it as a UI control rather than plain text.

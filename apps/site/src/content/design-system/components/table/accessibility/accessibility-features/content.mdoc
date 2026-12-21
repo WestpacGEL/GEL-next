@@ -1,6 +1,16 @@
-- Tables with many columns scroll horizontally within a wrapping block element in order to mitigate horizontal document scrolling
-- The Table shape, row/cell highlights and text content is visible in Windows High Contrast Mode
+### Table caption
 
-### Accessibility in the HTML
+When there are multiple tables in a page or view, use the `TableCaption` element to provide a unique name or description of each table's content. This makes it easier for screen reader users to shortcut between them without needing to guess the purpose of each table.
 
-- `<th scope="{VALUE}">`: Add attribute scope="col", scope="row", scope="colgroup" or scope="rowgroup" if required to inform assistive technologies the header cell is a header for a column, row, or group of columns or rows
+### Colour and contrast
+
+The borders and other styles of tables are designed to allow people with a range of vision impairments to easily identify their structure. \
+The Table shape, row/cell highlights and text content are also visible in Windows High Contrast Mode.
+
+### Responsive design
+
+When a Table is wider than the viewport, it will scroll horizontally within a wrapping block element. As well as supporting mobile devices, this supports users with low vision who need to zoom the page to read the content comfortably.
+
+### Scope
+
+By default, screen reader software will read tables from left to right and top to bottom and announce `<th>` elements as header cells. Additional support can be added to a `TableHeaderCell` with the `scope` property to indicate whether the header describes a row or column

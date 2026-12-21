@@ -11,9 +11,9 @@ Reviews components in `packages/ui/src/components/` against the conventions defi
 
 Use this skill when a maintainer asks to "review my component", "check my code", "audit this component", or "ensure this follows GEL conventions". This includes checking file structure, types, styles, component implementation, accessibility, and index exports for any component in `packages/ui`.
 
-## Use vercel skills first
+## Optional third-party skills
 
-Before continuing with this skill, check using `vercel-react-best-practices` and `web-design-guidelines` skills to catch common React and web development issues.
+If the developer has separately installed `vercel-react-best-practices` or `web-design-guidelines`, use them when relevant to catch common React and web development issues. They are not bundled with GEL and are not required to run the checklist below.
 
 ## Project Review Checklist
 

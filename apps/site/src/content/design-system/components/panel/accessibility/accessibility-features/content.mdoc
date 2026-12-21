@@ -1,2 +1,9 @@
-- The heading element must utilise the semantically correct heading level (`<h1>` - `<h6>`) depending on Panel’s position within the document structure
-- The Panel shape and text content is visible in Windows High Contrast Mode (WHCM). The ‘look’ styling (colour) is not visible in WHCM.
+### Colour and contrast
+
+The default (or hero) style of the Panel component has enough non-text contrast to allow people with a range of vision impairments to easily identify its structure. The faint style is designed to be less noticeable, so it only meets the text contrast requirements for accessibility.
+
+Both panel styles will show their borders in Windows High Contrast Modes, although the colour will be affected by user settings.
+
+### Customisable heading level
+
+Set the `headingTag` property to whichever level fits into the overall heading structure of your page or view. If your content will be used in multiple locations, or the heading structure may vary due to dynamic content, `h2` is the most flexible option that allows people using assistive technology to understand the panel in context.

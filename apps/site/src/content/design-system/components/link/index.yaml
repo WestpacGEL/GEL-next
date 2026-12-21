@@ -30,6 +30,9 @@ design:
     noDemo: false
 accessibility:
   - title:
+      name: Links
+      slug: links
+  - title:
       name: Accessibility features
       slug: accessibility-features
   - title:
@@ -52,3 +55,4 @@ code:
       name: Development examples
       slug: development-examples
     noTitle: false
+content: []

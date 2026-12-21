@@ -1,11 +1,20 @@
-- The tabset is implemented as a set of buttons, rather than tabs. This approach has shown to provide a better user experience.
-- An indicator outline appears around the toggle buttons when focused
-- The tab shape, text and accordion toggle icons are visible in Windows High Contrast Mode
+### Keyboard
 
-### Accessibility in the HTML
+- The `Tab` key focuses first on the `TabsTab` group, then on the `TabsPanel` element.
+- When keyboard focus is in the `TabsTab` group, the `Left Arrow` and `Right Arrow` keys will navigate within the group.
+- By default, each `TabsTab` control reached with an arrow key will become selected, and the display panel will update to match. Setting the `keyboardActivation` property to manual will change this, so that users must press `Enter` or `Space` on a `TabsTab` control to update the selected state and update the display panel. This may be preferred in large Tabs sets, to prevent rapid flickering of content as keyboard users browse the control group.
 
-- The tab group, tab panel and tabs use the useTablist, useTabPanel and useTab hooks from React Aria to handle the accessibility code. Read the [full specifications](https://react-spectrum.adobe.com/react-aria/useTabList.html) for more information.
+### Tabs structure
 
-### Keyboard support
+In the Accessibility API of browsers, the Tabs component is represented as a set of tab controls paired with a single display panel. As users select a tab control, the panel content and label update. Screen reader users will hear all tab names and states first, followed by the content in the display panel.
 
-Keyboard users navigate the tabset as a set of buttons, rather than ‘tabs’. Keyboard interaction requires use of ‘tab’ and ‘enter’ (or ‘space’) keys to select, rather than arrow keys. The accordion toggles are also buttons; interaction is as expected, consistent with tabset toggles.
+- `aria-selected` indicates whether the tab control is currently selected and displaying content in the panel.
+- `aria-labelledby` on the panel refers to the selected tab.
+
+### Tabcordion structure
+
+In the Accessibility API of browsers, the Tabcordion is represented as a set of groups, with each group containing a button and a display panel. For each group, screen reader users will hear a button, followed by the panel content if it is open.
+
+- `aria-expanded` on the button communicates the current state of the panel.
+- `aria-controls` on the button indicates which panel belongs to this button.
+- `aria-labelledby` on the panel refers to its controlling button.

@@ -1,13 +1,19 @@
-All components comply with WCAG 2.1 AA guidelines and Success Criteria. These fall under the [four principles of accessibility](/accessibility/design-system-accessibility) – Perceivable, Operable, Understandable and Robust. Below are some specific ways in which this component follows these principles:
+### Hint text
 
-### Perceivable
+The [Input Groups](/components/input-group) component has an accessible supporting text feature and can be used with this component.
 
-**Selects**&nbsp;- These fields have been carefully designed and tested to achieve optimal contrast and border line weight. This is crucial for users to quickly identify the element as a Select, providing significant assistance to individuals with low vision and those less familiar with prevailing web design trends. The border colour was modified from the original "Border" colour to a darker version named "Border Dark," to ensure ongoing compliance with WCAG colour contrast guidelines.
+Hint text should be placed directly under the input label for context. This also means that on mobile devices or zoomed-in screens the hint text is visible ‘on canvas’ and won't be hidden by any select boxes or keypads when activated.
 
-**Labels**&nbsp;*-*&nbsp;Input labels should be placed above the input field. This helps promote scanning, readability and faster progress.
+### Labels
 
-**Hint text**&nbsp;*-*&nbsp;Hint text should be placed directly under the input label for context. This also ensures on mobile the hint text is visible ‘on canvas’ and is not obscured by any select boxes or keypads when activated.
+Labels are required for select inputs, and the GEL select component works well with the [Input Groups](/components/input-group) component. A search icon with appropriate alternative text is a sufficient label when the context of the search is clear (for example, the whole product versus a large data table).
 
-### Robust
+Labels should be placed above the input field. This helps promote scanning, readability and faster progress. Side placement creates additional horizontal scrolling for people who magnify their screen.
 
-A label and a form control should be associated with each other either implicitly or explicitly. Web browsers provide the label as a larger clickable area, for example, to select or activate the control. It also ensures that assistive technology can refer to the correct label when presenting a form control.
+Relying on the current value of the Select as a label (visible or via the `aria-label` property) creates an inconsistent accessible name for the input because it will change after a user makes a selection. The current value method also has inconsistent support in speech recognition tools.
+
+A label and a form control should be associated with each other either implicitly (wrapped around the input) or explicitly (paired `for` and `id` attributes). Browsers will add the associated label to the input's clickable area, making it easier for people with low dexterity to select or activate the control. This also allows assistive technology (such as screen readers or speech recognition tools) to use the label as the accessible name of the control.
+
+### Truncated text
+
+Truncating long text supports responsive design on small screens. However, it can also cut off essential content for people with low vision who have zoomed in on the page, or people with dyslexia who have re-spaced the text. Place unique information at the start of each option in the Select, so it's always present even when space is limited.

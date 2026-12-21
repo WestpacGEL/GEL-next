@@ -1,5 +1,6 @@
-All components comply with WCAG 2.1 AA guidelines and Success Criteria. These fall under the [four principles of accessibility](/accessibility/design-system-accessibility) – Perceivable, Operable, Understandable and Robust. Below are some specific ways in which this component follows these principles:
+### Type versus icon properties
 
-### Perceivable
+Generally you should use the `type` property on the `List` tag. This will provide alternative text for the tick and cross variants on the parent `List` tag, using an `aria-label` attribute. The alternative text can be changed using the `assistiveText` property. For example, if a ticked list represents a set of requirements which have been met, the `assistiveText` could be “Completed requirements”. Putting the alternative text on the list as a whole reduces repetition for screen reader users.
 
-The link list style uses a primary coloured chevron, rather than the link styling generally applied in the Design system. Essentially it’s to avoid underline overload. In the scenario where there is a long list of links, using the underline would result large block of red underlined text which becomes difficult to read.
+\
+If you need a mixed set of styles within one list, set the `type` property to icon on each `ListItem` tag instead. This provides a more robust way of making sure that each list marker is given accurate alternative text.

@@ -36,10 +36,16 @@ We have some skills available to use with AI agents:
 
 #### Skill Installation
 
-The recommended way to install skills is to use the following command, from this you can select the skills you wish to install:
-`npx skills add https://github.com/WestpacGEL/GEL-next/tree/main/.agents/skills/consumer/`
+Consumer skills are included in the `skills/` directory of `@westpac/ui` releases that ship them.
 
-If you can't use the `skills` cli for any reason you can just retrieve the skills manually from the [GEL Next GitHub](https://github.com/WestpacGEL/GEL-next/tree/main/.agents/skills/consumer/)
+With **pnpm 12.11.0 or later**, install a release containing the skills, then run `pnpm approve` and select the `@westpac/ui` skills you want. pnpm links only approved skills into your project's agent skill directories. Ensure a directory such as `.agents/skills/` exists, or configure `skills.dirs`. See the [pnpm agent skills guide](https://pnpm.io/agent-skills).
+
+For older pnpm versions or other package managers, use the skills CLI to select the skills you want:
+`npx skills add https://github.com/WestpacGEL/GEL-next/tree/main/packages/ui/skills/`
+
+Alternatively, copy the desired skill directories, including their reference files, from `node_modules/@westpac/ui/skills/` into your project's agent skill directory, or retrieve them from [GEL Next GitHub](https://github.com/WestpacGEL/GEL-next/tree/main/packages/ui/skills/).
+
+Third-party skills, such as Vercel's React and web design skills, are not bundled with GEL. Developers can install them separately if needed.
 
 ### Installation
 
