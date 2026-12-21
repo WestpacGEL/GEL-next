@@ -4122,16 +4122,16 @@ Labels and icons are only displayed on the large size.
 
 ```tsx
 <div className="flex flex-wrap items-center gap-2">
-  <Button size="xlarge" iconAfter={ProgressIndicator} disabled aria-busy="true">
+  <Button size="xlarge" iconAfter={ProgressIndicator} aria-busy="true">
     Xlarge
   </Button>
-  <Button size="large" iconAfter={ProgressIndicator} disabled aria-busy="true">
+  <Button size="large" iconAfter={ProgressIndicator} aria-busy="true">
     Large
   </Button>
   <Button size="medium" iconAfter={ProgressIndicator} disabled aria-busy="true">
     Medium
   </Button>
-  <Button size="small" iconAfter={ProgressIndicator} disabled aria-busy="true">
+  <Button size="small" iconAfter={ProgressIndicator} aria-busy="true">
     Small
   </Button>
 </div>
@@ -4148,10 +4148,7 @@ Labels and icons are only displayed on the large size.
 #### Dark background
 
 ```tsx
-<div className="flex flex-wrap items-start gap-4 rounded-md bg-surface-hero p-4">
-  <ProgressIndicator size="large" color="mono" />
-  <ProgressIndicator size="large" color="mono" label="Loading accounts" aria-label="Loading accounts" />
-  <ProgressIndicator size="large" color="mono" icon={PadlockTickIcon} />
+<div className="rounded-md bg-surface-hero p-4">
   <ProgressIndicator size="large" color="mono" label="Signing in" icon={FingerprintIcon} aria-label="Signing in" />
 </div>
 ```
@@ -4439,46 +4436,25 @@ Step numbers continue across groups, so `current` counts through every step in o
 ```tsx
 () => {
   const [activeIndex, setActiveIndex] = useState(0);
-  const handleClick = useCallback(
-    (index: number) => () => {
-      setActiveIndex(index);
-    },
-    [],
-  );
-  const PROGRESS_ROPE_DATA: NonNullable<ProgressRopeProps['data']> = [
-    {
-      type: 'group',
-      text: 'Group 1',
-      steps: [
-        { text: 'Step 1', onClick: handleClick(0) },
-        { text: 'Step 2', onClick: handleClick(1) },
-      ],
-    },
-    {
-      type: 'group',
-      text: 'Group 2',
-      steps: [
-        { text: 'Step 3', onClick: handleClick(2) },
-        { text: 'Step 4', onClick: handleClick(3) },
-      ],
-    },
-    {
-      type: 'group',
-      text: 'Group 3',
-      steps: [
-        { text: 'Step 5', onClick: handleClick(4) },
-        { text: 'Step 6', onClick: handleClick(5) },
-        { text: 'Step 7', onClick: handleClick(6) },
-      ],
-    },
-    { text: 'Review and Submit', onClick: handleClick(7) },
+  const GROUPS = [
+    { text: 'Group 1', steps: ['Step 1', 'Step 2'] },
+    { text: 'Group 2', steps: ['Step 3', 'Step 4'] },
+    { text: 'Group 3', steps: ['Step 5', 'Step 6', 'Step 7'] },
   ];
-  const lastStep =
-    PROGRESS_ROPE_DATA.reduce((count, item) => count + (item.type === 'group' ? item.steps.length : 1), 0) - 1;
+  let stepIndex = 0;
+  const toStep = (text: string) => {
+    const index = stepIndex++;
+    return { text, onClick: () => setActiveIndex(index) };
+  };
+  const data: NonNullable<ProgressRopeProps['data']> = [
+    ...GROUPS.map(group => ({ type: 'group' as const, text: group.text, steps: group.steps.map(toStep) })),
+    toStep('Review and Submit'),
+  ];
+  const lastStep = stepIndex - 1;
 
   return (
     <div>
-      <ProgressRope current={activeIndex} data={PROGRESS_ROPE_DATA} />
+      <ProgressRope current={activeIndex} data={data} />
       <Well className="flex items-center p-2 sm:p-2">
         <div className="mr-2 flex items-center space-x-1">
           <Button
@@ -5206,6 +5182,42 @@ The “Add another item” button must always be left aligned in order to maximi
 };
 ```
 
+#### Without add and remove buttons
+
+```tsx
+<Repeater>
+  <RepeaterItem>First item</RepeaterItem>
+  <RepeaterItem>Second item</RepeaterItem>
+</Repeater>
+```
+
+#### Responsive separator
+
+```tsx
+<Repeater separator={{ initial: false, md: true }}>
+  <RepeaterItem>First item</RepeaterItem>
+  <RepeaterItem>Second item</RepeaterItem>
+</Repeater>
+```
+
+#### Custom add text
+
+```tsx
+() => {
+  const [items, setItems] = useState(['Item']);
+
+  return (
+    <Repeater addText="Add another option" onAdd={() => setItems([...items, 'Item'])}>
+      {items.map((item, index) => (
+        <RepeaterItem key={index} onRemove={() => setItems(items.filter((_, i) => i !== index))}>
+          <p>{item}</p>
+        </RepeaterItem>
+      ))}
+    </Repeater>
+  );
+};
+```
+
 #### With form fields
 
 ```tsx
@@ -5244,42 +5256,6 @@ The “Add another item” button must always be left aligned in order to maximi
     </Repeater>
   );
 };
-```
-
-#### Custom add text
-
-```tsx
-() => {
-  const [items, setItems] = useState(['Item']);
-
-  return (
-    <Repeater addText="Add another phone number" onAdd={() => setItems([...items, 'Item'])}>
-      {items.map((item, index) => (
-        <RepeaterItem key={index} onRemove={() => setItems(items.filter((_, i) => i !== index))}>
-          <p>{item}</p>
-        </RepeaterItem>
-      ))}
-    </Repeater>
-  );
-};
-```
-
-#### Without add and remove buttons
-
-```tsx
-<Repeater>
-  <RepeaterItem>First item</RepeaterItem>
-  <RepeaterItem>Second item</RepeaterItem>
-</Repeater>
-```
-
-#### Responsive separator
-
-```tsx
-<Repeater separator={{ initial: false, md: true }}>
-  <RepeaterItem>First item</RepeaterItem>
-  <RepeaterItem>Second item</RepeaterItem>
-</Repeater>
 ```
 
 ---
@@ -6874,6 +6850,10 @@ As with most of the UI elements Tables have been designed to be as unobtrusive a
     <TableRow highlighted>
       <TableCell>Savings account</TableCell>
       <TableCell>$8,750.00</TableCell>
+    </TableRow>
+    <TableRow>
+      <TableCell>Term deposit</TableCell>
+      <TableCell>$20,000.00</TableCell>
     </TableRow>
   </TableBody>
 </Table>
