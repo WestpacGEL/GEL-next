@@ -92,8 +92,8 @@ describe('Autocomplete', () => {
     expect(getByText('test')).toBeInTheDocument();
   });
 
-  it('show a message if no options are found', async () => {
-    const { getByRole, getByText } = render(
+  it('shows a no-results message before and after selecting an option', async () => {
+    const { getByRole, getByText, queryByText } = render(
       <Autocomplete aria-label="animals" noOptionsMessage="No options">
         <AutocompleteItem key="red panda">Red Panda</AutocompleteItem>
         <AutocompleteItem key="cat">Cat</AutocompleteItem>
@@ -110,6 +110,27 @@ describe('Autocomplete', () => {
       await user.type(textbox, 'zz');
     });
     expect(getByText('No options')).toBeInTheDocument();
+
+    await act(async () => {
+      await user.type(textbox, '{Control>}a{/Control}kan');
+    });
+    await act(async () => {
+      await user.click(getByRole('option', { name: 'Kangaroo' }));
+    });
+    expect(textbox).toHaveValue('Kangaroo');
+    expect(queryByText('No options')).not.toBeInTheDocument();
+
+    await act(async () => {
+      await user.type(textbox, '{Control>}a{/Control}zz');
+    });
+    expect(textbox).toHaveValue('zz');
+    expect(getByText('No options')).toBeInTheDocument();
+
+    await act(async () => {
+      await user.tab();
+    });
+    expect(textbox).toHaveValue('Kangaroo');
+    expect(queryByText('No options')).not.toBeInTheDocument();
   });
 
   it('shows the footer when options are open', async () => {
