@@ -1,215 +1,183 @@
 ### Default table
 
-```jsx
-<div>
-  <Table>
-    <TableCaption>
-      Table caption this table width is: <em>(100%)</em>
-    </TableCaption>
-    <TableHeader>
-      <TableHeaderRow>
-        <TableHeaderCell>Column 1</TableHeaderCell>
-        <TableHeaderCell>Column 2</TableHeaderCell>
-        <TableHeaderCell>Column 3</TableHeaderCell>
-      </TableHeaderRow>
-    </TableHeader>
-    <TableBody>
-      <TableRow>
-        <TableCell>Cell 1</TableCell>
-        <TableCell>Cell 7</TableCell>
-        <TableCell>Cell 13</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 2</TableCell>
-        <TableCell>Cell 8</TableCell>
-        <TableCell>Cell 14</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 3</TableCell>
-        <TableCell>Cell 9</TableCell>
-        <TableCell>Cell 15</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 4</TableCell>
-        <TableCell>Cell 10</TableCell>
-        <TableCell>Cell 16</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 5</TableCell>
-        <TableCell>Cell 11</TableCell>
-        <TableCell>Cell 17</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 6</TableCell>
-        <TableCell>Cell 12</TableCell>
-        <TableCell>Cell 18</TableCell>
-      </TableRow>
-    </TableBody>
-    <TableFooter colspan={3}>Footer goes here and should colSpan all columns</TableFooter>
-  </Table>
-</div>
+```tsx
+<Table>
+  <TableCaption>Recent transactions</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Date</TableHeaderCell>
+      <TableHeaderCell scope="col">Description</TableHeaderCell>
+      <TableHeaderCell scope="col">Amount</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>15 July 2026</TableCell>
+      <TableCell>Salary</TableCell>
+      <TableCell>$2,500.00</TableCell>
+    </TableRow>
+    <TableRow>
+      <TableCell>16 July 2026</TableCell>
+      <TableCell>Electricity bill</TableCell>
+      <TableCell>-$145.20</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
 ```
 
-### Table looks
+### Bordered table
 
-```jsx
-<div>
-  <h1 className="typography-body-10 mb-2 italic text-text-muted">Bordered</h1>
-  <Table bordered>
-    <TableCaption>
-      Table caption this table width is: <em>(100%)</em>
-    </TableCaption>
-    <TableHeader>
-      <TableHeaderRow>
-        <TableHeaderCell>Column 1</TableHeaderCell>
-        <TableHeaderCell>Column 2</TableHeaderCell>
-        <TableHeaderCell>Column 3</TableHeaderCell>
-      </TableHeaderRow>
-    </TableHeader>
-    <TableBody>
-      <TableRow>
-        <TableCell>Cell 1</TableCell>
-        <TableCell>Cell 7</TableCell>
-        <TableCell>Cell 13</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 2</TableCell>
-        <TableCell>Cell 8</TableCell>
-        <TableCell>Cell 14</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 3</TableCell>
-        <TableCell>Cell 9</TableCell>
-        <TableCell>Cell 15</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 4</TableCell>
-        <TableCell>Cell 10</TableCell>
-        <TableCell>Cell 16</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 5</TableCell>
-        <TableCell>Cell 11</TableCell>
-        <TableCell>Cell 17</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 6</TableCell>
-        <TableCell>Cell 12</TableCell>
-        <TableCell>Cell 18</TableCell>
-      </TableRow>
-    </TableBody>
-    <TableFooter colspan={3}>Footer goes here and should colSpan all columns</TableFooter>
-  </Table>
-  <h1 className="typography-body-10 mb-2 italic text-text-muted">Striped</h1>
-  <Table striped>
-    <TableCaption>
-      Table caption this table width is: <em>(100%)</em>
-    </TableCaption>
-    <TableHeader>
-      <TableHeaderRow>
-        <TableHeaderCell>Column 1</TableHeaderCell>
-        <TableHeaderCell>Column 2</TableHeaderCell>
-        <TableHeaderCell>Column 3</TableHeaderCell>
-      </TableHeaderRow>
-    </TableHeader>
-    <TableBody>
-      <TableRow>
-        <TableCell>Cell 1</TableCell>
-        <TableCell>Cell 7</TableCell>
-        <TableCell>Cell 13</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 2</TableCell>
-        <TableCell>Cell 8</TableCell>
-        <TableCell>Cell 14</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 3</TableCell>
-        <TableCell>Cell 9</TableCell>
-        <TableCell>Cell 15</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 4</TableCell>
-        <TableCell>Cell 10</TableCell>
-        <TableCell>Cell 16</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 5</TableCell>
-        <TableCell>Cell 11</TableCell>
-        <TableCell>Cell 17</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 6</TableCell>
-        <TableCell>Cell 12</TableCell>
-        <TableCell>Cell 18</TableCell>
-      </TableRow>
-    </TableBody>
-    <TableFooter colspan={3}>Footer goes here and should colSpan all columns</TableFooter>
-  </Table>
-</div>
+```tsx
+<Table bordered>
+  <TableCaption>Account balances</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Account</TableHeaderCell>
+      <TableHeaderCell scope="col">Balance</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Everyday account</TableCell>
+      <TableCell>$1,250.00</TableCell>
+    </TableRow>
+    <TableRow>
+      <TableCell>Savings account</TableCell>
+      <TableCell>$8,750.00</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
 ```
 
-### Highlighted
+### Striped table
 
-```jsx
-<div>
-  <Table>
-    <TableCaption>
-      Table caption this table width is: <em>(100%)</em>
-    </TableCaption>
-    <TableHeader>
-      <TableHeaderRow>
-        <TableHeaderCell>Column 1</TableHeaderCell>
-        <TableHeaderCell>Column 2</TableHeaderCell>
-        <TableHeaderCell>Column 3</TableHeaderCell>
-        <TableHeaderCell>Column 4</TableHeaderCell>
-        <TableHeaderCell>Column 5</TableHeaderCell>
-        <TableHeaderCell>Column 6</TableHeaderCell>
-      </TableHeaderRow>
-    </TableHeader>
-    <TableBody>
-      <TableRow>
-        <TableCell>Cell 1</TableCell>
-        <TableCell>Cell 7</TableCell>
-        <TableCell>Cell 13</TableCell>
-        <TableCell>Cell 1</TableCell>
-        <TableCell>Cell 7</TableCell>
-        <TableCell>Cell 13</TableCell>
-      </TableRow>
-      <TableRow highlighted>
-        <TableCell>Lorem ipsum dolor sit amet, consectetur adipisicing elit.</TableCell>
-        <TableCell>Odit eligendi quasi quo nihil quia reiciendis obcaecati nosTrum.</TableCell>
-        <TableCell>Rem saepe eos, modi perferendis.</TableCell>
-        <TableCell>Lorem ipsum dolor sit amet, consectetur adipisicing elit.</TableCell>
-        <TableCell>Odit eligendi quasi quo nihil quia reiciendis obcaecati nosTrum.</TableCell>
-        <TableCell>Rem saepe eos, modi perferendis.</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 3</TableCell>
-        <TableCell>Cell 9</TableCell>
-        <TableCell>Cell 15</TableCell>
-        <TableCell>Cell 3</TableCell>
-        <TableCell>Cell 9</TableCell>
-        <TableCell>Cell 15</TableCell>
-      </TableRow>
-      <TableRow highlighted={[0, [2, 4]]}>
-        <TableCell>Cell 4</TableCell>
-        <TableCell>Cell 10</TableCell>
-        <TableCell>Cell 16</TableCell>
-        <TableCell>Cell 4</TableCell>
-        <TableCell>Cell 10</TableCell>
-        <TableCell>Cell 16</TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell>Cell 5</TableCell>
-        <TableCell>Cell 11</TableCell>
-        <TableCell>Cell 17</TableCell>
-        <TableCell>Cell 5</TableCell>
-        <TableCell>Cell 11</TableCell>
-        <TableCell>Cell 17</TableCell>
-      </TableRow>
-    </TableBody>
-    <TableFooter colspan={5}>Footer goes here and should colSpan all columns</TableFooter>
-  </Table>
-</div>
+```tsx
+<Table striped>
+  <TableCaption>Upcoming payments</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Payment</TableHeaderCell>
+      <TableHeaderCell scope="col">Status</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Home loan</TableCell>
+      <TableCell>Paid</TableCell>
+    </TableRow>
+    <TableRow>
+      <TableCell>Credit card</TableCell>
+      <TableCell>Due 25 July</TableCell>
+    </TableRow>
+    <TableRow>
+      <TableCell>Insurance</TableCell>
+      <TableCell>Paid</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
+### Bordered and striped table
+
+```tsx
+<Table bordered striped>
+  <TableCaption>Product comparison</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Product</TableHeaderCell>
+      <TableHeaderCell scope="col">Interest rate</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Everyday account</TableCell>
+      <TableCell>0.00% p.a.</TableCell>
+    </TableRow>
+    <TableRow>
+      <TableCell>Savings account</TableCell>
+      <TableCell>4.50% p.a.</TableCell>
+    </TableRow>
+  </TableBody>
+  <TableFooter colspan={2}>Rates are subject to change.</TableFooter>
+</Table>
+```
+
+### Highlighted row
+
+```tsx
+<Table>
+  <TableCaption>Account balances</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Account</TableHeaderCell>
+      <TableHeaderCell scope="col">Balance</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Everyday account</TableCell>
+      <TableCell>$1,250.00</TableCell>
+    </TableRow>
+    <TableRow highlighted>
+      <TableCell>Savings account</TableCell>
+      <TableCell>$8,750.00</TableCell>
+    </TableRow>
+    <TableRow>
+      <TableCell>Term deposit</TableCell>
+      <TableCell>$20,000.00</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
+### Highlighted cells
+
+Pass cell positions to `highlighted`. A nested pair identifies an inclusive range.
+
+```tsx
+<Table>
+  <TableCaption>Product comparison</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Product</TableHeaderCell>
+      <TableHeaderCell scope="col">Monthly fee</TableHeaderCell>
+      <TableHeaderCell scope="col">Interest rate</TableHeaderCell>
+      <TableHeaderCell scope="col">Minimum deposit</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow highlighted={[0, [2, 3]]}>
+      <TableCell>Savings account</TableCell>
+      <TableCell>$0</TableCell>
+      <TableCell>4.50% p.a.</TableCell>
+      <TableCell>$1</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
+### Highlighted cell props
+
+Set `highlighted` on each cell, and `highlightStart` on the first cell of a group.
+
+```tsx
+<Table>
+  <TableCaption>Product comparison</TableCaption>
+  <TableHeader>
+    <TableHeaderRow>
+      <TableHeaderCell scope="col">Product</TableHeaderCell>
+      <TableHeaderCell scope="col">Monthly fee</TableHeaderCell>
+      <TableHeaderCell scope="col">Interest rate</TableHeaderCell>
+    </TableHeaderRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Savings account</TableCell>
+      <TableCell highlighted highlightStart>
+        $0
+      </TableCell>
+      <TableCell highlighted>4.50% p.a.</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
 ```

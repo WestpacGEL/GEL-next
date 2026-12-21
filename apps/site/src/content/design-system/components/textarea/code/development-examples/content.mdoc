@@ -1,67 +1,61 @@
 ### Default
 
 ```tsx
-<div className="flex flex-col gap-4">
-  <div>
-    <p className="typography-body-10 text-text-muted">
-      <em>Default</em>
-    </p>
-  </div>
-  <Textarea />
-</div>
+<Textarea />
 ```
-
----
 
 ### Text area sizes
 
 ```tsx
 () => {
   const SIZES = ['small', 'medium', 'large', 'xlarge'] as const;
+
   return (
-
-
-
-      <div className="flex flex-col gap-4">
-        {SIZES.map(size => (
-          <div key={size}>
-            <Textarea placeholder={size} className="w-full" size={size} />
-          </div>
-        ))}
-      </div>
-
+    <div className="flex flex-col gap-4">
+      {SIZES.map(size => (
+        <Textarea key={size} placeholder={size} className="w-full" size={size} />
+      ))}
+    </div>
   );
 };
 ```
 
----
+### Fixed widths
 
-### Different status
+```tsx
+() => {
+  const WIDTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 'full'] as const;
 
-```jsx
-<div className="flex flex-col gap-4">
-    <p className="typography-body-10 text-text-muted">
-      <em>Invalid</em>
-      </p>
-
-    <div>
-      <Textarea invalid placeholder="Invalid" />
+  return (
+    <div className="flex flex-col gap-4">
+      {WIDTHS.map(width => (
+        <Textarea key={width} width={width} placeholder={String(width)} className="max-w-full" />
+      ))}
     </div>
+  );
+};
+```
 
-    <p className="typography-body-10 text-text-muted">
-      <em>Disabled</em>
-      </p>
+### Responsive size and width
 
-    <div>
-      <Textarea disabled placeholder="Disabled" />
-    </div>
-    <p className="typography-body-10 text-text-muted">
-      <em>Read-only</em>
-      </p>
+```tsx
+<Textarea size={{ initial: 'small', md: 'large' }} width={{ initial: 'full', md: 20 }} />
+```
 
-    <div>
-      <Textarea readOnly value="This value is readonly" />
-    </div>
+### Invalid text area
 
-</div>
+```tsx
+<Textarea invalid placeholder="Invalid" />
+```
+
+### Disabled text area
+
+```tsx
+<Textarea disabled placeholder="Disabled" />
+```
+
+### Read-only text area
+
+```tsx
+<Textarea readOnly defaultValue="Your application has been submitted." />
 ```

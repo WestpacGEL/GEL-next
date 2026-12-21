@@ -1,38 +1,67 @@
-### Default Switch
+### Default switch
 
-```jsx
-<div className="flex flex-col gap-2">
-  <Switch label="I'm a switch" />
-</div>
+```tsx
+<Switch label="eStatements" />
+```
+
+### Switch on
+
+```tsx
+<Switch label="eStatements" checked />
 ```
 
 ### Switch sizes
 
-```jsx
-<div className="flex flex-col">
-  <em className="typography-body-10 mb-2">Sizes</em>
-  <Switch size="small" label="Small 30px"/>
-  <br/>
-  <Switch label="Medium 36px" />
-  <br/>
-  <Switch size="large" label="Large 42px" />
-  <br/>
-  <Switch size="xlarge" label="X Large 48px" />
-  <em className="typography-body-10 mb-2">Responsive sizing</em>
-  <Switch
-    block
-    size={{ initial: 'small', lg: 'xlarge', xl: 'small' }}
-    label="Small but Extra large for LG breakpoint"
-  />
-  <br/>
-  <Switch block size={{ initial: 'medium', lg: 'small', xl: 'medium' }} label="Small for LG breakpoint only" />
+```tsx
+<div className="grid gap-2">
+  <Switch label="Small" size="small" />
+  <Switch label="Medium" size="medium" />
+  <Switch label="Large" size="large" />
+  <Switch label="Extra large" size="xlarge" />
 </div>
+```
+
+### Responsive switch
+
+```tsx
+<Switch label="eStatements" size={{ initial: 'small', md: 'large', lg: 'xlarge' }} />
 ```
 
 ### Block switch
 
-```jsx
-<div className="flex flex-col gap-2">
-  <Switch block label="I'm a block switch" />
-</div>
+```tsx
+<Switch label="Quick balance" block />
+```
+
+### Responsive block switch
+
+```tsx
+<Switch label="Quick balance" block={{ initial: false, md: true }} />
+```
+
+### Disabled switch
+
+```tsx
+<Switch label="eStatements" isDisabled />
+```
+
+### Read-only switch
+
+```tsx
+<Switch label="eStatements" checked isReadOnly />
+```
+
+### Controlled switch
+
+```tsx
+() => {
+  const [isSelected, setIsSelected] = useState(false);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Switch label="eStatements" isSelected={isSelected} onChange={setIsSelected} />
+      <p>eStatements are {isSelected ? 'on' : 'off'}.</p>
+    </div>
+  );
+};
 ```

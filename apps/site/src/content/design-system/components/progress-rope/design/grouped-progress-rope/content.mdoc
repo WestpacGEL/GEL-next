@@ -9,7 +9,7 @@ The grouped progress rope is used for complex processes with multiple steps and 
     },
     [],
   );
-  const PROGRESS_ROPE_DATA: ProgressRopeProps['data'] = [
+  const PROGRESS_ROPE_DATA: NonNullable<ProgressRopeProps['data']> = [
     {
       type: 'group',
       text: 'Group 1',
@@ -37,18 +37,21 @@ The grouped progress rope is used for complex processes with multiple steps and 
     },
     { text: 'Review and Submit', onClick: handleClick(7) },
   ];
+  const lastStep =
+    PROGRESS_ROPE_DATA.reduce((count, item) => count + (item.type === 'group' ? item.steps.length : 1), 0) - 1;
 
   return (
     <div>
       <ProgressRope current={activeIndex} data={PROGRESS_ROPE_DATA} />
-      <Well className="p-2 sm:p-2 flex items-center">
+      <Well className="flex items-center p-2 sm:p-2">
         <div className="mr-2 flex items-center space-x-1">
           <Button
             iconBefore={ArrowLeftIcon}
             soft
             look="faint"
             size="small"
-            onClick={() => setActiveIndex(state => --state)}
+            disabled={activeIndex === 0}
+            onClick={() => setActiveIndex(state => state - 1)}
           >
             prev
           </Button>{' '}
@@ -57,7 +60,8 @@ The grouped progress rope is used for complex processes with multiple steps and 
             soft
             look="faint"
             size="small"
-            onClick={() => setActiveIndex(state => ++state)}
+            disabled={activeIndex === lastStep}
+            onClick={() => setActiveIndex(state => state + 1)}
           >
             next
           </Button>

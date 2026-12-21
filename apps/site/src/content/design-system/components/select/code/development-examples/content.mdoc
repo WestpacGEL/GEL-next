@@ -1,14 +1,12 @@
-### Default
+### Default select
 
 ```tsx
-<div className="flex flex-col gap-4">
-  <Select className="w-full">
-    <option>Select</option>
-    <option>1</option>
-    <option>2</option>
-    <option>3</option>
-  </Select>
-</div>
+<Select>
+  <option>Select</option>
+  <option value="1">Option 1</option>
+  <option value="2">Option 2</option>
+  <option value="3">Option 3</option>
+</Select>
 ```
 
 ### Select sizes
@@ -16,54 +14,154 @@
 ```tsx
 () => {
   const SIZES = ['small', 'medium', 'large', 'xlarge'] as const;
-  return (
-      <div className="flex flex-col gap-4">
-        {SIZES.map(size => (
-          <div key={size}>
-            <Select className="w-full" size={size}>
-              <option>{size}</option>
-              <option>1</option>
-              <option>2</option>
-            </Select>
-          </div>
-        ))}
-      </div>
 
+  return (
+    <div className="flex flex-col gap-4">
+      {SIZES.map(size => (
+        <Select key={size} size={size}>
+          <option>{size}</option>
+          <option value="1">Option 1</option>
+          <option value="2">Option 2</option>
+        </Select>
+      ))}
+    </div>
   );
 };
 ```
 
-### Different status
+### Fixed widths
 
-```jsx
-<div className="flex flex-col gap-4">
+```tsx
+() => {
+  const WIDTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 'full'] as const;
 
-    <p className="typography-body-10 text-text-muted">
-      <em>Invalid</em>
-      </p>
+  return (
+    <div className="flex flex-col gap-4">
+      {WIDTHS.map(width => (
+        <Select key={width} width={width} wrapperProps={{ className: 'max-w-full' }}>
+          <option>{width}</option>
+        </Select>
+      ))}
+    </div>
+  );
+};
+```
 
-    <div>
-      <Select invalid className="w-full">
-        <option>Invalid</option>
-        <option value="1">1</option>
-        <option value="2">2</option>
-        <option value="3">3</option>
+### With a label and hint text
+
+```tsx
+<Field label="Account type" hintMessage="Choose the account you want to open">
+  <Select>
+    <option value="">Select</option>
+    <option value="savings">Savings</option>
+    <option value="everyday">Everyday</option>
+  </Select>
+</Field>
+```
+
+### Invalid select
+
+```tsx
+<Field label="Account type" errorMessage="Select an account type">
+  <Select invalid>
+    <option value="">Select</option>
+    <option value="savings">Savings</option>
+    <option value="everyday">Everyday</option>
+  </Select>
+</Field>
+```
+
+### Disabled select
+
+```tsx
+<Select disabled>
+  <option>Disabled</option>
+</Select>
+```
+
+### Disabled option
+
+```tsx
+<Select>
+  <option>Select</option>
+  <option value="1">Option 1</option>
+  <option value="2" disabled>
+    Option 2
+  </option>
+  <option value="3">Option 3</option>
+</Select>
+```
+
+### Option groups
+
+```tsx
+<Select>
+  <option>Select</option>
+  <optgroup label="Everyday">
+    <option value="1">Option 1</option>
+    <option value="2">Option 2</option>
+  </optgroup>
+  <optgroup label="Savings">
+    <option value="3">Option 3</option>
+    <option value="4">Option 4</option>
+  </optgroup>
+</Select>
+```
+
+### Default value
+
+```tsx
+<Select defaultValue="2">
+  <option value="1">Option 1</option>
+  <option value="2">Option 2</option>
+  <option value="3">Option 3</option>
+</Select>
+```
+
+### Controlled value
+
+```tsx
+() => {
+  const [value, setValue] = useState('1');
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Select value={value} onChange={event => setValue(event.target.value)}>
+        <option value="1">Option 1</option>
+        <option value="2">Option 2</option>
+        <option value="3">Option 3</option>
       </Select>
+      <p>Selected: {value}</p>
     </div>
-    <div>
-    </div>
+  );
+};
+```
 
-    <p className="typography-body-10 text-text-muted">
-      <em>Disabled</em>
-      </p>
-    <div>
-      <Select disabled className="w-full">
-        <option>Disabled</option>
-      </Select>
-    </div>
+### Responsive size and width
 
+```tsx
+<Select size={{ initial: 'small', md: 'large' }} width={{ initial: 'full', md: 20 }}>
+  <option>Select</option>
+  <option value="1">Option 1</option>
+  <option value="2">Option 2</option>
+</Select>
+```
 
-    <div />
+### Tooltip for truncated text
 
-</div>
+```tsx
+<Select width={3} enableTooltip>
+  <option>Select</option>
+  <option>Very long option text that will be truncated</option>
+</Select>
+```
+
+### Wrapper props
+
+```tsx
+<Select wrapperProps={{ className: 'w-1/2' }}>
+  <option>Select</option>
+  <option value="1">Option 1</option>
+  <option value="2">Option 2</option>
+</Select>
 ```

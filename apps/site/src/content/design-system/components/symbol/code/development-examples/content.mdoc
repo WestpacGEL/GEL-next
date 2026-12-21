@@ -1,17 +1,33 @@
-### Symbol
+### Default symbol
 
 ```tsx
 <WBCLogo />
 ```
 
-### Re-sizing
+### Third-party symbol
 
 ```tsx
-<Fragment>
-  <ComponentTitle>Resize by width</ComponentTitle>
-  <BPayLandSymbol />
-  <hr className="border-t border-t-border-muted-soft my-4" />
-  <ComponentTitle>Responsive width resize</ComponentTitle>
-  <BPayLandSymbol className="h-auto w-5 sm:w-10 md:w-20 lg:w-30" />
-</Fragment>
+<BPayLandSymbol />
+```
+
+### Fixed-width symbol
+
+```tsx
+<BPayLandSymbol className="h-auto w-20" />
+```
+
+### Responsive symbol
+
+```tsx
+<BPayLandSymbol className="h-auto w-10 sm:w-20 lg:w-30" />
+```
+
+### Aligned multibrand logo
+
+```tsx
+<div className="flex flex-col gap-2">
+  <WBCMultibrandSmallLogo align="left" className="rounded-md border border-border-muted-soft" />
+  <WBCMultibrandSmallLogo align="center" className="rounded-md border border-border-muted-soft" />
+  <WBCMultibrandSmallLogo align="right" className="rounded-md border border-border-muted-soft" />
+</div>
 ```
