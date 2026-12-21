@@ -16,6 +16,42 @@
 };
 ```
 
+### Without add and remove buttons
+
+```tsx
+<Repeater>
+  <RepeaterItem>First item</RepeaterItem>
+  <RepeaterItem>Second item</RepeaterItem>
+</Repeater>
+```
+
+### Responsive separator
+
+```tsx
+<Repeater separator={{ initial: false, md: true }}>
+  <RepeaterItem>First item</RepeaterItem>
+  <RepeaterItem>Second item</RepeaterItem>
+</Repeater>
+```
+
+### Custom add text
+
+```tsx
+() => {
+  const [items, setItems] = useState(['Item']);
+
+  return (
+    <Repeater addText="Add another option" onAdd={() => setItems([...items, 'Item'])}>
+      {items.map((item, index) => (
+        <RepeaterItem key={index} onRemove={() => setItems(items.filter((_, i) => i !== index))}>
+          <p>{item}</p>
+        </RepeaterItem>
+      ))}
+    </Repeater>
+  );
+};
+```
+
 ### With form fields
 
 ```tsx
@@ -54,40 +90,4 @@
     </Repeater>
   );
 };
-```
-
-### Custom add text
-
-```tsx
-() => {
-  const [items, setItems] = useState(['Item']);
-
-  return (
-    <Repeater addText="Add another phone number" onAdd={() => setItems([...items, 'Item'])}>
-      {items.map((item, index) => (
-        <RepeaterItem key={index} onRemove={() => setItems(items.filter((_, i) => i !== index))}>
-          <p>{item}</p>
-        </RepeaterItem>
-      ))}
-    </Repeater>
-  );
-};
-```
-
-### Without add and remove buttons
-
-```tsx
-<Repeater>
-  <RepeaterItem>First item</RepeaterItem>
-  <RepeaterItem>Second item</RepeaterItem>
-</Repeater>
-```
-
-### Responsive separator
-
-```tsx
-<Repeater separator={{ initial: false, md: true }}>
-  <RepeaterItem>First item</RepeaterItem>
-  <RepeaterItem>Second item</RepeaterItem>
-</Repeater>
 ```
