@@ -1,11 +1,11 @@
 /* eslint-disable sonarjs/deprecation */
-import { CalendarDate } from '@internationalized/date';
+import { CalendarDate, DateValue } from '@internationalized/date';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { I18nProvider } from 'react-aria';
 import { act } from 'react-dom/test-utils';
-import { Mock, describe, expect, it, vi } from 'vitest';
+import { Mock, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useBreakpoint } from '../../hook/breakpoints.hook.js';
 
@@ -17,6 +17,10 @@ vi.mock('../../hook/breakpoints.hook.js', () => ({
 
 describe('DatePicker component', () => {
   const user = userEvent.setup();
+
+  beforeEach(() => {
+    (useBreakpoint as Mock).mockReturnValue('md');
+  });
 
   it('renders label and button', () => {
     render(<DatePicker label="Test Label" />);
@@ -212,6 +216,141 @@ describe('DatePicker component', () => {
       render(<DatePicker ref={ref} label="Test Label" />);
       act(() => ref.current?.focus());
       expect(screen.getAllByRole('spinbutton')[0]).toHaveFocus();
+    });
+  });
+
+  describe('focus and blur handling', () => {
+    it('fires onBlur once when focus leaves the picker, not when moving between segments or the calendar button', async () => {
+      const onBlur = vi.fn();
+      const onFocus = vi.fn();
+      const onFocusChange = vi.fn();
+      const value = new CalendarDate(2025, 7, 18);
+
+      render(
+        <>
+          <DatePicker
+            label="Test Label"
+            value={value}
+            onBlur={onBlur}
+            onFocus={onFocus}
+            onFocusChange={onFocusChange}
+          />
+          <button type="button">Outside</button>
+        </>,
+      );
+
+      const segments = screen.getAllByRole('spinbutton');
+      const calendarButton = screen.getByRole('button', { name: /calendar/i });
+      const outsideButton = screen.getByRole('button', { name: 'Outside' });
+
+      await user.click(segments[0]);
+      expect(onFocus).toHaveBeenCalledTimes(1);
+      expect(onFocusChange).toHaveBeenCalledTimes(1);
+      expect(onFocusChange).toHaveBeenLastCalledWith(true);
+      expect(onBlur).not.toHaveBeenCalled();
+
+      // Move focus across remaining segments and the calendar button
+      for (const segment of segments.slice(1)) {
+        await user.click(segment);
+      }
+      await user.tab();
+      expect(calendarButton).toHaveFocus();
+      expect(onBlur).not.toHaveBeenCalled();
+      expect(onFocus).toHaveBeenCalledTimes(1);
+      expect(onFocusChange).toHaveBeenCalledTimes(1);
+
+      // Leave the picker to an outside element
+      await user.click(outsideButton);
+      expect(onBlur).toHaveBeenCalledTimes(1);
+      expect(onBlur).toHaveBeenCalledWith(expect.any(Object), value);
+      expect(onFocusChange).toHaveBeenCalledTimes(2);
+      expect(onFocusChange).toHaveBeenLastCalledWith(false);
+    });
+
+    it('passes undefined as the date to onBlur when no value is set and fires focus events on every entry and exit', async () => {
+      const onBlur = vi.fn();
+      const onFocus = vi.fn();
+      const onFocusChange = vi.fn();
+
+      render(
+        <>
+          <DatePicker label="Test Label" onBlur={onBlur} onFocus={onFocus} onFocusChange={onFocusChange} />
+          <div>Outside non-focusable</div>
+        </>,
+      );
+
+      const firstSegment = screen.getAllByRole('spinbutton')[0];
+      const nonFocusable = screen.getByText('Outside non-focusable');
+
+      // First focus cycle, blurring to non-focusable background
+      await user.click(firstSegment);
+      expect(onFocus).toHaveBeenCalledTimes(1);
+      expect(onFocusChange).toHaveBeenNthCalledWith(1, true);
+
+      await user.click(nonFocusable);
+      expect(onBlur).toHaveBeenCalledTimes(1);
+      expect(onBlur).toHaveBeenCalledWith(expect.any(Object), undefined);
+      expect(onFocusChange).toHaveBeenNthCalledWith(2, false);
+
+      // Second focus cycle
+      await user.click(firstSegment);
+      expect(onFocus).toHaveBeenCalledTimes(2);
+      expect(onFocusChange).toHaveBeenNthCalledWith(3, true);
+
+      await user.click(nonFocusable);
+      expect(onBlur).toHaveBeenCalledTimes(2);
+      expect(onFocusChange).toHaveBeenNthCalledWith(4, false);
+    });
+
+    it('does not fire onBlur when focus moves into the calendar popover, and passes the selected date on subsequent blur', async () => {
+      const onBlur = vi.fn();
+      const onFocus = vi.fn();
+      const onFocusChange = vi.fn();
+
+      function ControlledDatePicker() {
+        const [value, setValue] = useState<DateValue | null>(new CalendarDate(2025, 7, 18));
+        return (
+          <>
+            <DatePicker
+              label="Test Label"
+              value={value}
+              onChange={date => setValue(date as DateValue | null)}
+              onBlur={onBlur}
+              onFocus={onFocus}
+              onFocusChange={onFocusChange}
+            />
+            <button type="button">Outside</button>
+          </>
+        );
+      }
+
+      render(<ControlledDatePicker />);
+
+      const calendarButton = screen.getByRole('button', { name: /calendar/i });
+      const outsideButton = screen.getByRole('button', { name: 'Outside' });
+
+      await user.click(calendarButton);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(onFocus).toHaveBeenCalledTimes(1);
+      expect(onFocusChange).toHaveBeenCalledTimes(1);
+      expect(onFocusChange).toHaveBeenLastCalledWith(true);
+      expect(onBlur).not.toHaveBeenCalled();
+
+      // Select a different date in the popover; FocusScope restores focus to the picker trigger on the next animation frame without firing onBlur
+      await user.click(screen.getByRole('button', { name: 'Tuesday, July 22, 2025' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(calendarButton).toHaveFocus();
+      });
+      expect(onBlur).not.toHaveBeenCalled();
+      expect(onFocus).toHaveBeenCalledTimes(1);
+
+      // Now leave the picker
+      await user.click(outsideButton);
+      expect(onBlur).toHaveBeenCalledTimes(1);
+      expect(onBlur).toHaveBeenCalledWith(expect.any(Object), new CalendarDate(2025, 7, 22));
+      expect(onFocusChange).toHaveBeenCalledTimes(2);
+      expect(onFocusChange).toHaveBeenLastCalledWith(false);
     });
   });
 });

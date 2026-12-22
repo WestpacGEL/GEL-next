@@ -72,7 +72,11 @@ function BaseDatePicker(
   const ref = useRef<HTMLDivElement>(null);
 
   const { groupProps, labelProps, fieldProps, buttonProps, dialogProps, calendarProps } = useDatePicker(
-    { isDateUnavailable: enhancedIsDateUnavailable, ...props },
+    {
+      isDateUnavailable: enhancedIsDateUnavailable,
+      ...props,
+      onBlur: e => props.onBlur?.(e, state.value ?? undefined),
+    },
     state,
     ref,
   );
@@ -111,12 +115,6 @@ function BaseDatePicker(
         {...filterDOMProps(props, { labelable: true, propNames: DOM_PROP_NAMES })}
         {...groupProps}
         ref={ref}
-        onBlur={e => {
-          if (state.value) {
-            return props.onBlur?.(e, state.value);
-          }
-          return props.onBlur?.(e);
-        }}
         className={styles.input({ className })}
       >
         <DateField className={styles.dateField()} separator={separator} {...fieldProps} ref={forwardedRef} />
