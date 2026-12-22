@@ -1,5 +1,15 @@
 # @westpac/ui
 
+## 1.22.3
+
+### Patch Changes
+
+- 5000d61: Fixed grouped Autocomplete option rendering and restored the no-results message when a selected value is replaced with an unmatched search.
+- a0a11df: Fix FilterButtons crashing when the number of filter buttons decreases.
+- 1a72edf: Fix pagination link navigation, accessible link semantics and incorrect Next page destinations.
+- 72ef6d8: Fix published type declarations so responsive props retain their types in consumer projects.
+- f51c676: Add useClient directive to various subcomponents that use hooks to revent crashes
+
 ## 1.22.2
 
 ### Patch Changes
