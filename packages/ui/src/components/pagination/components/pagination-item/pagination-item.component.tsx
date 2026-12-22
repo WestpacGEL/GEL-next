@@ -58,28 +58,18 @@ function PaginationLinkItem({
   const ref = React.useRef<HTMLAnchorElement>(null);
   const elementType = typeof Tag === 'string' ? Tag : 'a';
   const href = 'href' in props ? props.href : undefined;
-  const resolvedHref = disabled ? undefined : href;
   const { focusProps, isFocusVisible } = useFocusRing();
-  const { linkProps } = useLink(
-    {
-      ...props,
-      elementType,
-      href: typeof resolvedHref === 'string' ? resolvedHref : undefined,
-      isDisabled: disabled,
-    } as AriaLinkOptions,
-    ref,
-  );
+  const { linkProps } = useLink({ ...props, elementType, href } as AriaLinkOptions, ref);
 
   // Custom components (e.g. NextLink) resolve their own href, so keep it untransformed by RouterProvider's useHref
-  const customComponentProps = typeof Tag === 'string' ? {} : { href: resolvedHref };
-  const finalLinkProps = mergeProps({ href: resolvedHref }, linkProps, focusProps, customComponentProps);
+  const customComponentProps = typeof Tag === 'string' ? {} : { href };
+  const finalLinkProps = mergeProps({ href }, linkProps, focusProps, customComponentProps);
 
   return (
     <Tag
       ref={ref}
       className={styles({ className, firstItem, lastItem, active, disabled, isFocusVisible })}
       {...finalLinkProps}
-      aria-disabled={disabled ? 'true' : undefined}
       aria-current={active ? 'page' : undefined}
     >
       {children}
