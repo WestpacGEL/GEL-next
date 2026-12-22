@@ -1,5 +1,11 @@
 # @westpac/ui
 
+## 1.22.3
+
+### Patch Changes
+
+- e8531f5: Selector: disabled checkbox, button and link options, and every option in a disabled group, can no longer be toggled, selected or followed.
+
 ## 1.22.2
 
 ### Patch Changes
