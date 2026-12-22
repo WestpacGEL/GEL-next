@@ -85,7 +85,7 @@ export function Pagination({
     if (onChange) {
       return {
         ...defaultBackProps,
-        tag: linkComponent || 'button',
+        tag: 'button' as const,
         ...(current && {
           onClick: generateHandleOnClickBackwards(current, infinite, fowardOnly, onChange, totalPages),
         }),
@@ -137,7 +137,7 @@ export function Pagination({
     if (onChange) {
       return {
         ...defaultNextProps,
-        tag: linkComponent || 'button',
+        tag: 'button' as const,
         ...(current && {
           onClick: generateHandleOnClickForward(current, infinite, backwardsOnly, onChange),
         }),
