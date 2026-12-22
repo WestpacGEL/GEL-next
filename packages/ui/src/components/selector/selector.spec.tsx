@@ -258,6 +258,28 @@ describe('Selector', () => {
     expect(getByTestId('opt1')).toHaveClass('pointer-events-none');
   });
 
+  describe('outside their group', () => {
+    // React logs the render error before rethrowing it; keep test output clean
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('radio option throws a clear error', () => {
+      expect(() => render(<SelectorRadio value="1">option 1</SelectorRadio>)).toThrow(
+        'SelectorRadio must be used within a Selector with type="radio"',
+      );
+    });
+
+    it('checkbox option throws a clear error', () => {
+      expect(() => render(<SelectorCheckbox value="1">option 1</SelectorCheckbox>)).toThrow(
+        'SelectorCheckbox must be used within a Selector with type="checkbox"',
+      );
+    });
+  });
+
   describe('disabled options', () => {
     it('checkbox type: disabled options cannot be toggled', async () => {
       const handleChange = vi.fn();
