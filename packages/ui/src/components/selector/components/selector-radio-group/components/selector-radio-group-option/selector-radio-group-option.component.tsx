@@ -26,7 +26,7 @@ function BaseSelectorRadioGroupOption(
 ) {
   const context = useContext(SelectorRadioGroupContext);
   if (!context) {
-    throw new Error('SelectorRadioGroupOption must be used within a SelectorRadioGroup');
+    throw new Error('SelectorRadio must be used within a Selector with type="radio"');
   }
   const { state } = context;
   const localRef = useRef(null);

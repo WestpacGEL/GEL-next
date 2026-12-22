@@ -26,7 +26,7 @@ function BaseSelectorCheckboxGroupOption(
 ) {
   const state = useContext(SelectorCheckboxGroupContext);
   if (!state) {
-    throw new Error('SelectorCheckboxGroupOption must be used within a SelectorCheckboxGroup');
+    throw new Error('SelectorCheckbox must be used within a Selector with type="checkbox"');
   }
   const localRef = useRef(null);
   const { inputProps, isDisabled, isSelected } = useCheckboxGroupItem({ ...props, value, children }, state, localRef);

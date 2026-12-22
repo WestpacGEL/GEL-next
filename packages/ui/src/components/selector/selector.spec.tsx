@@ -269,13 +269,13 @@ describe('Selector', () => {
 
     it('radio option throws a clear error', () => {
       expect(() => render(<SelectorRadio value="1">option 1</SelectorRadio>)).toThrow(
-        'SelectorRadioGroupOption must be used within a SelectorRadioGroup',
+        'SelectorRadio must be used within a Selector with type="radio"',
       );
     });
 
     it('checkbox option throws a clear error', () => {
       expect(() => render(<SelectorCheckbox value="1">option 1</SelectorCheckbox>)).toThrow(
-        'SelectorCheckboxGroupOption must be used within a SelectorCheckboxGroup',
+        'SelectorCheckbox must be used within a Selector with type="checkbox"',
       );
     });
   });
