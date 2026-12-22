@@ -1,6 +1,6 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { ComponentPropsWithoutRef, ForwardedRef, forwardRef, useState } from 'react';
 
 import { Pagination } from './pagination.component.js';
 import { usePagination } from './pagination.hooks.js';
@@ -40,6 +40,208 @@ describe('Pagination', () => {
       />,
     );
     expect(container).toBeInTheDocument();
+  });
+
+  describe('link mode', () => {
+    it('renders semantic links with exact hrefs for Back, numbered pages, and Next on a middle page', async () => {
+      render(
+        <Pagination
+          current={2}
+          totalPages={3}
+          onPageItemProps={page => ({ href: `#page${page}`, text: `page-${page}` })}
+        />,
+      );
+
+      const back = screen.getByRole('link', { name: 'Back' });
+      const page1 = screen.getByRole('link', { name: 'Go to page 1' });
+      const page2 = screen.getByRole('link', { name: 'Go to page 2' });
+      const page3 = screen.getByRole('link', { name: 'Go to page 3' });
+      const next = screen.getByRole('link', { name: 'Next' });
+
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+      expect(back.tagName).toBe('A');
+      expect(back).toHaveAttribute('href', '#page1');
+      expect(page1).toHaveAttribute('href', '#page1');
+      expect(page2).toHaveAttribute('href', '#page2');
+      expect(page2).toHaveAttribute('aria-current', 'page');
+      expect(page3).toHaveAttribute('href', '#page3');
+      expect(next.tagName).toBe('A');
+      expect(next).toHaveAttribute('href', '#page3');
+
+      for (const link of [back, page1, page2, page3, next]) {
+        expect(link).not.toHaveAttribute('role');
+        expect(link).not.toHaveAttribute('type');
+        expect(link).not.toHaveAttribute('disabled');
+      }
+
+      await user.tab();
+      expect(back).toHaveFocus();
+      expect(back.className).toContain('focus-outline');
+    });
+
+    it('renders disabled buttons at boundaries and transitions cleanly between button and link items', () => {
+      const { rerender } = render(
+        <Pagination
+          current={1}
+          totalPages={3}
+          onPageItemProps={page => ({ href: `#page${page}`, text: `page-${page}` })}
+        />,
+      );
+
+      const backOnFirst = screen.getByRole('button', { name: 'Back' });
+      expect(backOnFirst.tagName).toBe('BUTTON');
+      expect(backOnFirst).toBeDisabled();
+      expect(backOnFirst).toHaveAttribute('type', 'button');
+      expect(backOnFirst).not.toHaveAttribute('href');
+      expect(screen.getByRole('link', { name: 'Next' })).toHaveAttribute('href', '#page2');
+
+      rerender(
+        <Pagination
+          current={2}
+          totalPages={3}
+          onPageItemProps={page => ({ href: `#page${page}`, text: `page-${page}` })}
+        />,
+      );
+
+      expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '#page1');
+      expect(screen.getByRole('link', { name: 'Next' })).toHaveAttribute('href', '#page3');
+
+      rerender(
+        <Pagination
+          current={3}
+          totalPages={3}
+          onPageItemProps={page => ({ href: `#page${page}`, text: `page-${page}` })}
+        />,
+      );
+
+      expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '#page2');
+      const nextOnLast = screen.getByRole('button', { name: 'Next' });
+      expect(nextOnLast.tagName).toBe('BUTTON');
+      expect(nextOnLast).toBeDisabled();
+      expect(nextOnLast).toHaveAttribute('type', 'button');
+      expect(nextOnLast).not.toHaveAttribute('href');
+    });
+
+    it('wraps Back and Next hrefs when infinite is true', () => {
+      const { rerender } = render(
+        <Pagination
+          current={1}
+          totalPages={3}
+          infinite
+          onPageItemProps={page => ({ href: `#page${page}`, text: `page-${page}` })}
+        />,
+      );
+
+      expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '#page3');
+      expect(screen.getByRole('link', { name: 'Next' })).toHaveAttribute('href', '#page2');
+
+      rerender(
+        <Pagination
+          current={3}
+          totalPages={3}
+          infinite
+          onPageItemProps={page => ({ href: `#page${page}`, text: `page-${page}` })}
+        />,
+      );
+
+      expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '#page2');
+      expect(screen.getByRole('link', { name: 'Next' })).toHaveAttribute('href', '#page1');
+    });
+
+    it('passes exact hrefs, link roles, and ref through a custom linkComponent for Back, pages, and Next', () => {
+      const receivedRefs = new Map<string, ForwardedRef<HTMLAnchorElement>>();
+      const CustomLink = forwardRef<HTMLAnchorElement, ComponentPropsWithoutRef<'a'>>((props, ref) => {
+        if (props['aria-label']) {
+          receivedRefs.set(props['aria-label'], ref);
+        }
+        return <a {...props} data-custom-link="true" ref={ref} />;
+      });
+      CustomLink.displayName = 'CustomLink';
+
+      render(
+        <Pagination
+          current={2}
+          totalPages={3}
+          linkComponent={CustomLink}
+          onPageItemProps={page => ({ href: `/items?page=${page}`, text: `page-${page}` })}
+        />,
+      );
+
+      const back = screen.getByRole('link', { name: 'Back' });
+      const page1 = screen.getByRole('link', { name: 'Go to page 1' });
+      const page2 = screen.getByRole('link', { name: 'Go to page 2' });
+      const page3 = screen.getByRole('link', { name: 'Go to page 3' });
+      const next = screen.getByRole('link', { name: 'Next' });
+
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+      expect(back).toHaveAttribute('href', '/items?page=1');
+      expect(page1).toHaveAttribute('href', '/items?page=1');
+      expect(page2).toHaveAttribute('href', '/items?page=2');
+      expect(page3).toHaveAttribute('href', '/items?page=3');
+      expect(next).toHaveAttribute('href', '/items?page=3');
+
+      for (const link of [back, page1, page2, page3, next]) {
+        expect(link).toHaveAttribute('data-custom-link', 'true');
+        expect(link).not.toHaveAttribute('role');
+        expect(link).not.toHaveAttribute('type');
+        expect(link).not.toHaveAttribute('disabled');
+      }
+
+      const expectedItems: [string, HTMLElement][] = [
+        ['Back', back],
+        ['Go to page 1', page1],
+        ['Go to page 2', page2],
+        ['Go to page 3', page3],
+        ['Next', next],
+      ];
+
+      for (const [label, element] of expectedItems) {
+        const forwardedRef = receivedRefs.get(label);
+        expect(forwardedRef).toBeTruthy();
+        expect(forwardedRef && typeof forwardedRef === 'object' ? forwardedRef.current : null).toBe(element);
+      }
+    });
+
+    it('keeps Back, numbered pages, and Next as buttons when both onChange and linkComponent are supplied', async () => {
+      const onChange = vitest.fn();
+      const CustomLink = forwardRef<HTMLAnchorElement, ComponentPropsWithoutRef<'a'>>((props, ref) => (
+        <a {...props} data-custom-link="true" ref={ref} />
+      ));
+      CustomLink.displayName = 'CustomLink';
+
+      render(
+        <Pagination
+          current={2}
+          totalPages={3}
+          onChange={onChange}
+          linkComponent={CustomLink}
+          onPageItemProps={page => ({ text: `page-${page}` })}
+        />,
+      );
+
+      expect(screen.queryAllByRole('link')).toHaveLength(0);
+
+      const back = screen.getByRole('button', { name: 'Back' });
+      const page1 = screen.getByRole('button', { name: 'Go to page 1' });
+      const page2 = screen.getByRole('button', { name: 'Go to page 2' });
+      const page3 = screen.getByRole('button', { name: 'Go to page 3' });
+      const next = screen.getByRole('button', { name: 'Next' });
+
+      for (const control of [back, page1, page2, page3, next]) {
+        expect(control.tagName).toBe('BUTTON');
+        expect(control).toHaveAttribute('type', 'button');
+        expect(control).not.toHaveAttribute('data-custom-link');
+      }
+
+      await user.click(back);
+      expect(onChange).toHaveBeenNthCalledWith(1, 1);
+
+      await user.click(page3);
+      expect(onChange).toHaveBeenNthCalledWith(2, 3);
+
+      await user.click(next);
+      expect(onChange).toHaveBeenNthCalledWith(3, 3);
+    });
   });
   it('renders the component as data driven', () => {
     const fn = vitest.fn();
