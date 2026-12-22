@@ -63,12 +63,16 @@ describe('Tabs', () => {
     expect(counterPanelId).not.toBe(notesPanelId);
     expect(counterPanel).toBeVisible();
     expect(notesPanel).not.toBeVisible();
+    expect(counterPanel).toHaveAttribute('aria-labelledby', getByRole('tab', { name: 'Counter' }).id);
+    expect(notesPanel).not.toHaveAttribute('aria-labelledby');
     expect(within(notesPanel).getByLabelText('Notes to preserve')).toHaveValue('');
 
     await user.click(getByRole('button', { name: 'Count: 0' }));
     await user.click(getByRole('tab', { name: 'Notes' }));
     expect(counterPanel).toBeInTheDocument();
     expect(counterPanel).not.toBeVisible();
+    expect(counterPanel).not.toHaveAttribute('aria-labelledby');
+    expect(notesPanel).toHaveAttribute('aria-labelledby', getByRole('tab', { name: 'Notes' }).id);
     expect(within(counterPanel).getByText('Count: 1')).toBeInTheDocument();
     await user.type(getByRole('textbox', { name: 'Notes to preserve' }), 'Remember this note');
 

@@ -30,6 +30,7 @@ export function TabsTabPanel({
   return (
     <div
       {...mergeProps(tabPanelProps, focusProps)}
+      aria-labelledby={isSelected ? tabPanelProps['aria-labelledby'] : undefined}
       ref={ref}
       className={styles({ className, look, isFocused, justify, orientation })}
       hidden={!isSelected}
