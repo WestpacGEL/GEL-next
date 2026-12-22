@@ -4,7 +4,6 @@ import React, { ForwardedRef, createContext, forwardRef } from 'react';
 import { useCheckboxGroup } from 'react-aria';
 import { useCheckboxGroupState } from 'react-stately';
 
-import { FUNCTION_NOT_IMPLEMENTED } from '../../../../constants/message.js';
 import { FocusHandle, useFocusManagerRef } from '../../../../hook/focus-manager-ref.hook.js';
 import { ErrorMessage, Hint, Label } from '../../../index.js';
 
@@ -14,66 +13,7 @@ import {
   type SelectorCheckboxGroupProps,
 } from './selector-checkbox-group.types.js';
 
-export const SelectorCheckboxGroupContext = createContext<SelectorCheckboxGroupContextState>({
-  value: [],
-  defaultValue: [],
-  isDisabled: false,
-  isReadOnly: false,
-  isSelected: () => false,
-  setValue: () => null,
-  addValue: () => null,
-  removeValue: () => null,
-  toggleValue: () => null,
-  validationState: 'valid',
-  isInvalid: false,
-  isRequired: false,
-  setInvalid: function (): void {
-    throw new Error(FUNCTION_NOT_IMPLEMENTED);
-  },
-  realtimeValidation: {
-    isInvalid: false,
-    validationErrors: [],
-    validationDetails: {
-      badInput: false,
-      customError: false,
-      patternMismatch: false,
-      rangeOverflow: false,
-      rangeUnderflow: false,
-      stepMismatch: false,
-      tooLong: false,
-      tooShort: false,
-      typeMismatch: false,
-      valid: false,
-      valueMissing: false,
-    },
-  },
-  displayValidation: {
-    isInvalid: false,
-    validationErrors: [],
-    validationDetails: {
-      badInput: false,
-      customError: false,
-      patternMismatch: false,
-      rangeOverflow: false,
-      rangeUnderflow: false,
-      stepMismatch: false,
-      tooLong: false,
-      tooShort: false,
-      typeMismatch: false,
-      valid: false,
-      valueMissing: false,
-    },
-  },
-  updateValidation: function (): void {
-    throw new Error(FUNCTION_NOT_IMPLEMENTED);
-  },
-  resetValidation: function (): void {
-    throw new Error(FUNCTION_NOT_IMPLEMENTED);
-  },
-  commitValidation: function (): void {
-    throw new Error(FUNCTION_NOT_IMPLEMENTED);
-  },
-});
+export const SelectorCheckboxGroupContext = createContext<SelectorCheckboxGroupContextState | null>(null);
 
 function BaseSelectorCheckboxGroup(
   props: SelectorCheckboxGroupProps,

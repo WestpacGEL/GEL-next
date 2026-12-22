@@ -24,7 +24,11 @@ function BaseSelectorRadioGroupOption(
   }: SelectorRadioGroupOptionProps,
   ref: Ref<HTMLElement>,
 ) {
-  const { state } = useContext(SelectorRadioGroupContext);
+  const context = useContext(SelectorRadioGroupContext);
+  if (!context) {
+    throw new Error('SelectorRadioGroupOption must be used within a SelectorRadioGroup');
+  }
+  const { state } = context;
   const localRef = useRef(null);
   const { inputProps, isSelected, isDisabled } = useRadio({ ...props, value, children }, state, localRef);
   const { isFocusVisible, focusProps } = useFocusRing();

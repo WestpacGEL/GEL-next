@@ -258,6 +258,28 @@ describe('Selector', () => {
     expect(getByTestId('opt1')).toHaveClass('pointer-events-none');
   });
 
+  describe('outside their group', () => {
+    // React logs the render error before rethrowing it; keep test output clean
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('radio option throws a clear error', () => {
+      expect(() => render(<SelectorRadio value="1">option 1</SelectorRadio>)).toThrow(
+        'SelectorRadioGroupOption must be used within a SelectorRadioGroup',
+      );
+    });
+
+    it('checkbox option throws a clear error', () => {
+      expect(() => render(<SelectorCheckbox value="1">option 1</SelectorCheckbox>)).toThrow(
+        'SelectorCheckboxGroupOption must be used within a SelectorCheckboxGroup',
+      );
+    });
+  });
+
   describe('ref', () => {
     it('radio type: focus() skips disabled radios and focuses the first enabled one', () => {
       const ref = createRef<FocusHandle>();
