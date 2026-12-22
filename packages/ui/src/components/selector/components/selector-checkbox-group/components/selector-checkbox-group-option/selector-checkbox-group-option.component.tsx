@@ -39,6 +39,9 @@ function BaseSelectorCheckboxGroupOption(
   const FinalIcon = checkIcon === 'checkbox' ? TickIcon : ArrowRightIcon;
 
   const onItemClick = () => {
+    if (isDisabled) {
+      return;
+    }
     state.toggleValue(value);
   };
 

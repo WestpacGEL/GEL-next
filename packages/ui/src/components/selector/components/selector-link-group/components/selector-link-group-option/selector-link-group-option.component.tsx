@@ -1,7 +1,7 @@
 'use client';
 
-import React, { Ref, RefObject, forwardRef, useContext, useId, useRef } from 'react';
-import { mergeProps, useFocusRing, useLink } from 'react-aria';
+import React, { Ref, forwardRef, useContext, useId } from 'react';
+import { mergeProps, useFocusRing, useLink, useObjectRef } from 'react-aria';
 
 import { FlexiCell } from '../../../../../../index.js';
 import { ArrowRightIcon } from '../../../../../icon/index.js';
@@ -25,14 +25,15 @@ function BaseSelectorLinkGroupOption(
   ref: Ref<HTMLElement>,
 ) {
   const id = useId();
-  const localRef = useRef(ref);
+  const localRef = useObjectRef(ref);
   const state = useContext(SelectorLinkContext);
-  const { linkProps } = useLink({ ...props }, localRef as RefObject<HTMLElement>);
+  const disabled = state.isDisabled || isDisabled;
+  const { linkProps } = useLink({ ...props, isDisabled: disabled }, localRef);
   const { isFocusVisible, focusProps } = useFocusRing();
   const styles = SelectorLinkGroupOptionStyles({
     className,
     isFocusVisible,
-    isDisabled: state.isDisabled ? state.isDisabled : isDisabled,
+    isDisabled: disabled,
   });
 
   return (
@@ -47,11 +48,11 @@ function BaseSelectorLinkGroupOption(
       withBorder={withBorder}
       withArrow={withArrow}
       tag="a"
-      ref={ref}
+      ref={localRef}
       className={styles.base({})}
       id={id}
       href={href}
-      disabled={isDisabled}
+      disabled={disabled}
       {...mergeProps(linkProps, focusProps)}
     >
       {children}
