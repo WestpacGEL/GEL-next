@@ -1,8 +1,19 @@
-import { act, render } from '@testing-library/react';
+import { act, render, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 
 import { Tabs, TabsPanel } from './tabs.component.js';
 import { styles } from './tabs.styles.js';
+
+function Counter() {
+  const [count, setCount] = useState(0);
+
+  return (
+    <button type="button" onClick={() => setCount(current => current + 1)}>
+      Count: {count}
+    </button>
+  );
+}
 
 describe('Tabs', () => {
   const user = userEvent.setup();
@@ -24,30 +35,62 @@ describe('Tabs', () => {
     expect(container).toBeInTheDocument();
   });
 
-  it('should keep tab child mounted in DOM if keep mounted flag is true to keep state intact', async () => {
-    const { getByText, getAllByRole } = render(
+  it('preserves each kept panel’s content and state with unique, stable IDs', async () => {
+    const { getByRole, getAllByRole } = render(
       <Tabs justify>
-        <TabsPanel key="FoR" title="Founding of Rome" keepMounted={true}>
-          Arma virumque cano, Troiae qui primus ab oris.
+        <TabsPanel key="counter" title="Counter" keepMounted>
+          <Counter />
         </TabsPanel>
-        <TabsPanel key="MaR" title="Monarchy and Republic">
-          Senatus Populusque Romanus.
+        <TabsPanel key="notes" title="Notes" keepMounted>
+          <label>
+            Notes to preserve
+            <textarea />
+          </label>
         </TabsPanel>
-        <TabsPanel key="Emp" title="Empire">
-          Alea jacta est.
+        <TabsPanel key="temporary" title="Temporary">
+          Temporary content
         </TabsPanel>
       </Tabs>,
     );
 
-    await act(async () => {
-      // click on second tab
-      await user.click(getByText('Monarchy and Republic'));
-    });
+    const panels = getAllByRole('tabpanel', { hidden: true });
+    expect(panels).toHaveLength(2);
+    const [counterPanel, notesPanel] = panels;
+    const counterPanelId = counterPanel.id;
+    const notesPanelId = notesPanel.id;
+    expect(counterPanelId).not.toBe('');
+    expect(notesPanelId).not.toBe('');
+    expect(counterPanelId).not.toBe(notesPanelId);
+    expect(counterPanel).toBeVisible();
+    expect(notesPanel).not.toBeVisible();
+    expect(counterPanel).toHaveAttribute('aria-labelledby', getByRole('tab', { name: 'Counter' }).id);
+    expect(notesPanel).not.toHaveAttribute('aria-labelledby');
+    expect(within(notesPanel).getByLabelText('Notes to preserve')).toHaveValue('');
 
-    const allPanels = getAllByRole('tabpanel', { hidden: true });
-    expect(allPanels[0]).toBeInTheDocument(); // still there in DOM as keepMounted=true
-    expect(allPanels[1]).toBeInTheDocument(); // must be there as it is currenly selected item
-    expect(allPanels[2]).not.toBeDefined(); //not in DOM as not selected nor
+    await user.click(getByRole('button', { name: 'Count: 0' }));
+    await user.click(getByRole('tab', { name: 'Notes' }));
+    expect(counterPanel).toBeInTheDocument();
+    expect(counterPanel).not.toBeVisible();
+    expect(counterPanel).not.toHaveAttribute('aria-labelledby');
+    expect(notesPanel).toHaveAttribute('aria-labelledby', getByRole('tab', { name: 'Notes' }).id);
+    expect(within(counterPanel).getByText('Count: 1')).toBeInTheDocument();
+    await user.type(getByRole('textbox', { name: 'Notes to preserve' }), 'Remember this note');
+
+    await user.click(getByRole('tab', { name: 'Temporary' }));
+    expect(getAllByRole('tabpanel', { hidden: true })).toHaveLength(3);
+    expect(getByRole('tabpanel')).toHaveTextContent('Temporary content');
+
+    await user.click(getByRole('tab', { name: 'Counter' }));
+    expect(getByRole('button', { name: 'Count: 1' })).toBeVisible();
+    expect(getByRole('tabpanel')).toHaveAttribute('id', counterPanelId);
+    expect(getByRole('tabpanel')).toHaveAttribute('aria-labelledby', getByRole('tab', { name: 'Counter' }).id);
+    expect(getByRole('tab', { name: 'Counter' })).toHaveAttribute('aria-controls', counterPanelId);
+    expect(getAllByRole('tabpanel', { hidden: true })).toHaveLength(2);
+
+    await user.click(getByRole('tab', { name: 'Notes' }));
+    expect(getByRole('textbox', { name: 'Notes to preserve' })).toHaveValue('Remember this note');
+    expect(getByRole('tabpanel')).toHaveAttribute('id', notesPanelId);
+    expect(getByRole('tabpanel')).toHaveAttribute('aria-labelledby', getByRole('tab', { name: 'Notes' }).id);
   });
   it('shows the content of the tab that has been clicked', async () => {
     const { getByText } = render(
