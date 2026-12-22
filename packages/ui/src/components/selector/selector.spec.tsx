@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -277,6 +277,84 @@ describe('Selector', () => {
       expect(() => render(<SelectorCheckbox value="1">option 1</SelectorCheckbox>)).toThrow(
         'SelectorCheckbox must be used within a Selector with type="checkbox"',
       );
+    });
+  });
+
+  describe('disabled options', () => {
+    it('checkbox type: disabled options cannot be toggled', async () => {
+      const handleChange = vi.fn();
+      render(
+        <Selector type="checkbox" aria-label="test" onChange={handleChange}>
+          <SelectorCheckbox value="1" data-testid="opt1" isDisabled>
+            option 1
+          </SelectorCheckbox>
+        </Selector>,
+      );
+      await act(() => user.click(screen.getByText('option 1')));
+      expect(screen.getByTestId('opt1')).not.toBeChecked();
+      expect(handleChange).not.toHaveBeenCalled();
+    });
+
+    it('checkbox type: options in a disabled group cannot be toggled', async () => {
+      const handleChange = vi.fn();
+      render(<SimpleCheckboxSelector isDisabled onChange={handleChange} />);
+      await act(() => user.click(screen.getByText('option 2')));
+      expect(screen.getByTestId('opt2')).not.toBeChecked();
+      expect(handleChange).not.toHaveBeenCalled();
+    });
+
+    it('button type: disabled options cannot be selected', async () => {
+      const handleChange = vi.fn();
+      const handleOptionClick = vi.fn();
+      render(
+        <Selector type="button" aria-label="test" onChange={handleChange}>
+          <SelectorButtonOption id="A" data-testid="opt1" isDisabled onClick={handleOptionClick}>
+            option 1
+          </SelectorButtonOption>
+        </Selector>,
+      );
+      await act(() => user.click(screen.getByTestId('opt1')));
+      expect(screen.getByTestId('opt1')).toHaveAttribute(ariaPressed, 'false');
+      expect(handleChange).not.toHaveBeenCalled();
+      expect(handleOptionClick).not.toHaveBeenCalled();
+    });
+
+    it('button type: options in a disabled group cannot be selected or tabbed to', async () => {
+      const handleChange = vi.fn();
+      handleClick.mockClear();
+      render(<SimpleButtonSelector isDisabled onChange={handleChange} />);
+      await act(() => user.click(screen.getByTestId('opt2')));
+      expect(screen.getByTestId('opt2')).toHaveAttribute(ariaPressed, 'false');
+      expect(handleChange).not.toHaveBeenCalled();
+      expect(handleClick).not.toHaveBeenCalled();
+      expect(screen.getByTestId('opt2')).toHaveAttribute('tabindex', '-1');
+    });
+
+    it('link type: disabled options cannot be followed', () => {
+      render(
+        <Selector type="link" aria-label="test">
+          <SelectorLink href="/next" data-testid="opt1" isDisabled>
+            option 1
+          </SelectorLink>
+        </Selector>,
+      );
+      const link = screen.getByTestId('opt1');
+      // fireEvent returns false when a handler prevented the browser's default navigation
+      expect(fireEvent.click(link)).toBe(false);
+      expect(link).toHaveAttribute(ariaDisabled, 'true');
+    });
+
+    it('link type: options in a disabled group cannot be followed or tabbed to', () => {
+      render(<SimpleLinkSelector isDisabled />);
+      const link = screen.getByTestId('opt2');
+      expect(fireEvent.click(link)).toBe(false);
+      expect(link).toHaveAttribute(ariaDisabled, 'true');
+      expect(link).toHaveAttribute('tabindex', '-1');
+    });
+
+    it('link type: enabled options can still be followed', () => {
+      render(<SimpleLinkSelector />);
+      expect(fireEvent.click(screen.getByTestId('opt2'))).toBe(true);
     });
   });
 
